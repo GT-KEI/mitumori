@@ -23,6 +23,7 @@ export const inputSchema = z.object({
     projectSite: reqStr('工事場所', 100),
     paymentTerms: reqStr('支払条件'),
     validity: reqStr('見積有効期限'),
+    methodName: z.enum(OPTIONS.methodName, { message: '工法を選んでください' }).optional(),
   }),
   rows: z
     .array(

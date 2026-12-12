@@ -4,6 +4,7 @@ import { HttpError, canSeeInternal } from '../server/auth';
 import { loadMasterSnapshot } from '../server/masters';
 import { calculate } from '../calc';
 import type { CalcResult, EstimateInput, EstimateParams, MasterSnapshot } from '../calc/types';
+import { OPTIONS } from '../calc/defaults';
 import { validateInput } from './validate';
 import { redactInput, redactResult, type EstimateDto } from './view';
 import type { SessionPayload } from '../session';
@@ -66,6 +67,7 @@ export function toInput(e: FullEstimate): EstimateInput {
       projectSite: e.projectSite,
       paymentTerms: e.paymentTerms,
       validity: e.validity,
+      methodName: e.methodName,
     },
     rows: e.rows.map((r) => ({
       location: r.location,
@@ -92,6 +94,7 @@ function basicData(input: EstimateInput) {
     projectSite: b.projectSite,
     paymentTerms: b.paymentTerms,
     validity: b.validity,
+    methodName: b.methodName || OPTIONS.methodName[0],
   };
 }
 

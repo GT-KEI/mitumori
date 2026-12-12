@@ -115,6 +115,7 @@ export function defaultInput(master: MasterSnapshot, today: string): EstimateInp
       projectSite: '',
       paymentTerms: '従来通り',
       validity: '発行後90日',
+      methodName: OPTIONS.methodName[0],
     },
     rows: [emptyRow()],
     params: { ...DEFAULT_PARAMS },
@@ -130,4 +131,10 @@ export const OPTIONS = {
   cementType: ['六価クロム対応型固化材', '有機質土用固化材'] as const,
   sampleNote: ['BH,オペ別途', ''] as const,
   status: ['下書き', '提出済', '受注', '失注'] as const,
+  /** 鑑の工法表記（2行目） */
+  methodName: [
+    'ウルトラコラム工法(GBRC 性能証明 第08-06号)',
+    'GIコラム-S工法(GBRC 性能証明 第18-01号 改1)',
+    '一般柱状改良工法',
+  ] as const,
 };

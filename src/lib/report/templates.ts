@@ -140,9 +140,11 @@ function company(m: MasterSnapshot, code: string) {
   return c ?? { code, name: '', address: '', tel: '', fax: '' };
 }
 
-function methodBlock(m: MasterSnapshot) {
+/** 工法表記：1行目はマスタ METHOD_1、2行目は見積ごとに選んだ工法（未設定ならマスタ METHOD_2） */
+function methodBlock(d: ReportData) {
+  const m = d.master;
   const a = company(m, 'METHOD_1').name;
-  const b = company(m, 'METHOD_2').name;
+  const b = d.input.basic.methodName || company(m, 'METHOD_2').name;
   return `<div class="method">${esc(a)}<br>${esc(b)}</div>`;
 }
 
@@ -181,7 +183,7 @@ function cover(d: ReportData, addressee: string, amount: number, issuerCode: str
     <p class="lead">下記の通り御見積申し上げます。</p>
     <div class="amount"><span class="label">御見積金額</span><span class="value g">${esc(yenMark(amount))}</span></div>
     <div class="tax">(消費税は含まれておりません)</div>
-    ${methodBlock(d.master)}
+    ${methodBlock(d)}
     ${specTable(d)}
   </div>
   <div class="right">

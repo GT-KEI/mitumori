@@ -33,6 +33,7 @@ model Estimate {
   projectSite   String    @map("project_site")
   paymentTerms  String    @map("payment_terms")
   validity      String
+  methodName    String    @default("ウルトラコラム工法(GBRC 性能証明 第08-06号)") @map("method_name")
   version       Int       @default(1)
   draftJson     Json?     @map("draft_json")
   draftSavedAt  DateTime? @map("draft_saved_at")

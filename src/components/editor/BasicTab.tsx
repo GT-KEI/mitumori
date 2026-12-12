@@ -53,6 +53,16 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
           <span className="muted">帳票表示：{wareki(b.submitDate)}</span>
           <ErrorText error={e('submitDate')} />
         </div>
+        <label className="req">工法（鑑の2行目）</label>
+        <div>
+          <Select
+            value={b.methodName ?? OPTIONS.methodName[0]}
+            options={OPTIONS.methodName}
+            disabled={readOnly}
+            onChange={(v) => set((d) => void (d.basic.methodName = v))}
+          />
+          <ErrorText error={e('methodName')} />
+        </div>
         <label className="req">工事名</label>
         {text('projectName', 100, 'project-names')}
         <label className="req">工事場所</label>
