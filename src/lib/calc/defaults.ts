@@ -124,7 +124,7 @@ export function defaultInput(master: MasterSnapshot, today: string): EstimateInp
       projectName: '',
       projectSite: '',
       paymentTerms: '従来通り',
-      validity: '発行後90日',
+      validity: '発行後60日',
       methodName: defaultMethod(master),
     },
     rows: [emptyRow()],

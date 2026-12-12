@@ -130,7 +130,7 @@ export async function importExcel(buf: Buffer): Promise<EstimateInput> {
       projectName: text(e, 'O8').slice(0, 100),
       projectSite: text(e, 'O9').slice(0, 100),
       paymentTerms: text(e, 'O10') || '従来通り',
-      validity: text(e, 'O11') || '発行後90日',
+      validity: text(e, 'O11') || '発行後60日',
     },
     rows,
     params,
