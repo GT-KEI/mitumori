@@ -70,7 +70,7 @@ export const DEFAULT_PARAMS: EstimateParams = {
   soilRatio: 0.2,
   lossRatio: 0.1,
   wcRatio: 0.6,
-  improveDays: 2,
+  improveDays: 0,
   setupDays: 0,
   testPileDays: 0,
   removalDays: 0,

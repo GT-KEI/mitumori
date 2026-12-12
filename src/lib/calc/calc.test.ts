@@ -16,6 +16,7 @@ const row = (o: Partial<QuantityRowInput>): QuantityRowInput => ({
 
 const params = (o: Partial<EstimateParams> = {}): EstimateParams => ({
   ...DEFAULT_PARAMS,
+  improveDays: 2, // 元Excelの基準案件（初期値は0）
   test1Code: 'HEAD_MOLD',
   test2Code: 'DEEP_MOLD',
   gtNet: 850000,
