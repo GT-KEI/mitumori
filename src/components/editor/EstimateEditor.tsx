@@ -219,6 +219,8 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
               <>
                 <dt>グランドテックNET</dt>
                 <dd className="big">{yen(full.cost.total)}</dd>
+                <dt>遠藤ソイルNET</dt>
+                <dd className="big">{yen(full.profit.endoNet)}</dd>
               </>
             )}
             <dt>上代価格</dt>
