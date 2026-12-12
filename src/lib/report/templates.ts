@@ -59,7 +59,8 @@ body { font-family: 'UCMincho', 'Yu Mincho', 'MS Mincho', serif; font-size: 10.5
 .amount .value { font-size: 26pt; font-weight: bold; }
 .tax { font-size: 9.5pt; margin: 1mm 0 6mm; }
 .method { margin: 0 0 4mm; line-height: 1.6; }
-table.spec { border-collapse: collapse; width: 150mm; }
+/* 工事名などの表は、下線を用紙の右端まで引くため鑑の左右の列の下に全幅で置く */
+table.spec { border-collapse: collapse; width: 100%; margin-top: 4mm; }
 table.spec th, table.spec td { border-bottom: 1px solid #000; padding: 2mm 2mm; text-align: left; vertical-align: top; }
 table.spec th { width: 32mm; font-weight: normal; }
 .issuer { line-height: 1.6; }
@@ -209,13 +210,13 @@ function cover(
     <div class="tax">(消費税は含まれておりません)</div>
     ${opts.afterTax ?? ''}
     ${methodBlock(d)}
-    ${specTable(d)}
   </div>
   <div class="right">
     ${issuerBlock(d, issuerCode, withBranch)}
     ${extra}
   </div>
 </div>
+${specTable(d)}
 </section>`;
 }
 
