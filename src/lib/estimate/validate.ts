@@ -62,7 +62,7 @@ export const inputSchema = z.object({
     ucsCount: int0,
     resistCount: int0,
     overheadRate: z.number().min(0),
-    gtNet: z.number().int('GT NET は整数で入力してください').positive('GT NET を入力してください'),
+    gtNet: z.number().int('グランドテックNET は整数で入力してください').positive('グランドテックNET を入力してください'),
     gtRate: z.number().positive('グランドテック掛率は0より大きい値'),
     endoRate: z.number().positive(),
     agreedRate: z.number(),

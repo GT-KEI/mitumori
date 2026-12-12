@@ -320,7 +320,7 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
           netTable([
             ['提出上代', yenMark(r.submit.listPrice)],
             [`遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
-            [`グランドテック NET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
+            [`グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
             ['利益', `${yenMark(r.profit.profit)}（${pct(r.profit.profitRate)}）`],
           ]),
       );
@@ -334,7 +334,7 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         false,
         netTable([
           ['遠藤ソイル NET', yenMark(r.profit.endoNet)],
-          ['グランドテック NET', yenMark(r.cost.total)],
+          ['グランドテックNET', yenMark(r.cost.total)],
         ]),
       );
     case 'E':

@@ -114,7 +114,7 @@ export function calcCostDec(
   const overhead = floor(subtotal.mul(D(p.overheadRate)));
   const gtNet = D(p.gtNet);
   const adjustment = gtNet.minus(subtotal.plus(overhead));
-  if (adjustment.gt(0)) warnings.push('端数調整がプラスになっています（GT NET が積上げ額より大きい）');
+  if (adjustment.gt(0)) warnings.push('端数調整がプラスになっています（グランドテックNET が積上げ額より大きい）');
 
   return { workDays, detailLines: lines, techLine, subtotal, overhead, adjustment, total: gtNet };
 }

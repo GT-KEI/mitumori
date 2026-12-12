@@ -74,7 +74,7 @@ export function CostTab({ input, set, result, readOnly, errors }: TabProps) {
             {int('resistCount', '箇所')}
             <label>諸経費率</label>
             <NumInput value={p.overheadRate} scale={100} digits={2} suffix="％" readOnly={readOnly} onChange={(v) => setParam('overheadRate', v ?? 0)} />
-            <label className="req strong">GT NET</label>
+            <label className="req strong">グランドテックNET</label>
             <div>
               <NumInput
                 value={p.gtNet || null}

@@ -217,7 +217,7 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
           <dl>
             {full && (
               <>
-                <dt>原価合計（GT NET）</dt>
+                <dt>原価合計（グランドテックNET）</dt>
                 <dd className="big">{yen(full.cost.total)}</dd>
               </>
             )}

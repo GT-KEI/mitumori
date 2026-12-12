@@ -42,7 +42,7 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
           <table className="grid">
             <tbody>
               <tr><th>係数（INT(100÷グランドテック掛率)÷100）</th><td className="r calc">{qty(s.coefficient)}</td></tr>
-              <tr><th>提出上代（GT NET × 係数）</th><td className="r calc strong">{yen(s.listPrice)}</td></tr>
+              <tr><th>提出上代（グランドテックNET × 係数）</th><td className="r calc strong">{yen(s.listPrice)}</td></tr>
               <tr><th>固化材 原価比（参考）</th><td className="r calc">{qty(s.cementRatio)}</td></tr>
               <tr><th>係数どおりの場合との差額（参考）</th><td className="r calc">{yen(s.cementDiff)}</td></tr>
               <tr><th>明細行合計</th><td className="r calc">{yen(s.detailTotal)}</td></tr>
@@ -55,7 +55,7 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
           <table className="grid">
             <tbody>
               <tr><th>遠藤ソイル NET</th><td className="r calc">{yen(pr.endoNet)}</td><td></td></tr>
-              <tr><th>GT NET</th><td className="r calc">{yen(result.cost.total)}</td><td></td></tr>
+              <tr><th>グランドテックNET</th><td className="r calc">{yen(result.cost.total)}</td><td></td></tr>
               <tr><th>利益</th><td className="r calc strong">{yen(pr.profit)}</td><td className="r calc">{pct(pr.profitRate)}</td></tr>
               <tr><th>取決予想額</th><td className="r calc">{yen(pr.agreedAmount)}</td><td></td></tr>
               <tr><th>最終利益</th><td className="r calc strong">{yen(pr.finalProfit)}</td><td className="r calc">{pct(pr.finalProfitRate)}</td></tr>
