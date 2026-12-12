@@ -11,7 +11,15 @@ import type { CalcResult, MasterSnapshot } from '../calc/types';
 import { safeFileName } from '../format';
 import type { SessionPayload } from '../session';
 
-export async function reportData(id: number, stamp = false, net = true): Promise<ReportData> {
+export type NetOption = { gt: boolean; endo: boolean };
+const ALL_NET: NetOption = { gt: true, endo: true };
+
+/** ?gtnet=0|1&endonet=0|1（省略時は載せる） */
+export function netOption(sp: URLSearchParams): NetOption {
+  return { gt: sp.get('gtnet') !== '0', endo: sp.get('endonet') !== '0' };
+}
+
+export async function reportData(id: number, stamp = false, net: NetOption = ALL_NET): Promise<ReportData> {
   const e = await loadFull(id);
   return {
     estimateNo: e.estimateNo,
@@ -21,7 +29,7 @@ export async function reportData(id: number, stamp = false, net = true): Promise
     result: e.result!.resultJson as unknown as CalcResult,
     // 社印マスタ（DB）。登録が無い会社は社名から角印を自動生成
     stamps: stamp ? await stampDataUris(['GT', 'ENDO']) : undefined,
-    hideNet: !net,
+    net,
   };
 }
 
@@ -33,7 +41,7 @@ export function checkKinds(kinds: ReportKind[], user: SessionPayload) {
   }
 }
 
-export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: boolean, net = true) {
+export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: boolean, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
   return renderReport(kinds, await reportData(id, stamp, net), { screen });
 }
@@ -44,7 +52,7 @@ function setName(kinds: ReportKind[]) {
   return s?.name ?? `帳票${[...kinds].sort().join('')}`;
 }
 
-export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net = true) {
+export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
   const d = await reportData(id, stamp, net);
   const pdf = await htmlToPdf(renderReport(kinds, d));

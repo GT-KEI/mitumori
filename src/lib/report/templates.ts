@@ -109,8 +109,8 @@ export interface ReportData {
   result: CalcResult;
   /** 会社コード → 印影画像（data URI）。無い会社は社名から角印を自動生成 */
   stamps?: Record<string, string>;
-  /** true なら C・D にグランドテックNET・遠藤ソイルNET（と利益）を載せない */
-  hideNet?: boolean;
+  /** C・D に載せる NET（省略時は両方載せる） */
+  net?: { gt: boolean; endo: boolean };
 }
 
 /** 社名から朱色の角印（SVG）を作る。右の列から縦書き */
@@ -304,6 +304,13 @@ function quantitySheet(d: ReportData) {
 </section>`;
 }
 
+/** PDF出力で選んだ NET の行だけを載せる（どちらも無ければ表ごと省く） */
+function netRows(d: ReportData, rows: ['gt' | 'endo', string, string][]) {
+  const net = d.net ?? { gt: true, endo: true };
+  const shown = rows.filter(([k]) => net[k]).map(([, label, v]) => [label, v] as [string, string]);
+  return shown.length ? netTable(shown) : '';
+}
+
 export function renderSheet(kind: ReportKind, d: ReportData): string {
   const { input: i, result: r } = d;
   const p = i.params;
@@ -319,12 +326,10 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         r.submit.listPrice,
         'GT',
         true,
-        d.hideNet
-          ? ''
-          : netTable([
-              [`遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
-              [`グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
-            ]),
+        netRows(d, [
+          ['endo', `遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
+          ['gt', `グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
+        ]),
       );
     case 'D':
       // 元Excelと同じく NET 行（84〜85行）を表示する（決定事項）
@@ -334,11 +339,9 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         r.submit.listPrice,
         'ENDO',
         false,
-        d.hideNet
-          ? ''
-          : netTable([
-          ['遠藤ソイル NET', yenMark(r.profit.endoNet)],
-          ['グランドテックNET', yenMark(r.cost.total)],
+        netRows(d, [
+          ['endo', '遠藤ソイル NET', yenMark(r.profit.endoNet)],
+          ['gt', 'グランドテックNET', yenMark(r.cost.total)],
         ]),
       );
     case 'E':

@@ -19,12 +19,13 @@ export default function PdfPage({ params }: { params: { id: string } }) {
   const [error, setError] = useState('');
 
   const [stamp, setStamp] = useState(true);
-  const [net, setNet] = useState(true);
+  const [gtNet, setGtNet] = useState(true);
+  const [endoNet, setEndoNet] = useState(true);
 
-  useEffect(() => setPreviewUrl(''), [kinds, stamp, net]);
+  useEffect(() => setPreviewUrl(''), [kinds, stamp, gtNet, endoNet]);
 
   const toggle = (k: ReportKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
-  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&net=${net ? 1 : 0}`;
+  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&gtnet=${gtNet ? 1 : 0}&endonet=${endoNet ? 1 : 0}`;
 
   const download = async () => {
     setBusy(true);
@@ -83,12 +84,16 @@ export default function PdfPage({ params }: { params: { id: string } }) {
             表紙（A・C・D）に押印
           </label>
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-            <input type="checkbox" checked={net} onChange={(e) => setNet(e.target.checked)} />
-            グランドテックNET・遠藤ソイルNET を記載（C・D）
+            <input type="checkbox" checked={gtNet} onChange={(e) => setGtNet(e.target.checked)} />
+            グランドテックNETを記載 (C・D)
+          </label>
+          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+            <input type="checkbox" checked={endoNet} onChange={(e) => setEndoNet(e.target.checked)} />
+            遠藤ソイルNET を記載（C・D）
           </label>
         </div>
         <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
-          帳票は最後に保存した版の内容で作成されます。客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D に NET と掛率が載ります）。
+          帳票は最後に保存した版の内容で作成されます。客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載り、C には掛率も載ります）。
         </p>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <button disabled={!kinds.length} onClick={() => setPreviewUrl(`/api/estimates/${params.id}/report?kinds=${q}&t=${Date.now()}`)}>
