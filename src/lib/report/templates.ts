@@ -173,14 +173,14 @@ function stampHtml(d: ReportData, code: string, name: string) {
   return `<span class="stamp">${inner}</span>`;
 }
 
-function company(m: MasterSnapshot, code: string) {
+export function company(m: MasterSnapshot, code: string) {
   const c = companyOf(m, code);
   return c ?? { code, name: '', address: '', tel: '', fax: '' };
 }
 
 /** 工法表記：1行目はマスタ METHOD_1、2行目は見積ごとに選んだ工法（未設定ならマスタ METHOD_2） */
 /** 鑑の2行目・帳票Bに出す工法名（見積で選んだもの。無ければマスタ METHOD_2） */
-function methodName(d: ReportData) {
+export function methodName(d: ReportData) {
   return d.input.basic.methodName || company(d.master, 'METHOD_2').name;
 }
 

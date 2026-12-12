@@ -6,6 +6,7 @@ import { htmlToPdf } from './pdf';
 import { putFile } from './storage';
 import { loadFull, toInput } from '../estimate/service';
 import { personStampDataUris, stampDataUris } from './stamps';
+import { renderExcel } from '../report/excel';
 import { REPORT_SETS, VIEWER_KINDS, renderReport, type ReportData, type ReportKind } from '../report/templates';
 import type { CalcResult, MasterSnapshot } from '../calc/types';
 import { safeFileName } from '../format';
@@ -68,4 +69,14 @@ export async function generatePdf(id: number, kinds: ReportKind[], user: Session
   });
   await audit(user.uid, 'pdf', `estimate:${id}`, { version: d.version, kinds, stamp, net });
   return { pdf, fileName };
+}
+
+/** EXCEL出力：選んだ帳票を1シートずつにした .xlsx（保存はせず操作ログだけ残す） */
+export async function generateExcel(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net: NetOption = ALL_NET) {
+  checkKinds(kinds, user);
+  const d = await reportData(id, stamp, net);
+  const xlsx = await renderExcel(kinds, d);
+  const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds)}`)}_v${d.version}.xlsx`;
+  await audit(user.uid, 'excel', `estimate:${id}`, { version: d.version, kinds, stamp, net });
+  return { xlsx, fileName };
 }

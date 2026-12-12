@@ -1,0 +1,119 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useMe } from '@/lib/client/useMe';
+import { ALL_KINDS, REPORT_NAMES, REPORT_SETS, VIEWER_KINDS, type ReportKind } from '@/lib/report/templates';
+
+const MODES = {
+  pdf: { title: 'PDF出力', api: 'pdf', ext: 'pdf', button: 'PDFダウンロード', fail: 'PDFを作成できませんでした' },
+  excel: { title: 'EXCEL出力', api: 'excel', ext: 'xlsx', button: 'EXCELダウンロード', fail: 'EXCELを作成できませんでした' },
+} as const;
+
+/** PDF出力・EXCEL出力の共通画面（帳票の選択・押印・NET記載・プレビュー・ダウンロード） */
+export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODES }) {
+  const M = MODES[mode];
+  const params = { id };
+  const me = useMe();
+  const internal = me?.role === 'admin' || me?.role === 'editor';
+  const allowed = internal ? ALL_KINDS : VIEWER_KINDS;
+  const sets = REPORT_SETS.filter((s) => s.kinds.every((k) => allowed.includes(k)));
+  // 既定は先頭のセット（グランドテックNET提出）。閲覧者は出力できる最初のセット
+  const [kinds, setKinds] = useState<ReportKind[]>(REPORT_SETS[0].kinds);
+  useEffect(() => {
+    if (me && !internal) setKinds(sets[0]?.kinds ?? VIEWER_KINDS);
+  }, [me?.role]);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const [stamp, setStamp] = useState(true);
+  const [gtNet, setGtNet] = useState(false); // 原価は既定で載せない
+  const [endoNet, setEndoNet] = useState(true);
+
+  useEffect(() => setPreviewUrl(''), [kinds, stamp, gtNet, endoNet]);
+
+  const toggle = (k: ReportKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
+  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&gtnet=${gtNet ? 1 : 0}&endonet=${endoNet ? 1 : 0}`;
+
+  const download = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/estimates/${params.id}/${M.api}?kinds=${q}`, { method: 'POST' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? `${M.fail}（${res.status}）`);
+      }
+      const cd = res.headers.get('Content-Disposition') ?? '';
+      const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
+      const name = m ? decodeURIComponent(m[1]) : `estimate.${M.ext}`;
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="page">
+      <div className="toolbar">
+        <h1 style={{ margin: 0 }}>{M.title}</h1>
+        <span className="spacer" />
+        <Link className="btn" href={`/estimates/${params.id}`}>
+          編集画面へ戻る
+        </Link>
+      </div>
+      <div className="card">
+        <div className="toolbar">
+          <strong>帳票セット：</strong>
+          {sets.map((s) => (
+            <button key={s.id} onClick={() => setKinds(s.kinds)} className={s.kinds.join() === kinds.join() ? 'primary' : ''}>
+              {s.name}（{s.kinds.join('＋')}）
+            </button>
+          ))}
+        </div>
+        <div className="toolbar">
+          {allowed.map((k) => (
+            <label key={k} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+              <input type="checkbox" checked={kinds.includes(k)} onChange={() => toggle(k)} />
+              {k}：{REPORT_NAMES[k]}
+            </label>
+          ))}
+        </div>
+        <div className="toolbar">
+          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+            <input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} />
+            表紙（A・C・D）に押印
+          </label>
+          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+            <input type="checkbox" checked={gtNet} onChange={(e) => setGtNet(e.target.checked)} />
+            原価(税抜) : グランドテックNETを記載 (C・D)
+          </label>
+          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+            <input type="checkbox" checked={endoNet} onChange={(e) => setEndoNet(e.target.checked)} />
+            NET(税抜) : 遠藤ソイルNET を記載（C・D）
+          </label>
+        </div>
+        <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
+          帳票は最後に保存した版の内容で作成されます。{mode === 'excel' && 'EXCELは帳票ごとに1シートで、値と書式だけが入ります（計算式は入りません。社印は登録した画像があるときだけ入ります）。'}客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載ります）。
+        </p>
+        <div className="toolbar" style={{ marginBottom: 0 }}>
+          <button disabled={!kinds.length} onClick={() => setPreviewUrl(`/api/estimates/${params.id}/report?kinds=${q}&t=${Date.now()}`)}>
+            プレビュー
+          </button>
+          <button className="primary" disabled={!kinds.length || busy} onClick={download}>
+            {busy ? '作成中…' : M.button}
+          </button>
+        </div>
+      </div>
+      {error && <div className="notice error">{error}</div>}
+      {previewUrl && <iframe className="preview" src={previewUrl} title="プレビュー" />}
+    </main>
+  );
+}

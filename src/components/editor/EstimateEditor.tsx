@@ -160,6 +160,9 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
             <Link className="btn" href={`/estimates/${dto.id}/pdf`}>
               PDF出力
             </Link>
+            <Link className="btn" href={`/estimates/${dto.id}/excel`}>
+              EXCEL出力
+            </Link>
           </>
         )}
         {!readOnly && (

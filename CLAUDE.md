@@ -34,3 +34,4 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **Vercel 対応**：`process.env.VERCEL` のとき PDF は `@sparticuz/chromium` で起動、PDF保存は S3 未設定なら `/tmp`。fs で読むファイル（`public/fonts`）は `next.config.mjs` の `outputFileTracingIncludes` に足すこと。Prisma は `DATABASE_URL`（プール）＋`DIRECT_URL`（マイグレーション）。
 - **社印**は DB の `m_stamp`（会社コードごとに1枚、適用開始日なし）。`src/lib/server/stamps.ts`、API `/api/stamps`、画面 `src/components/StampMaster.tsx`。帳票は `stampDataUris` で data URI 化して埋め込む。
 - **原価計算タブ**（③、報国⇔GT 原価.xlsx 相当）は見積金額とは独立した社内用の集計。入力は `estimates.cost_sheet`（JSON の列配列、最大10列、円）、計算は `src/lib/calc/costSheet.ts`（行の並び `COST_SHEET_ROWS` を画面と帳票H で共用）。viewer には返さない。
+- **EXCEL出力** `src/lib/report/excel.ts`（exceljs）：帳票 A〜H を1シートずつ値と書式で作る（計算式なし）。画面は PDF出力と共通の `src/components/ReportOutput.tsx`、API `/api/estimates/[id]/excel`。帳票の項目を変えたら templates.ts と excel.ts の両方を直すこと。画像の位置は exceljs の小数指定がずれるので `placeImage`（px→EMU）で置く。
