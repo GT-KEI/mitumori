@@ -79,6 +79,9 @@ table.detail th { font-weight: normal; text-align: center; background: #f2f2f2; 
 table.detail td.r { text-align: right; white-space: nowrap; }
 table.detail td.c { text-align: center; }
 table.detail tr.total td { font-weight: bold; }
+/* 内訳明細書：各行を1行に収める（折り返さない。はみ出すセルは fitCells で文字を縮める） */
+table.detail.lines { table-layout: fixed; }
+table.detail.lines th, table.detail.lines td { white-space: nowrap; overflow: hidden; }
 .project { margin: 0 0 3mm; }
 ol.cond { list-style: none; padding: 0; margin: 0; line-height: 1.8; }
 ol.cond li { display: flex; gap: 2mm; }
@@ -209,13 +212,13 @@ function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boo
 </tr>`,
     )
     .join('');
-  // 列幅比は Excel に合わせる：名称16・仕様28・単位7.5・数量10・単価11・金額19.5・備考10
+  // 列幅：1行に収めるため、数字だけの金額列を詰めて名称・仕様・備考に回す（名称20・仕様29・単位6・数量8・単価11・金額14・備考12）
   return `<section class="sheet">
 ${showNo ? '<div class="no">№１</div>' : ''}
 <h1 class="title g">内　訳　明　細　書</h1>
 <div class="project">工事名：${esc(d.input.basic.projectName)}</div>
-<table class="detail">
-<colgroup><col style="width:15.7%"><col style="width:27.5%"><col style="width:7.3%"><col style="width:9.8%"><col style="width:10.8%"><col style="width:19.1%"><col style="width:9.8%"></colgroup>
+<table class="detail lines">
+<colgroup><col style="width:20%"><col style="width:29%"><col style="width:6%"><col style="width:8%"><col style="width:11%"><col style="width:14%"><col style="width:12%"></colgroup>
 <thead><tr><th>名　称</th><th>仕　様</th><th>単位</th><th>数　量</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>
 <tbody>${body}
 <tr class="total"><td class="c" colspan="5">合　　計</td><td class="r g">${esc(yen(total))}</td><td></td></tr>
@@ -337,11 +340,31 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
   }
 }
 
+/**
+ * 内訳明細書のセルが列幅からはみ出す場合、そのセルだけ文字を縮めて1行に収める（最小 6.5pt）。
+ * プレビューはフォント読み込み後に自動で、PDF は pdf.ts が印刷前に window.__fitCells() を呼ぶ。
+ */
+const FIT_SCRIPT = `
+window.__fitCells = function () {
+  document.querySelectorAll('table.detail.lines td').forEach(function (td) {
+    td.style.fontSize = '';
+    var size = parseFloat(getComputedStyle(td).fontSize);
+    var min = 6.5 * 96 / 72;
+    while (td.scrollWidth > td.clientWidth + 0.5 && size > min) {
+      size = Math.max(min, size - 0.25);
+      td.style.fontSize = size + 'px';
+    }
+  });
+};
+document.fonts.ready.then(window.__fitCells);
+`;
+
 export function renderReport(kinds: ReportKind[], d: ReportData, opts: { screen?: boolean } = {}): string {
   const ordered = ALL_KINDS.filter((k) => kinds.includes(k));
   return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
 <title>${esc(d.estimateNo)}</title><style>${CSS}</style></head>
-<body class="${opts.screen ? 'screen' : ''}">${ordered.map((k) => renderSheet(k, d)).join('\n')}</body></html>`;
+<body class="${opts.screen ? 'screen' : ''}">${ordered.map((k) => renderSheet(k, d)).join('\n')}
+<script>${FIT_SCRIPT}</script></body></html>`;
 }
 
 export function parseKinds(s: string | null): ReportKind[] {

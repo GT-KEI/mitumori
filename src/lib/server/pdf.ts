@@ -38,7 +38,8 @@ const FONT_DIR = path.resolve(process.cwd(), 'public', 'fonts');
  */
 export async function htmlToPdf(html: string): Promise<Buffer> {
   const b = await browser();
-  const ctx = await b.newContext();
+  // 印刷と同じ幅で組む（A4横 297mm − 左右余白 36mm ＝ 261mm ≒ 986px）。fitCells の計測を PDF と一致させるため
+  const ctx = await b.newContext({ viewport: { width: 986, height: 1400 } });
   try {
     const page = await ctx.newPage();
     await page.route(`${ORIGIN}/**`, async (route) => {
@@ -57,9 +58,12 @@ export async function htmlToPdf(html: string): Promise<Buffer> {
       }
       return route.fulfill({ status: 404, body: '' });
     });
+    await page.emulateMedia({ media: 'print' });
     await page.goto(`${ORIGIN}/`, { waitUntil: 'load' });
     await page.evaluate(async () => {
       await document.fonts.ready;
+      // 内訳明細書：はみ出すセルの文字を縮めて1行に収める（templates.ts の FIT_SCRIPT）
+      (window as unknown as { __fitCells?: () => void }).__fitCells?.();
     });
     const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
     return Buffer.from(pdf);
