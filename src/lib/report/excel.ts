@@ -47,15 +47,28 @@ function placeImage(ws: Ws, id: number, x: number, y: number, w: number, h: numb
 const xOf = (ws: Ws, col: number) => Array.from({ length: col - 1 }, (_, i) => colPx(ws, i + 1)).reduce((a, b) => a + b, 0);
 const yOf = (ws: Ws, row: number) => Array.from({ length: row - 1 }, (_, i) => rowPx(ws, i + 1)).reduce((a, b) => a + b, 0);
 
-function setupSheet(ws: Ws, widths: number[]) {
-  ws.columns = widths.map((width) => ({ width }));
+/**
+ * A4横の印刷範囲（左右余白 18mm を除いた幅 261mm ≒ 987px）。Excel の「1ページの幅に合わせる」は縮小しかしないため、
+ * 列幅の合計をこれより少し広い STRETCH_PX にそろえ、印刷時に用紙の幅いっぱい（PDF と同じ見え方）に縮めさせる。
+ */
+const STRETCH_PX = 1100;
+
+/**
+ * stretch：列幅を広げて用紙幅にそろえる。'filler'：列幅はそのままにして、右端に空の列を足して用紙幅にそろえる
+ * （表は左寄せ・タイトルは用紙の中央になる）
+ */
+function setupSheet(ws: Ws, widths: number[], stretch: boolean | 'filler' = true) {
+  const px = widths.reduce((a, w) => a + w * 7 + 5, 0);
+  if (stretch === 'filler' && px < STRETCH_PX) widths = [...widths, (STRETCH_PX - px - 5) / 7];
+  const k = stretch === true ? (STRETCH_PX - widths.length * 5) / (px - widths.length * 5) : 1;
+  ws.columns = widths.map((width) => ({ width: Math.round(width * k * 100) / 100 }));
   ws.pageSetup = {
     paperSize: 9, // A4
     orientation: 'landscape',
     fitToPage: true,
     fitToWidth: 1,
     fitToHeight: 0,
-    horizontalCentered: true,
+    horizontalCentered: false,
     margins: { left: 0.71, right: 0.71, top: 0.75, bottom: 0.75, header: 0.3, footer: 0.3 },
   };
   ws.properties.defaultRowHeight = 18;
@@ -344,9 +357,10 @@ function conditions(ws: Ws, d: ReportData) {
 function costSheet(ws: Ws, d: ReportData) {
   const cols = d.input.costSheet ?? [];
   const n = cols.length;
-  setupSheet(ws, [20, 7, ...cols.map(() => 15), 15]);
+  // 列が少ないときは広げない（PDF と同じく表の幅のまま左に置く）
+  setupSheet(ws, [20, 7, ...cols.map(() => 15), 15], 'filler');
   const last = String.fromCharCode(65 + n + 2);
-  title(ws, `A2:${String.fromCharCode(65 + Math.max(n + 2, 7))}2`, '原　価　計　算（グランドテック用）');
+  title(ws, `A2:${String.fromCharCode(64 + ws.columns.length)}2`, '原　価　計　算（グランドテック用）');
   put(ws, 'A3', projectText(d, true));
   if (!n) {
     put(ws, 'A5', '原価計算の入力がありません。');
