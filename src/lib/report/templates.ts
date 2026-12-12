@@ -70,7 +70,7 @@ table.spec th { width: 32mm; font-weight: normal; }
 .stamp img, .stamp svg { width: 100%; height: 100%; object-fit: contain; display: block; }
 .issuer .name { font-size: 13pt; font-weight: bold; }
 .issuer .sub { margin-top: 3mm; }
-.net { margin: 0 0 5mm; font-size: 10pt; }
+.net { margin: 0 0 5mm; font-size: 13pt; } /* 社名（.issuer .name）と同じ大きさ */
 /* 担当者印欄（FAXの下に四角い枠を並べ、押印時は枠の中に担当者印を入れる） */
 /* TEL と FAX を2列に分け、担当者印欄を FAX の列（書き出し位置）に置く */
 .telfax { display: grid; grid-template-columns: max-content max-content; }
