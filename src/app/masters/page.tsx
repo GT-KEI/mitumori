@@ -135,7 +135,8 @@ export default function MastersPage() {
 
   const tabs = (
     <div className="tabs">
-      {[...DEFS, { type: 'stamp', name: '社印' }].map((d) => (
+      {/* 会社情報・工法表記の次に社印 */}
+      {[DEFS[0], { type: 'stamp', name: '社印' }, ...DEFS.slice(1)].map((d) => (
         <button key={d.type} className={d.type === type ? 'active' : ''} onClick={() => setType(d.type)}>
           {d.name}
         </button>
