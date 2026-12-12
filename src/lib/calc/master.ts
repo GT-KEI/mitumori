@@ -29,6 +29,12 @@ export function cementPriceCode(m: MasterSnapshot, cementType: string): string {
   return priceOf(m, code) !== undefined ? code : 'CEMENT';
 }
 
+/** 固化材 提出単価の初期値：原価の固化材単価＋3,000円/t */
+export const CEMENT_SUBMIT_MARKUP = 3000;
+export function defaultCementSubmitPrice(m: MasterSnapshot, cementType: string): number {
+  return (priceOf(m, cementPriceCode(m, cementType)) ?? 0) + CEMENT_SUBMIT_MARKUP;
+}
+
 export function testName(m: MasterSnapshot, code: string): string {
   return m.testPrices.find((t) => t.code === code)?.name ?? TEST_NAMES[code] ?? code;
 }

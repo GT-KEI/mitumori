@@ -1,4 +1,5 @@
 'use client';
+import { CEMENT_SUBMIT_MARKUP } from '@/lib/calc/master';
 import type { EstimateParams } from '@/lib/calc/types';
 import { isFullResult } from '@/lib/estimate/view';
 import { pct, qty, yen } from '@/lib/format';
@@ -13,6 +14,9 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
   if (!isFullResult(result)) return null;
   const s = result.submit;
   const pr = result.profit;
+  // 固化材 提出単価の目安＝③の固化材費の単価＋3,000円
+  const cementCost = result.cost.lines.find((l) => l.key === 'CEMENT')?.unitPrice ?? 0;
+  const cementSuggest = cementCost + CEMENT_SUBMIT_MARKUP;
 
   return (
     <>
@@ -29,6 +33,14 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
             <label>固化材 提出単価</label>
             <NumInput value={p.cementSubmitPrice} digits={0} suffix="円/t" readOnly={readOnly} onChange={(v) => setParam('cementSubmitPrice', v ?? 0)} />
           </div>
+          <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
+            固化材 提出単価＝③の固化材費の単価 {yen(cementCost)} 円＋{yen(CEMENT_SUBMIT_MARKUP)} 円＝{yen(cementSuggest)} 円/t
+            {!readOnly && p.cementSubmitPrice !== cementSuggest && (
+              <button className="small" style={{ marginLeft: 8 }} onClick={() => setParam('cementSubmitPrice', cementSuggest)}>
+                この値にする
+              </button>
+            )}
+          </p>
         </div>
         <div className="card" style={{ flex: '1 1 360px' }}>
           <h2 style={{ marginTop: 0 }}>提出額</h2>

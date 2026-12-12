@@ -1,3 +1,4 @@
+import { defaultCementSubmitPrice } from './master';
 import type { EstimateInput, EstimateParams, MasterSnapshot, QuantityRowInput } from './types';
 
 /** 元Excelの値（要領書 5章）。DBのシードとテストで使う */
@@ -127,7 +128,7 @@ export function defaultInput(master: MasterSnapshot, today: string): EstimateInp
       methodName: defaultMethod(master),
     },
     rows: [emptyRow()],
-    params: { ...DEFAULT_PARAMS },
+    params: { ...DEFAULT_PARAMS, cementSubmitPrice: defaultCementSubmitPrice(master, DEFAULT_PARAMS.cementType) },
     conditions: [...master.conditionTemplates],
   };
 }

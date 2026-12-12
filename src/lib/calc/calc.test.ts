@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from './index';
-import { DEFAULT_MASTER, DEFAULT_PARAMS } from './defaults';
+import { DEFAULT_MASTER, DEFAULT_PARAMS, defaultInput } from './defaults';
+import { defaultCementSubmitPrice } from './master';
 import type { EstimateLine, EstimateParams, QuantityRowInput } from './types';
 
 const row = (o: Partial<QuantityRowInput>): QuantityRowInput => ({
@@ -225,5 +226,16 @@ describe('固化材の種類ごとの単価（原価）', () => {
     const r = calculate({ rows: [row({})], params: params({ cementType: '有機質土用固化材' }) }, m);
     expect(line(r.cost.lines, 'CEMENT').unitPrice).toBe(19000);
     expect(r.warnings.some((w) => w.includes('CEMENT'))).toBe(false);
+  });
+});
+
+describe('固化材 提出単価の初期値', () => {
+  it('新規見積は原価の固化材単価＋3,000円', () => {
+    expect(defaultInput(DEFAULT_MASTER, '2026-12-12').params.cementSubmitPrice).toBe(19000 + 3000);
+  });
+  it('固化材種類ごとの原価に合わせる', () => {
+    const m = { ...DEFAULT_MASTER, testPrices: DEFAULT_MASTER.testPrices.map((t) => (t.code === 'CEMENT_ORG' ? { ...t, price: 25000 } : t)) };
+    expect(defaultCementSubmitPrice(m, '有機質土用固化材')).toBe(28000);
+    expect(defaultCementSubmitPrice(m, '六価クロム対応型固化材')).toBe(22000);
   });
 });
