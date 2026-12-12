@@ -223,7 +223,7 @@ function netTable(rows: [string, string][]) {
 }
 
 /** 数量0の行は帳票から省く（画面の内訳には残す） */
-/** 工事名の行（帳票 B・F・G は後ろに工法名も出す） */
+/** 工事名の行（帳票 B・E・F・G は後ろに工法名も出す） */
 function projectLine(d: ReportData, withMethod: boolean) {
   const method = withMethod ? `　　工法：${esc(methodName(d))}` : '';
   return `<div class="project">工事名：${esc(d.input.basic.projectName)}${method}</div>`;
@@ -364,7 +364,7 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         ]),
       );
     case 'E':
-      return detail(d, r.submit.lines, r.submit.total, true);
+      return detail(d, r.submit.lines, r.submit.total, true, true);
     case 'F':
       return quantitySheet(d);
     case 'G':
