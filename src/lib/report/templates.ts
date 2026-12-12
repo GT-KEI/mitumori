@@ -1,10 +1,11 @@
-// 帳票 A〜G の HTML（F＝数量算定表、G＝見積条件）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
+// 帳票 A〜H の HTML（F＝数量算定表、G＝見積条件、H＝原価計算）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
 import type { CalcResult, EstimateInput, EstimateLine, MasterSnapshot } from '../calc/types';
 import { companyOf } from '../calc/master';
+import { COST_SHEET_ROWS, calcCostSheet, type CostSheetRowDef, type CostSheetValues } from '../calc/costSheet';
 import { circled, pct, qty, wareki, yen, yenMark } from '../format';
 
-export type ReportKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
-export const ALL_KINDS: ReportKind[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+export type ReportKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
+export const ALL_KINDS: ReportKind[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 /** 閲覧者が出力できる帳票（数量算定表は単価・金額を含まないので可） */
 export const VIEWER_KINDS: ReportKind[] = ['D', 'E', 'F', 'G'];
 
@@ -23,6 +24,7 @@ export const REPORT_NAMES: Record<ReportKind, string> = {
   E: '内訳明細書(客先)',
   F: '数量算定表',
   G: '見積条件',
+  H: '原価計算(社内用)',
 };
 
 const esc = (s: string | number | null | undefined) =>
@@ -70,6 +72,17 @@ table.spec th { width: 32mm; font-weight: normal; }
 .stamp img, .stamp svg { width: 100%; height: 100%; object-fit: contain; display: block; }
 .issuer .name { font-size: 13pt; font-weight: bold; }
 .issuer .sub { margin-top: 3mm; }
+/* 原価計算（帳票H） */
+table.cs { border-collapse: collapse; margin-top: 3mm; font-size: 9pt; }
+table.cs th, table.cs td { border: 1px solid #000; padding: 0.6mm 2mm; white-space: nowrap; }
+table.cs thead th { background: #eee; }
+table.cs tbody th { text-align: left; font-weight: normal; }
+table.cs tr.sec th { background: #f3f3f3; font-weight: bold; }
+table.cs tr.em th, table.cs tr.em td { font-weight: bold; }
+table.cs td.tot { background: #f7f7f7; }
+table.cs td { min-width: 20mm; }
+table.cs td.r { text-align: right; }
+table.cs td.c, table.cs thead th { text-align: center; }
 .net { margin: 0 0 5mm; font-size: 13pt; } /* 社名（.issuer .name）と同じ大きさ */
 /* 担当者印欄（FAXの下に四角い枠を並べ、押印時は枠の中に担当者印を入れる） */
 /* TEL と FAX を2列に分け、担当者印欄を FAX の列（書き出し位置）に置く */
@@ -303,6 +316,38 @@ ${projectLine(d, true)}
 </section>`;
 }
 
+/** 原価計算（報国⇔GT 原価）。社内用。1列＝1回の取決め、右端が合計 */
+function costSheet(d: ReportData) {
+  const cols = d.input.costSheet ?? [];
+  const res = calcCostSheet(cols);
+  const val = (v: CostSheetValues, r: CostSheetRowDef) => {
+    const x = v[r.value!];
+    if (x === null) return '—';
+    return esc(r.digits ? qty(x, r.digits) : yen(Math.round(x)));
+  };
+  const inputText = (i: number, r: CostSheetRowDef) => {
+    const c = cols[i];
+    if (r.input === 'agreedDate') return esc(c.agreedDate ? wareki(c.agreedDate) : '');
+    const x = c[r.input!] as number | null;
+    return esc(x === null ? '' : r.digits ? qty(x, r.digits) : yen(x));
+  };
+  const n = cols.length;
+  const body = COST_SHEET_ROWS.map((r) => {
+    const sec = r.section ? `<tr class="sec"><th colspan="${n + 3}">${esc(r.section)}</th></tr>` : '';
+    const cells = cols
+      .map((_, i) => `<td class="${r.input === 'agreedDate' ? 'c' : 'r'}">${r.input ? inputText(i, r) : val(res.columns[i], r)}</td>`)
+      .join('');
+    const total = r.value ? val(res.total, r) : 'ー';
+    return `${sec}<tr class="${r.strong ? 'em' : ''}"><th>${esc(r.label)}</th><td class="c">${esc(r.unit ?? '')}</td>${cells}<td class="r tot">${total}</td></tr>`;
+  }).join('');
+  const head = cols.map((_, i) => `<th>${i + 1}</th>`).join('');
+  return `<section class="sheet">
+<h1 class="title g">原　価　計　算<span style="letter-spacing:0;font-size:12pt">（社内用）</span></h1>
+${projectLine(d, true)}
+${n ? `<table class="cs"><thead><tr><th>項目</th><th>単位</th>${head}<th>合計</th></tr></thead><tbody>${body}</tbody></table>` : '<p>原価計算の入力がありません。</p>'}
+</section>`;
+}
+
 /** 数量算定表（画面②と同じ項目。径が空の行は省く） */
 function quantitySheet(d: ReportData) {
   const q = d.result.quantity;
@@ -416,6 +461,8 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
       return quantitySheet(d);
     case 'G':
       return conditions(d);
+    case 'H':
+      return costSheet(d);
   }
 }
 

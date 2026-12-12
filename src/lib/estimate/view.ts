@@ -26,6 +26,7 @@ export function redactInput(input: EstimateInput): EstimateInput {
   return {
     ...input,
     params: { ...input.params, gtNet: 0, gtRate: 0, endoRate: 0, agreedRate: 0, overheadRate: 0 },
+    costSheet: [], // 原価計算は社内用
   };
 }
 

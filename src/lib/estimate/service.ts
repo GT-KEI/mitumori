@@ -3,7 +3,7 @@ import { prisma } from '../server/db';
 import { HttpError, canSeeInternal } from '../server/auth';
 import { loadMasterSnapshot } from '../server/masters';
 import { calculate } from '../calc';
-import type { CalcResult, EstimateInput, EstimateParams, MasterSnapshot } from '../calc/types';
+import type { CalcResult, CostSheetColumn, EstimateInput, EstimateParams, MasterSnapshot } from '../calc/types';
 import { OPTIONS } from '../calc/defaults';
 import { validateInput } from './validate';
 import { redactInput, redactResult, type EstimateDto } from './view';
@@ -82,6 +82,7 @@ export function toInput(e: FullEstimate): EstimateInput {
     })),
     params,
     conditions: e.conditions.map((c) => c.text),
+    costSheet: Array.isArray(e.costSheet) ? (e.costSheet as unknown as CostSheetColumn[]) : [],
   };
 }
 
@@ -99,6 +100,7 @@ function basicData(input: EstimateInput) {
     methodName: b.methodName || OPTIONS.methodName[0],
     costPerson: b.costPerson ?? '',
     submitPerson: b.submitPerson ?? '',
+    costSheet: (input.costSheet ?? []) as unknown as Prisma.InputJsonValue,
   };
 }
 

@@ -1,3 +1,4 @@
+import { emptyCostColumn } from './costSheet';
 import { defaultCementSubmitPrice } from './master';
 import type { EstimateInput, EstimateParams, MasterSnapshot, QuantityRowInput } from './types';
 
@@ -130,6 +131,7 @@ export function defaultInput(master: MasterSnapshot, today: string): EstimateInp
     rows: [emptyRow()],
     params: { ...DEFAULT_PARAMS, cementSubmitPrice: defaultCementSubmitPrice(master, DEFAULT_PARAMS.cementType) },
     conditions: [...master.conditionTemplates],
+    costSheet: [emptyCostColumn()],
   };
 }
 

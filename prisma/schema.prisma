@@ -34,9 +34,11 @@ model Estimate {
   paymentTerms  String    @map("payment_terms")
   validity      String
   methodName    String    @default("ウルトラコラム工法(GBRC 性能証明 第08-06号)") @map("method_name")
-  /// 原価担当・提出担当（担当者印マスタの担当者名）
+  /// 現場担当・営業担当（担当者印マスタの担当者名）
   costPerson    String    @default("") @map("cost_person")
   submitPerson  String    @default("") @map("submit_person")
+  /// 原価計算タブ（報国⇔GT 原価）の列の配列。社内用
+  costSheet     Json      @default("[]") @map("cost_sheet")
   version       Int       @default(1)
   draftJson     Json?     @map("draft_json")
   draftSavedAt  DateTime? @map("draft_saved_at")

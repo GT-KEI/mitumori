@@ -2,7 +2,7 @@
 import { circled } from '@/lib/format';
 import type { TabProps } from './types';
 
-/** ⑤ 見積条件（番号は自動採番） */
+/** ⑥ 見積条件（番号は自動採番） */
 export function ConditionsTab({ input, set, master, readOnly }: TabProps) {
   const c = input.conditions;
   const move = (i: number, dir: -1 | 1) =>

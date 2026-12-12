@@ -135,5 +135,6 @@ export async function importExcel(buf: Buffer): Promise<EstimateInput> {
     rows,
     params,
     conditions,
+    costSheet: [], // 元Excelに原価計算は無い
   };
 }

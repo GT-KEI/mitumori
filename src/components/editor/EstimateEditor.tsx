@@ -9,6 +9,7 @@ import { pct, yen } from '@/lib/format';
 import { ApiError, api } from '@/lib/client/api';
 import { BasicTab } from './BasicTab';
 import { QuantityTab } from './QuantityTab';
+import { CostSheetTab } from './CostSheetTab';
 import { CostTab } from './CostTab';
 import { RateTab } from './RateTab';
 import { ConditionsTab } from './ConditionsTab';
@@ -17,9 +18,10 @@ import type { TabProps } from './types';
 const TABS = [
   { id: 'basic', name: '① 基本情報', internal: false, C: BasicTab },
   { id: 'quantity', name: '② 数量算定', internal: false, C: QuantityTab },
-  { id: 'cost', name: '③ 見積内訳（グランドテック）', internal: true, C: CostTab },
-  { id: 'rate', name: '④ 見積内訳（客先用）', internal: true, C: RateTab },
-  { id: 'conditions', name: '⑤ 見積条件', internal: false, C: ConditionsTab },
+  { id: 'costSheet', name: '③ 原価計算', internal: true, C: CostSheetTab },
+  { id: 'cost', name: '④ 見積内訳（グランドテック）', internal: true, C: CostTab },
+  { id: 'rate', name: '⑤ 見積内訳（客先用）', internal: true, C: RateTab },
+  { id: 'conditions', name: '⑥ 見積条件', internal: false, C: ConditionsTab },
 ] as const;
 
 const AUTOSAVE_MS = 30_000;

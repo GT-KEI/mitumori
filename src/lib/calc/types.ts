@@ -66,12 +66,29 @@ export interface EstimateParams {
   cementSubmitPrice: number;
 }
 
+/** 原価計算（報国⇔GT 原価）の1列＝1回の取決め。金額は円 */
+export interface CostSheetColumn {
+  agreedDate: string; // 取決日 YYYY-MM-DD（空可）
+  hokokuNet: number | null; // 報国NET
+  hokokuDailyRate: number | null; // GI/日 単価（報国側）
+  hokokuDays: number | null; // 施工日数（報国側）
+  cementTon: number | null; // 固化材ｔ数
+  cementPrice: number | null; // 固化材単価（円/t）
+  hokokuAdjust: number | null; // 報国調整
+  gtDailyRate: number | null; // GI/日 単価（GT側）
+  gtDays: number | null; // 施工日数（GT側）
+  gtAdjust: number | null; // GT調整
+  esAmount: number | null; // ES分
+}
+
 /** 見積1件の入力値一式 */
 export interface EstimateInput {
   basic: BasicInfo;
   rows: QuantityRowInput[];
   params: EstimateParams;
   conditions: string[];
+  /** 原価計算タブ（社内用。古いデータには無い） */
+  costSheet?: CostSheetColumn[];
 }
 
 // ---- マスタ（5章） ----

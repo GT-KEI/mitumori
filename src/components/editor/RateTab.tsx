@@ -7,14 +7,14 @@ import { NumInput } from '../fields';
 import { LinesTable } from './LinesTable';
 import type { TabProps } from './types';
 
-/** ④ 見積内訳（客先用）：見積 96〜127行、N96:R110（viewer には出さない） */
+/** ⑤ 見積内訳（客先用）：見積 96〜127行、N96:R110（viewer には出さない） */
 export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
   const p = input.params;
   const setParam = <K extends keyof EstimateParams>(k: K, v: EstimateParams[K]) => set((d) => void (d.params[k] = v));
   if (!isFullResult(result)) return null;
   const s = result.submit;
   const pr = result.profit;
-  // 固化材 提出単価＝③の固化材費の単価＋4,000円（計算で決まる。入力不可）
+  // 固化材 提出単価＝④の固化材費の単価＋4,000円（計算で決まる。入力不可）
   const cementCost = result.cost.lines.find((l) => l.key === 'CEMENT')?.unitPrice ?? 0;
   const cementSubmit = s.lines.find((l) => l.key === 'CEMENT')?.unitPrice ?? cementCost + CEMENT_SUBMIT_MARKUP;
 
@@ -34,7 +34,7 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
             <NumInput value={cementSubmit} digits={0} suffix="円/t" readOnly onChange={() => {}} />
           </div>
           <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
-            固化材 提出単価＝③の固化材費の単価 {yen(cementCost)} 円＋{yen(CEMENT_SUBMIT_MARKUP)} 円（自動計算）
+            固化材 提出単価＝④の固化材費の単価 {yen(cementCost)} 円＋{yen(CEMENT_SUBMIT_MARKUP)} 円（自動計算）
           </p>
         </div>
         <div className="card" style={{ flex: '1 1 360px' }}>

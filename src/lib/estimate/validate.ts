@@ -2,6 +2,7 @@
 import { z } from 'zod';
 import { MAX_ROWS, OPTIONS } from '../calc/defaults';
 import type { EstimateInput, MasterSnapshot } from '../calc/types';
+import { MAX_COST_COLUMNS } from '../calc/costSheet';
 
 const str = z.string();
 const reqStr = (label: string, max = 200) => z.string().trim().min(1, `${label}を入力してください`).max(max, `${label}は${max}文字以内`);
@@ -12,6 +13,8 @@ const day = z
   .number()
   .min(0, '0以上で入力してください')
   .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, '小数2桁まで');
+/** 原価計算の金額：円の整数（調整はマイナス可） */
+const yenOrNull = z.number().int('円の整数で入力してください').nullable();
 
 export const inputSchema = z.object({
   basic: z.object({
@@ -71,6 +74,28 @@ export const inputSchema = z.object({
     cementSubmitPrice: z.number().int().min(0),
   }),
   conditions: z.array(z.string()),
+  costSheet: z
+    .array(
+      z.object({
+        agreedDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, '日付の形式が不正です'),
+        hokokuNet: yenOrNull,
+        hokokuDailyRate: yenOrNull,
+        hokokuDays: day.nullable(),
+        cementTon: z
+          .number()
+          .min(0, '0以上で入力してください')
+          .refine((v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, '小数3桁まで')
+          .nullable(),
+        cementPrice: yenOrNull,
+        hokokuAdjust: yenOrNull,
+        gtDailyRate: yenOrNull,
+        gtDays: day.nullable(),
+        gtAdjust: yenOrNull,
+        esAmount: yenOrNull,
+      }),
+    )
+    .max(MAX_COST_COLUMNS, `原価計算の列は最大${MAX_COST_COLUMNS}列です`)
+    .optional(),
 });
 
 /** エラーの場所（例 "rows.2.piles"）→ メッセージ */
