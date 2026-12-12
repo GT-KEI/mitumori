@@ -351,8 +351,8 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         {
           // NET は「(消費税は含まれておりません)」の下に載せる
           afterTax: netRows(d, [
-            ['endo', `遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
-            ['gt', `グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
+            ['endo', `NET(税抜)（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
+            ['gt', `原価(税抜)（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
           ]),
         },
       );
