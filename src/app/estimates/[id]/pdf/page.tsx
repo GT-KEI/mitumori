@@ -19,7 +19,7 @@ export default function PdfPage({ params }: { params: { id: string } }) {
   const [error, setError] = useState('');
 
   const [stamp, setStamp] = useState(true);
-  const [gtNet, setGtNet] = useState(true);
+  const [gtNet, setGtNet] = useState(false); // 原価は既定で載せない
   const [endoNet, setEndoNet] = useState(true);
 
   useEffect(() => setPreviewUrl(''), [kinds, stamp, gtNet, endoNet]);
@@ -85,11 +85,11 @@ export default function PdfPage({ params }: { params: { id: string } }) {
           </label>
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
             <input type="checkbox" checked={gtNet} onChange={(e) => setGtNet(e.target.checked)} />
-            グランドテックNETを記載 (C・D)
+            原価(税抜) : グランドテックNETを記載 (C・D)
           </label>
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
             <input type="checkbox" checked={endoNet} onChange={(e) => setEndoNet(e.target.checked)} />
-            遠藤ソイルNET を記載（C・D）
+            NET(税抜) : 遠藤ソイルNET を記載（C・D）
           </label>
         </div>
         <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
