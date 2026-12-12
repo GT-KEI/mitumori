@@ -63,7 +63,7 @@ body { font-family: 'UCMincho', 'Yu Mincho', 'MS Mincho', serif; font-size: 10.5
 table.spec { border-collapse: collapse; width: 100%; margin-top: 4mm; }
 table.spec th, table.spec td { border-bottom: 1px solid #000; padding: 2mm 2mm; text-align: left; vertical-align: top; }
 table.spec th { width: 32mm; font-weight: normal; }
-.issuer { line-height: 1.6; }
+.issuer { line-height: 1.6; padding-left: 4em; } /* 発行者欄（社名・住所・TEL・FAX・社印・担当者印）は4文字分右へ */
 /* 社印は社名の最後の1文字に重ねる（社名の右端から約1文字分＝5mm 左に寄せ、上下は社名の中央） */
 .issuer .nm { position: relative; display: inline-block; }
 .stamp { position: absolute; left: calc(100% - 5mm); top: 50%; margin-top: -12mm; width: 24mm; height: 24mm; mix-blend-mode: multiply; opacity: .9; pointer-events: none; }
