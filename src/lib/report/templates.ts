@@ -255,9 +255,9 @@ function quantitySheet(d: ReportData) {
     .map(
       ({ r, rr, no }) => `<tr>
 <td class="c">${no}</td><td>${esc(r.location)}</td><td class="r">${esc(r.diameterMm)}</td><td class="r">${num(r.piles, 0)}</td>
-<td class="r">${num(r.drillLenM)}</td><td class="r">${num(r.improveLenM)}</td><td class="r">${num(r.additiveKgM3, 0)}</td>
-<td class="r">${num(rr.drillTotal)}</td><td class="r">${num(rr.improveTotal)}</td>
-<td class="r">${rr.emptyLen1 !== 0 ? num(rr.emptyLen1) : ''}</td><td class="r">${rr.emptyTotal !== 0 ? num(rr.emptyTotal) : ''}</td>
+<td class="r">${num(r.drillLenM)}</td><td class="r">${num(r.improveLenM)}</td><td class="r">${rr.emptyLen1 !== 0 ? num(rr.emptyLen1) : ''}</td>
+<td class="r">${num(rr.drillTotal)}</td><td class="r">${num(rr.improveTotal)}</td><td class="r">${rr.emptyTotal !== 0 ? num(rr.emptyTotal) : ''}</td>
+<td class="r">${num(r.additiveKgM3, 0)}</td>
 <td class="r">${num(rr.soilVolume, 3)}</td><td class="r">${num(rr.cementPerPileKg, 1)}</td><td class="r">${num(rr.cementTotalKg, 1)}</td>
 <td>${esc(r.note)}</td>
 </tr>`,
@@ -272,8 +272,8 @@ function quantitySheet(d: ReportData) {
 <h1 class="title g">数　量　算　定　表</h1>
 <div class="project">工事名：${esc(d.input.basic.projectName)}</div>
 <table class="detail qty">
-<thead><tr><th>No</th><th>施工箇所</th><th>改良径<br>φ</th><th>本数</th><th>削孔長<br>(1本)</th><th>改良長<br>(1本)</th><th>添加量<br>kg/m³</th>
-<th>削孔長<br>総</th><th>改良長<br>総</th><th>空堀長<br>1本</th><th>空堀長<br>総</th><th>改良土量<br>m³</th><th>固化材<br>kg/本</th><th>固化材総量<br>kg</th><th>備考</th></tr></thead>
+<thead><tr><th>No</th><th>施工箇所</th><th>改良径<br>φ</th><th>本数</th><th>削孔長<br>(m/本)</th><th>改良長<br>(m/本)</th><th>空堀長<br>(m/本)</th>
+<th>削孔長<br>(総m)</th><th>改良長<br>(総m)</th><th>空堀長<br>(総m)</th><th>添加量<br>kg/m³</th><th>改良土量<br>m³</th><th>固化材<br>(kg/本)</th><th>固化材総量<br>(kg)</th><th>備考</th></tr></thead>
 <tbody>${body}
 <tr class="total"><td class="c" colspan="11">計</td><td class="r">${num(q.soilVolumeTotal, 3)}</td><td></td><td class="r">${num(q.cementKgTotal, 1)}</td><td></td></tr>
 </tbody></table>
@@ -296,7 +296,7 @@ function quantitySheet(d: ReportData) {
     ['1日当たり使用水量', q.waterPerDay === null ? '—' : `${qty(q.waterPerDay)} m³`],
     ['施工日数', `${qty(q.workDays, 2)} 日`],
   ])}</tbody></table>
-<table class="detail"><thead><tr><th>φ</th><th>本数</th><th>削孔長 総</th><th>改良長 総</th></tr></thead><tbody>${byDia}</tbody></table>
+<table class="detail"><thead><tr><th>φ</th><th>本数</th><th>削孔長(総m)</th><th>改良長(総m)</th></tr></thead><tbody>${byDia}</tbody></table>
 </div>
 </section>`;
 }

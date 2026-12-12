@@ -38,16 +38,16 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
               <th>施工箇所</th>
               <th style={{ minWidth: 96 }}>改良径 φ</th>
               <th>本数</th>
-              <th>削孔長(1本)</th>
-              <th>改良長(1本)</th>
+              <th>削孔長(m/本)</th>
+              <th>改良長(m/本)</th>
+              <th>空堀長(m/本)</th>
+              <th>削孔長(総m)</th>
+              <th>改良長(総m)</th>
+              <th>空堀長(総m)</th>
               <th>添加量 kg/m³</th>
-              <th>削孔長 総</th>
-              <th>改良長 総</th>
-              <th>空堀長 1本</th>
-              <th>空堀長 総</th>
               <th>改良土量 m³</th>
-              <th>固化材 kg/本</th>
-              <th>固化材総量 kg</th>
+              <th>固化材(kg/本)</th>
+              <th>固化材総量(kg)</th>
               <th>備考</th>
               {!readOnly && <th></th>}
             </tr>
@@ -89,13 +89,13 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
                   <td>
                     <NumInput value={r.improveLenM} digits={2} readOnly={readOnly} error={rowErr(i, 'improveLenM')} onChange={(v) => setRow(i, 'improveLenM', v)} />
                   </td>
+                  <td className="r calc">{show && rr.emptyLen1 !== 0 ? qty(rr.emptyLen1) : ''}</td>
+                  <td className="r calc">{show ? qty(rr.drillTotal) : ''}</td>
+                  <td className="r calc">{show ? qty(rr.improveTotal) : ''}</td>
+                  <td className="r calc">{show && rr.emptyTotal !== 0 ? qty(rr.emptyTotal) : ''}</td>
                   <td>
                     <NumInput value={r.additiveKgM3} digits={0} readOnly={readOnly} error={rowErr(i, 'additiveKgM3')} onChange={(v) => setRow(i, 'additiveKgM3', v)} />
                   </td>
-                  <td className="r calc">{show ? qty(rr.drillTotal) : ''}</td>
-                  <td className="r calc">{show ? qty(rr.improveTotal) : ''}</td>
-                  <td className="r calc">{show && rr.emptyLen1 !== 0 ? qty(rr.emptyLen1) : ''}</td>
-                  <td className="r calc">{show && rr.emptyTotal !== 0 ? qty(rr.emptyTotal) : ''}</td>
                   <td className="r calc">{show ? qty(rr.soilVolume, 3) : ''}</td>
                   <td className="r calc">{show ? qty(rr.cementPerPileKg, 1) : ''}</td>
                   <td className="r calc">{show ? qty(rr.cementTotalKg, 1) : ''}</td>
@@ -175,7 +175,7 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
           <h2 style={{ marginTop: 0 }}>径別集計（参考）</h2>
           <table className="grid">
             <thead>
-              <tr><th>φ</th><th>本数</th><th>削孔長 総</th><th>改良長 総</th></tr>
+              <tr><th>φ</th><th>本数</th><th>削孔長(総m)</th><th>改良長(総m)</th></tr>
             </thead>
             <tbody>
               {q.byDiameter.map((x) => (
