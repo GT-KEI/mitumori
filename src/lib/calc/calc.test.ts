@@ -200,3 +200,29 @@ describe('その他', () => {
     expect(r.quantity.waterPerDay).toBeNull();
   });
 });
+
+describe('固化材の種類ごとの単価（原価）', () => {
+  const withPrice = (code: string, price: number) => ({
+    ...DEFAULT_MASTER,
+    testPrices: DEFAULT_MASTER.testPrices.map((t) => (t.code === code ? { ...t, price } : t)),
+  });
+  it('有機質土用は CEMENT_ORG の単価（10t × 25,000）', () => {
+    const m = withPrice('CEMENT_ORG', 25000);
+    const r = calculate({ rows: [row({})], params: params({ cementType: '有機質土用固化材' }) }, m);
+    expect(line(r.cost.lines, 'CEMENT').unitPrice).toBe(25000);
+    expect(line(r.cost.lines, 'CEMENT').amount).toBe(250000);
+    // 提出単価との比率も種類別の原価で計算（23,000 ÷ 25,000）
+    expect(r.submit.cementRatio).toBe(0.92);
+  });
+  it('六価クロム対応型は従来どおり CEMENT の単価', () => {
+    const m = withPrice('CEMENT_ORG', 25000);
+    const r = calculate({ rows: [row({})], params: params({ cementType: '六価クロム対応型固化材' }) }, m);
+    expect(line(r.cost.lines, 'CEMENT').unitPrice).toBe(19000);
+  });
+  it('マスタに CEMENT_ORG が無い（過去の見積のスナップショット）なら CEMENT を使い、警告も出さない', () => {
+    const m = { ...DEFAULT_MASTER, testPrices: DEFAULT_MASTER.testPrices.filter((t) => t.code !== 'CEMENT_ORG') };
+    const r = calculate({ rows: [row({})], params: params({ cementType: '有機質土用固化材' }) }, m);
+    expect(line(r.cost.lines, 'CEMENT').unitPrice).toBe(19000);
+    expect(r.warnings.some((w) => w.includes('CEMENT'))).toBe(false);
+  });
+});

@@ -185,6 +185,8 @@ export default function MastersPage() {
       {type === 'test-price' && (
         <p className="muted" style={{ fontSize: 12 }}>
           SUBMIT_TECH_RATIO は提出見積の残額のうち技術管理費に回す割合（0.6＝60％、残りは諸経費）です。
+          <br />
+          固化材単価（原価）は種類ごと：CEMENT＝六価クロム対応型固化材、CEMENT_ORG＝有機質土用固化材（CEMENT_ORG が無い場合は CEMENT の単価を使います）。
         </p>
       )}
       <table className="grid">

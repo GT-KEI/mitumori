@@ -1,5 +1,5 @@
 import { D, floor, lenText, sum, type Dec } from './decimal';
-import { SUBMIT_TECH_RATIO_CODE, priceOf, testName, unitPriceOf } from './master';
+import { SUBMIT_TECH_RATIO_CODE, cementPriceCode, priceOf, testName, unitPriceOf } from './master';
 import type { QuantityDec } from './quantity';
 import type { EstimateParams, EstimateLine, MasterSnapshot, QuantityRowInput } from './types';
 
@@ -84,7 +84,7 @@ export function calcCostDec(
     spec: `${p.cementType}(${lossPct}％ロス含む)`,
     unit: 't',
     qty: q.cementTon,
-    unitPrice: price('CEMENT'),
+    unitPrice: price(cementPriceCode(m, p.cementType)), // 固化材の種類ごとの単価
     remark: '',
   });
   lines.push({ key: 'SILO', name: 'セメントサイロ（30t）', spec: '', unit: '台', qty: D(p.siloCount), unitPrice: price('SILO'), remark: '' });

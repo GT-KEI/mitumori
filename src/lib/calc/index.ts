@@ -1,6 +1,6 @@
 import { D, ceil, floor, num, sum, type Dec } from './decimal';
 import { amountOf, calcCostDec, techRatioOf, toLine, type LineDec } from './cost';
-import { priceOf } from './master';
+import { cementPriceCode, priceOf } from './master';
 import { calcQuantityDec, quantityToResult } from './quantity';
 import type { CalcResult, EstimateInput, MasterSnapshot } from './types';
 
@@ -35,7 +35,7 @@ export function calculate(input: Pick<EstimateInput, 'rows' | 'params'>, m: Mast
   const techFee = floor(remainder.mul(techRatioOf(m)).div(10000)).mul(10000); // 1万円未満切り捨て
   const submitOverhead = remainder.minus(techFee); // 端数はすべて諸経費で吸収
 
-  const cementCost = D(priceOf(m, 'CEMENT') ?? 0);
+  const cementCost = D(priceOf(m, cementPriceCode(m, p.cementType)) ?? 0);
   const cementLine = cost.detailLines.find((l) => l.key === 'CEMENT');
   const cementRatio = cementCost.gt(0) ? cementSubmit.div(cementCost).toDecimalPlaces(2) : D(0);
   const cementDiff = D(cementLine?.qty ?? 0).mul(cementCost.mul(coefficient).minus(cementSubmit));

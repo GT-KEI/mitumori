@@ -14,6 +14,21 @@ export function priceOf(m: MasterSnapshot, code: string): number | undefined {
   return m.testPrices.find((t) => t.code === code)?.price;
 }
 
+/**
+ * 固化材の種類 → 試験・諸単価マスタのコード。
+ * 六価クロム対応型は従来の CEMENT。種類別のコードがマスタに無い場合も CEMENT を使う（過去の見積・マスタとの互換）。
+ */
+export const CEMENT_PRICE_CODES: Record<string, string> = {
+  六価クロム対応型固化材: 'CEMENT',
+  有機質土用固化材: 'CEMENT_ORG',
+};
+
+/** 固化材単価（原価）のコード。マスタに無ければ CEMENT */
+export function cementPriceCode(m: MasterSnapshot, cementType: string): string {
+  const code = CEMENT_PRICE_CODES[cementType] ?? 'CEMENT';
+  return priceOf(m, code) !== undefined ? code : 'CEMENT';
+}
+
 export function testName(m: MasterSnapshot, code: string): string {
   return m.testPrices.find((t) => t.code === code)?.name ?? TEST_NAMES[code] ?? code;
 }
