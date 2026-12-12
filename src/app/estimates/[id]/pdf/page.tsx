@@ -1,0 +1,97 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useMe } from '@/lib/client/useMe';
+import { ALL_KINDS, REPORT_NAMES, REPORT_SETS, VIEWER_KINDS, type ReportKind } from '@/lib/report/templates';
+
+export default function PdfPage({ params }: { params: { id: string } }) {
+  const me = useMe();
+  const internal = me?.role === 'admin' || me?.role === 'editor';
+  const allowed = internal ? ALL_KINDS : VIEWER_KINDS;
+  const sets = REPORT_SETS.filter((s) => s.kinds.every((k) => allowed.includes(k)));
+  const [kinds, setKinds] = useState<ReportKind[]>(['D', 'E', 'F']);
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const [stamp, setStamp] = useState(true);
+
+  useEffect(() => setPreviewUrl(''), [kinds, stamp]);
+
+  const toggle = (k: ReportKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
+  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}`;
+
+  const download = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/estimates/${params.id}/pdf?kinds=${q}`, { method: 'POST' });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? `PDFを作成できませんでした（${res.status}）`);
+      }
+      const cd = res.headers.get('Content-Disposition') ?? '';
+      const m = /filename\*=UTF-8''([^;]+)/.exec(cd);
+      const name = m ? decodeURIComponent(m[1]) : 'estimate.pdf';
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = name;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="page">
+      <div className="toolbar">
+        <h1 style={{ margin: 0 }}>PDF出力</h1>
+        <span className="spacer" />
+        <Link className="btn" href={`/estimates/${params.id}`}>
+          編集画面へ戻る
+        </Link>
+      </div>
+      <div className="card">
+        <div className="toolbar">
+          <strong>帳票セット：</strong>
+          {sets.map((s) => (
+            <button key={s.id} onClick={() => setKinds(s.kinds)} className={s.kinds.join() === kinds.join() ? 'primary' : ''}>
+              {s.name}（{s.kinds.join('＋')}）
+            </button>
+          ))}
+        </div>
+        <div className="toolbar">
+          {allowed.map((k) => (
+            <label key={k} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+              <input type="checkbox" checked={kinds.includes(k)} onChange={() => toggle(k)} />
+              {k}：{REPORT_NAMES[k]}
+            </label>
+          ))}
+        </div>
+        <div className="toolbar">
+          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+            <input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} />
+            鑑（A・C・D）に電子印を押す
+          </label>
+        </div>
+        <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
+          帳票は最後に保存した版の内容で作成されます。C（社内確認用）は客先に渡さないでください。
+        </p>
+        <div className="toolbar" style={{ marginBottom: 0 }}>
+          <button disabled={!kinds.length} onClick={() => setPreviewUrl(`/api/estimates/${params.id}/report?kinds=${q}&t=${Date.now()}`)}>
+            プレビュー
+          </button>
+          <button className="primary" disabled={!kinds.length || busy} onClick={download}>
+            {busy ? '作成中…' : 'PDFダウンロード'}
+          </button>
+        </div>
+      </div>
+      {error && <div className="notice error">{error}</div>}
+      {previewUrl && <iframe className="preview" src={previewUrl} title="プレビュー" />}
+    </main>
+  );
+}

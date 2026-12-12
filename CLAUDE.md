@@ -1,0 +1,34 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 応答ルール
+
+- 返答は日本語で、簡潔に書くこと。
+
+## 概要
+
+ウルトラコラム工法の見積システム（Next.js 14 App Router ＋ TypeScript ＋ Prisma/PostgreSQL ＋ Playwright PDF）。
+仕様の正は `ウルトラコラム工法 見積システム プログラム要領書.docx`。完成条件は「元Excelと計算結果が1円単位で一致」。
+
+## コマンド
+
+- `npm run dev` / `npm run build` / `npm run typecheck`
+- `npm test`（vitest）。単体：`npx vitest run src/lib/calc/calc.test.ts -t "TC-01"`
+- DB：`npx prisma migrate dev`、`npm run db:seed`（マスタ初期値＋ADMIN_* の管理者）
+- PDF：`npm run playwright:install` が必要
+
+## 構成の要点
+
+- **計算は `src/lib/calc/` の純粋関数 `calculate(input, master)` だけ**。画面（即時再計算）とサーバー（保存時の再計算＝正）が同じコードを使う。計算式を画面やAPIに書かない。
+  - 流れ：数量算定 `quantity.ts` → 原価 `cost.ts` → 提出・利益 `index.ts`
+  - Decimal（decimal.js）で計算し、出力時だけ number に変換。円周率は 3.14。Excel の INT は floor、INT(x+0.99…) は ceil。
+  - 計算を変えたら `calc.test.ts`（要領書10章の期待値）を必ず通す。
+- **単価スナップショット**：見積は作成時のマスタを `estimate_price_snapshot` に持ち、以後の計算はそれを使う（マスタ改定で過去見積が変わらない）。「複製」「最新の単価で保存」のときだけ最新マスタを取り直す。
+- **マスタ**は `valid_from` ごとの全件セット。有効なのは指定日以前で最新の valid_from のセット（`src/lib/server/masters.ts`）。
+- **保存** `src/lib/estimate/service.ts`：楽観ロック（version 不一致で 409）、保存ごとに `estimate_versions` に全内容JSON、下書きは `draft_json`（版は増やさない）、削除は論理削除。
+- **権限**：admin / editor / viewer。viewer には掛率・NET・利益・原価・帳票C を返さない。API側で `redactInput`/`redactResult`（`src/lib/estimate/view.ts`）と `checkKinds` で除去する。画面で隠すだけにしない。
+- **帳票** `src/lib/report/templates.ts`：A〜F の HTML を生成し、プレビュー（`/api/estimates/[id]/report`）と PDF（`src/lib/server/pdf.ts`）で共用。数量0の行は帳票から省く。
+- 認証は jose の JWT Cookie（30分スライディング、`src/middleware.ts`）。route handler では `requireUser(roles)` を使い、`handle()` で包んで `HttpError` を JSON 化する。
+- `src/app/api/**` のルートハンドラは Next 14 の同期 `params` を前提にしている。
+- **Vercel 対応**：`process.env.VERCEL` のとき PDF は `@sparticuz/chromium` で起動、PDF保存は S3 未設定なら `/tmp`。fs で読むファイル（`public/fonts`・`public/stamps`）は `next.config.mjs` の `outputFileTracingIncludes` に足すこと。Prisma は `DATABASE_URL`（プール）＋`DIRECT_URL`（マイグレーション）。

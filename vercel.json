@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["hnd1"],
+  "functions": {
+    "src/app/api/estimates/[id]/pdf/route.ts": { "memory": 2048, "maxDuration": 60 }
+  }
+}

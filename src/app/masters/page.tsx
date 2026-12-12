@@ -1,0 +1,204 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { api } from '@/lib/client/api';
+import { useMe } from '@/lib/client/useMe';
+import { todayIso } from '@/lib/format';
+import { NumInput } from '@/components/fields';
+
+type Col = { key: string; label: string; kind: 'num' | 'text' | 'textarea'; width?: number; maxLines?: number };
+type Item = Record<string, string | number>;
+
+const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
+  {
+    type: 'company',
+    name: '会社情報・工法表記',
+    cols: [
+      { key: 'code', label: 'コード', kind: 'text', width: 130 },
+      { key: 'name', label: '名称', kind: 'text' },
+      { key: 'address', label: '住所（2行まで。Enterで改行）', kind: 'textarea', maxLines: 2 },
+      { key: 'tel', label: 'TEL', kind: 'text', width: 130 },
+      { key: 'fax', label: 'FAX', kind: 'text', width: 130 },
+    ],
+    blank: { code: '', name: '', address: '', tel: '', fax: '' },
+  },
+  {
+    type: 'unit-price',
+    name: '施工単価',
+    cols: [
+      { key: 'diameterMm', label: '改良径 φ(mm)', kind: 'num', width: 120 },
+      { key: 'improvePrice', label: '改良単価(円/m)', kind: 'num' },
+      { key: 'emptyPrice', label: '空堀単価(円/m)', kind: 'num' },
+      { key: 'headPrice', label: '杭頭処理単価(円/本)', kind: 'num' },
+    ],
+    blank: { diameterMm: 0, improvePrice: 0, emptyPrice: 0, headPrice: 0 },
+  },
+  {
+    type: 'machine',
+    name: '施工機',
+    cols: [
+      { key: 'code', label: '施工機', kind: 'text', width: 120 },
+      { key: 'transportFee', label: '回送費(円/回)', kind: 'num' },
+      { key: 'assemblyFee', label: '組立解体費(円/回)', kind: 'num' },
+      { key: 'dailyRate', label: '損料(円/日)', kind: 'num' },
+    ],
+    blank: { code: '', transportFee: 0, assemblyFee: 0, dailyRate: 0 },
+  },
+  {
+    type: 'backhoe',
+    name: 'バックホウ',
+    cols: [
+      { key: 'code', label: 'BH区分', kind: 'text', width: 120 },
+      { key: 'transportFee', label: '回送費(円)', kind: 'num' },
+      { key: 'dailyRate', label: '損料(円/日)', kind: 'num' },
+    ],
+    blank: { code: '', transportFee: 0, dailyRate: 0 },
+  },
+  {
+    type: 'test-price',
+    name: '試験・諸単価',
+    cols: [
+      { key: 'code', label: 'コード', kind: 'text', width: 170 },
+      { key: 'name', label: '名称', kind: 'text' },
+      { key: 'price', label: '単価（率）', kind: 'num' },
+      { key: 'unit', label: '単位', kind: 'text', width: 80 },
+    ],
+    blank: { code: '', name: '', price: 0, unit: '' },
+  },
+  {
+    type: 'condition-template',
+    name: '見積条件文',
+    cols: [{ key: 'text', label: '条件文（番号は自動採番）', kind: 'textarea' }],
+    blank: { text: '' },
+  },
+];
+
+export default function MastersPage() {
+  const me = useMe();
+  const isAdmin = me?.role === 'admin';
+  const [type, setType] = useState(DEFS[0].type);
+  const def = DEFS.find((d) => d.type === type)!;
+  const [items, setItems] = useState<Item[]>([]);
+  const [current, setCurrent] = useState<string | null>(null);
+  const [revisions, setRevisions] = useState<string[]>([]);
+  const [viewDate, setViewDate] = useState(todayIso());
+  const [validFrom, setValidFrom] = useState(todayIso());
+  const [msg, setMsg] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
+
+  const load = useCallback(async () => {
+    setMsg(null);
+    try {
+      const r = await api<{ validFrom: string | null; items: Item[]; revisions: string[] }>(`/api/masters/${type}?date=${viewDate}`);
+      setItems(r.items);
+      setCurrent(r.validFrom);
+      setRevisions(r.revisions);
+    } catch (e) {
+      setMsg({ kind: 'error', text: (e as Error).message });
+    }
+  }, [type, viewDate]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const setCell = (i: number, k: string, v: string | number) =>
+    setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+
+  const save = async () => {
+    if (!confirm(`${validFrom} 適用の「${def.name}」として保存しますか？\n同じ適用開始日の登録があれば置き換えます。保存済みの見積の金額は変わりません。`)) return;
+    try {
+      await api(`/api/masters/${type}`, { method: 'PUT', json: { validFrom, items } });
+      setMsg({ kind: 'info', text: '保存しました' });
+      setViewDate(validFrom > todayIso() ? validFrom : todayIso());
+      await load();
+    } catch (e) {
+      setMsg({ kind: 'error', text: (e as Error).message });
+    }
+  };
+
+  const recalcEmpty = () =>
+    setItems((xs) =>
+      xs.map((x) => (Number(x.diameterMm) > 600 ? { ...x, emptyPrice: (Number(x.improvePrice) * 3) / 4 } : x)),
+    );
+
+  return (
+    <main className="page">
+      <h1>マスタ管理</h1>
+      <div className="tabs">
+        {DEFS.map((d) => (
+          <button key={d.type} className={d.type === type ? 'active' : ''} onClick={() => setType(d.type)}>
+            {d.name}
+          </button>
+        ))}
+      </div>
+      <div className="toolbar">
+        <span>表示する日付</span>
+        <input type="date" value={viewDate} onChange={(e) => setViewDate(e.target.value)} />
+        <span className="muted">適用中：{current ?? '未登録'}</span>
+        <span className="muted">登録済みの適用開始日：{revisions.join('、') || 'なし'}</span>
+      </div>
+      {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
+      {type === 'test-price' && (
+        <p className="muted" style={{ fontSize: 12 }}>
+          SUBMIT_TECH_RATIO は提出見積の残額のうち技術管理費に回す割合（0.6＝60％、残りは諸経費）です。
+        </p>
+      )}
+      <table className="grid">
+        <thead>
+          <tr>
+            {def.cols.map((c) => (
+              <th key={c.key} style={c.width ? { width: c.width } : undefined}>
+                {c.label}
+              </th>
+            ))}
+            {isAdmin && <th style={{ width: 70 }}></th>}
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((it, i) => (
+            <tr key={i}>
+              {def.cols.map((c) => (
+                <td key={c.key}>
+                  {c.kind === 'num' ? (
+                    <NumInput value={Number(it[c.key])} readOnly={!isAdmin} onChange={(v) => setCell(i, c.key, v ?? 0)} />
+                  ) : c.kind === 'textarea' ? (
+                    <textarea
+                      value={String(it[c.key] ?? '')}
+                      readOnly={!isAdmin}
+                      rows={2}
+                      style={{ width: '100%' }}
+                      onChange={(e) => {
+                        const v = c.maxLines ? e.target.value.split('\n').slice(0, c.maxLines).join('\n') : e.target.value;
+                        setCell(i, c.key, v);
+                      }}
+                    />
+                  ) : (
+                    <input value={String(it[c.key] ?? '')} readOnly={!isAdmin} onChange={(e) => setCell(i, c.key, e.target.value)} />
+                  )}
+                </td>
+              ))}
+              {isAdmin && (
+                <td className="c">
+                  <button className="small danger" onClick={() => setItems((xs) => xs.filter((_, j) => j !== i))}>
+                    削除
+                  </button>
+                </td>
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {isAdmin && (
+        <div className="toolbar" style={{ marginTop: 12 }}>
+          <button onClick={() => setItems((xs) => [...xs, { ...def.blank }])}>＋ 行を追加</button>
+          {type === 'unit-price' && <button onClick={recalcEmpty}>空堀単価を「改良単価×3/4」で再計算（φ700以上）</button>}
+          <span className="spacer" />
+          <span>適用開始日</span>
+          <input type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
+          <button className="primary" onClick={save}>
+            保存
+          </button>
+        </div>
+      )}
+      {!isAdmin && <p className="muted">マスタの変更は管理者のみ行えます。</p>}
+    </main>
+  );
+}

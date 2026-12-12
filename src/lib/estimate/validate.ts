@@ -1,0 +1,104 @@
+// 入力チェック。画面（項目ごとのエラー表示）とサーバー（保存時）で共用する
+import { z } from 'zod';
+import { MAX_ROWS, OPTIONS } from '../calc/defaults';
+import type { EstimateInput, MasterSnapshot } from '../calc/types';
+
+const str = z.string();
+const reqStr = (label: string, max = 200) => z.string().trim().min(1, `${label}を入力してください`).max(max, `${label}は${max}文字以内`);
+const int0 = z.number().int().min(0);
+const numOrNull = z.number().nullable();
+/** 日数：0以上、小数1桁まで */
+const day = z
+  .number()
+  .min(0, '0以上で入力してください')
+  .refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-6, '小数1桁まで');
+
+export const inputSchema = z.object({
+  basic: z.object({
+    status: z.enum(OPTIONS.status),
+    costAddressee: reqStr('原価宛先'),
+    customerName: reqStr('客先名'),
+    submitDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, '提出日を入力してください'),
+    projectName: reqStr('工事名', 100),
+    projectSite: reqStr('工事場所', 100),
+    paymentTerms: reqStr('支払条件'),
+    validity: reqStr('見積有効期限'),
+  }),
+  rows: z
+    .array(
+      z.object({
+        location: str,
+        diameterMm: z.number().int().nullable(),
+        piles: numOrNull,
+        drillLenM: numOrNull,
+        improveLenM: numOrNull,
+        additiveKgM3: numOrNull,
+        note: str,
+      }),
+    )
+    .max(MAX_ROWS, `明細は最大${MAX_ROWS}行です`),
+  params: z.object({
+    soilRatio: z.number().min(0),
+    lossRatio: z.number().min(0),
+    wcRatio: z.number().min(0),
+    improveDays: day,
+    setupDays: day,
+    testPileDays: day,
+    removalDays: day,
+    machineCode: z.enum(OPTIONS.machine),
+    bhCode: z.enum(OPTIONS.backhoe),
+    test1Code: z.enum(OPTIONS.test1),
+    test2Code: z.enum(OPTIONS.test2),
+    cementType: z.string().min(1),
+    siloCount: int0,
+    transportCount: int0,
+    setupCount: int0,
+    bhCount: int0,
+    sampleCount: int0,
+    sampleNote: str,
+    test1Count: int0,
+    test2Count: int0,
+    ucsCount: int0,
+    resistCount: int0,
+    overheadRate: z.number().min(0),
+    gtNet: z.number().int('GT NET は整数で入力してください').positive('GT NET を入力してください'),
+    gtRate: z.number().positive('GT掛率は0より大きい値'),
+    endoRate: z.number().positive(),
+    agreedRate: z.number(),
+    cementSubmitPrice: z.number().int().min(0),
+  }),
+  conditions: z.array(z.string()),
+});
+
+/** エラーの場所（例 "rows.2.piles"）→ メッセージ */
+export type FieldErrors = Record<string, string>;
+
+const dec2 = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
+
+export function validateInput(input: EstimateInput, master: MasterSnapshot): FieldErrors {
+  const errors: FieldErrors = {};
+  const parsed = inputSchema.safeParse(input);
+  if (!parsed.success) {
+    for (const i of parsed.error.issues) {
+      const key = i.path.join('.');
+      if (!errors[key]) errors[key] = i.message;
+    }
+  }
+
+  const diameters = new Set(master.unitPrices.map((u) => u.diameterMm));
+  input.rows.forEach((r, idx) => {
+    const k = (f: string) => `rows.${idx}.${f}`;
+    if (r.diameterMm === null) return; // φ が空の行は計算・帳票の対象外
+    if (!diameters.has(r.diameterMm)) errors[k('diameterMm')] = '施工単価マスタにない径です';
+    if (r.piles === null || !Number.isInteger(r.piles) || r.piles < 1) errors[k('piles')] = '本数は1以上の整数';
+    if (r.improveLenM === null || r.improveLenM <= 0) errors[k('improveLenM')] = '改良長は0より大';
+    else if (!dec2(r.improveLenM)) errors[k('improveLenM')] = '小数2桁まで';
+    if (r.drillLenM === null) errors[k('drillLenM')] = '削孔長を入力してください';
+    else if (!dec2(r.drillLenM)) errors[k('drillLenM')] = '小数2桁まで';
+    else if (r.improveLenM !== null && r.drillLenM < r.improveLenM) errors[k('drillLenM')] = '削孔長は改良長以上';
+    if (r.additiveKgM3 === null || !Number.isInteger(r.additiveKgM3) || r.additiveKgM3 < 0)
+      errors[k('additiveKgM3')] = '添加量は0以上の整数';
+  });
+  if (!input.rows.some((r) => r.diameterMm !== null)) errors['rows'] = '数量算定明細を1行以上入力してください';
+  return errors;
+}

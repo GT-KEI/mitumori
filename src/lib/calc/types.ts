@@ -1,0 +1,186 @@
+// 計算モジュールの入出力型。画面・サーバー・PDFで共通に使う。
+
+export type MachineCode = 'GI130' | 'GI80' | 'GI50';
+export type BackhoeCode = 'ミニ' | '0.25' | '0.45' | '0.7';
+export type Test1Code = 'HEAD_CORE' | 'HEAD_MOLD';
+export type Test2Code = 'DEEP_MOLD' | 'FULL_CORE';
+export type EstimateStatus = '下書き' | '提出済' | '受注' | '失注';
+
+/** 4-1 基本情報 */
+export interface BasicInfo {
+  status: EstimateStatus;
+  costAddressee: string;
+  customerName: string;
+  submitDate: string; // YYYY-MM-DD
+  projectName: string;
+  projectSite: string;
+  paymentTerms: string;
+  validity: string;
+}
+
+/** 4-2 数量算定明細（1行＝同一仕様の杭グループ） */
+export interface QuantityRowInput {
+  location: string;
+  diameterMm: number | null;
+  piles: number | null;
+  drillLenM: number | null;
+  improveLenM: number | null;
+  additiveKgM3: number | null;
+  note: string;
+}
+
+/** 4-3・4-4 条件と数量 */
+export interface EstimateParams {
+  soilRatio: number;
+  lossRatio: number;
+  wcRatio: number;
+  improveDays: number;
+  setupDays: number;
+  testPileDays: number;
+  removalDays: number;
+  machineCode: MachineCode;
+  bhCode: BackhoeCode;
+  test1Code: Test1Code;
+  test2Code: Test2Code;
+  cementType: string;
+  siloCount: number;
+  transportCount: number;
+  setupCount: number;
+  bhCount: number;
+  sampleCount: number;
+  sampleNote: string;
+  test1Count: number;
+  test2Count: number;
+  ucsCount: number;
+  resistCount: number;
+  overheadRate: number;
+  gtNet: number;
+  gtRate: number;
+  endoRate: number;
+  agreedRate: number;
+  cementSubmitPrice: number;
+}
+
+/** 見積1件の入力値一式 */
+export interface EstimateInput {
+  basic: BasicInfo;
+  rows: QuantityRowInput[];
+  params: EstimateParams;
+  conditions: string[];
+}
+
+// ---- マスタ（5章） ----
+export interface UnitPrice {
+  diameterMm: number;
+  improvePrice: number;
+  emptyPrice: number;
+  headPrice: number;
+}
+export interface Machine {
+  code: MachineCode;
+  transportFee: number;
+  assemblyFee: number;
+  dailyRate: number;
+}
+export interface Backhoe {
+  code: BackhoeCode;
+  transportFee: number;
+  dailyRate: number;
+}
+export interface TestPrice {
+  code: string;
+  name: string;
+  price: number;
+  unit: string;
+}
+export interface Company {
+  code: string; // GT / GT_YAMAGATA / ENDO / METHOD_1 / METHOD_2
+  name: string;
+  address: string;
+  tel: string;
+  fax: string;
+}
+/** 保存時点の単価スナップショット */
+export interface MasterSnapshot {
+  unitPrices: UnitPrice[];
+  machines: Machine[];
+  backhoes: Backhoe[];
+  testPrices: TestPrice[];
+  companies: Company[];
+  conditionTemplates: string[];
+}
+
+// ---- 計算結果 ----
+export interface QuantityRowResult {
+  rowNo: number;
+  active: boolean;
+  drillTotal: number;
+  improveTotal: number;
+  emptyLen1: number;
+  emptyTotal: number;
+  soilVolume: number;
+  cementPerPileKg: number;
+  cementTotalKg: number;
+}
+
+export interface QuantityResult {
+  rows: QuantityRowResult[];
+  soilVolumeTotal: number; // J17
+  cementKgTotal: number; // M17
+  residualSoil: number; // J19
+  cementTon: number; // M19
+  waterTotal: number; // M22
+  waterPerDay: number | null; // M23
+  workDays: number; // M29
+  byDiameter: { diameterMm: number; piles: number; drillTotal: number; improveTotal: number }[];
+}
+
+export interface EstimateLine {
+  key: string;
+  name: string;
+  spec: string;
+  unit: string;
+  qty: number;
+  unitPrice: number;
+  amount: number;
+  remark: string;
+}
+
+export interface CostResult {
+  workDays: number; // N23
+  lines: EstimateLine[]; // 施工費〜端数調整
+  subtotal: number; // 諸経費の計算基礎
+  overhead: number;
+  adjustment: number;
+  total: number;
+}
+
+export interface SubmitResult {
+  coefficient: number;
+  listPrice: number; // 提出上代 N127
+  lines: EstimateLine[]; // 明細行＋技術管理費＋諸経費
+  detailTotal: number;
+  remainder: number;
+  techFee: number;
+  overhead: number;
+  total: number;
+  cementRatio: number; // 固化材 提出単価 ÷ 原価単価
+  cementDiff: number; // 係数どおりの場合との差額
+}
+
+export interface ProfitResult {
+  endoNet: number;
+  profit: number;
+  profitRate: number;
+  agreedAmount: number;
+  finalProfit: number;
+  finalProfitRate: number;
+}
+
+export interface CalcResult {
+  quantity: QuantityResult;
+  cost: CostResult;
+  submit: SubmitResult;
+  profit: ProfitResult;
+  warnings: string[];
+}

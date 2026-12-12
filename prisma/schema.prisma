@@ -1,0 +1,247 @@
+// ウルトラコラム工法 見積システム（要領書 7章）
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL") // アプリの接続（Vercel ではプール接続のURL）
+  directUrl = env("DIRECT_URL") // マイグレーション用の直接接続（ローカルは DATABASE_URL と同じでよい）
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  role         String // admin / editor / viewer
+  passwordHash String    @map("password_hash")
+  disabled     Boolean   @default(false)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+model Estimate {
+  id            Int       @id @default(autoincrement())
+  estimateNo    String    @unique @map("estimate_no")
+  status        String    @default("下書き")
+  costAddressee String    @map("cost_addressee")
+  customerName  String    @map("customer_name")
+  submitDate    DateTime  @map("submit_date") @db.Date
+  projectName   String    @map("project_name")
+  projectSite   String    @map("project_site")
+  paymentTerms  String    @map("payment_terms")
+  validity      String
+  version       Int       @default(1)
+  draftJson     Json?     @map("draft_json")
+  draftSavedAt  DateTime? @map("draft_saved_at")
+  createdBy     Int       @map("created_by")
+  updatedBy     Int       @map("updated_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+
+  rows       EstimateQuantityRow[]
+  params     EstimateParams?
+  snapshot   EstimatePriceSnapshot?
+  result     EstimateResult?
+  conditions EstimateCondition[]
+  versions   EstimateVersion[]
+  pdfs       EstimatePdf[]
+
+  @@map("estimates")
+}
+
+model EstimateQuantityRow {
+  id           Int      @id @default(autoincrement())
+  estimateId   Int      @map("estimate_id")
+  rowNo        Int      @map("row_no")
+  location     String   @default("")
+  diameterMm   Int?     @map("diameter_mm")
+  piles        Int?
+  drillLenM    Decimal? @map("drill_len_m") @db.Decimal(10, 4)
+  improveLenM  Decimal? @map("improve_len_m") @db.Decimal(10, 4)
+  additiveKgM3 Int?     @map("additive_kg_m3")
+  note         String   @default("")
+  estimate     Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+
+  @@unique([estimateId, rowNo])
+  @@map("estimate_quantity_rows")
+}
+
+model EstimateParams {
+  estimateId        Int      @id @map("estimate_id")
+  soilRatio         Decimal  @map("soil_ratio") @db.Decimal(10, 4)
+  lossRatio         Decimal  @map("loss_ratio") @db.Decimal(10, 4)
+  wcRatio           Decimal  @map("wc_ratio") @db.Decimal(10, 4)
+  improveDays       Decimal  @map("improve_days") @db.Decimal(10, 1)
+  setupDays         Decimal  @map("setup_days") @db.Decimal(10, 1)
+  testPileDays      Decimal  @map("test_pile_days") @db.Decimal(10, 1)
+  removalDays       Decimal  @map("removal_days") @db.Decimal(10, 1)
+  machineCode       String   @map("machine_code")
+  bhCode            String   @map("bh_code")
+  test1Code         String   @map("test1_code")
+  test2Code         String   @map("test2_code")
+  cementType        String   @map("cement_type")
+  siloCount         Int      @map("silo_count")
+  transportCount    Int      @map("transport_count")
+  setupCount        Int      @map("setup_count")
+  bhCount           Int      @map("bh_count")
+  sampleCount       Int      @map("sample_count")
+  sampleNote        String   @map("sample_note")
+  test1Count        Int      @map("test1_count")
+  test2Count        Int      @map("test2_count")
+  ucsCount          Int      @map("ucs_count")
+  resistCount       Int      @map("resist_count")
+  overheadRate      Decimal  @map("overhead_rate") @db.Decimal(10, 4)
+  gtNet             Decimal  @map("gt_net") @db.Decimal(14, 2)
+  gtRate            Decimal  @map("gt_rate") @db.Decimal(10, 4)
+  endoRate          Decimal  @map("endo_rate") @db.Decimal(10, 4)
+  agreedRate        Decimal  @map("agreed_rate") @db.Decimal(10, 4)
+  cementSubmitPrice Decimal  @map("cement_submit_price") @db.Decimal(14, 2)
+  estimate          Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+
+  @@map("estimate_params")
+}
+
+model EstimatePriceSnapshot {
+  estimateId Int      @id @map("estimate_id")
+  masterJson Json     @map("master_json")
+  estimate   Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+
+  @@map("estimate_price_snapshot")
+}
+
+model EstimateResult {
+  estimateId  Int      @id @map("estimate_id")
+  resultJson  Json     @map("result_json")
+  costTotal   Decimal  @map("cost_total") @db.Decimal(14, 2)
+  submitTotal Decimal  @map("submit_total") @db.Decimal(14, 2)
+  endoNet     Decimal  @map("endo_net") @db.Decimal(14, 2)
+  profit      Decimal  @db.Decimal(14, 2)
+  finalProfit Decimal  @map("final_profit") @db.Decimal(14, 2)
+  estimate    Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+
+  @@map("estimate_results")
+}
+
+model EstimateCondition {
+  id         Int      @id @default(autoincrement())
+  estimateId Int      @map("estimate_id")
+  sortNo     Int      @map("sort_no")
+  text       String
+  estimate   Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+
+  @@map("estimate_conditions")
+}
+
+model EstimateVersion {
+  id           Int      @id @default(autoincrement())
+  estimateId   Int      @map("estimate_id")
+  version      Int
+  snapshotJson Json     @map("snapshot_json")
+  submitTotal  Decimal  @map("submit_total") @db.Decimal(14, 2)
+  savedBy      Int      @map("saved_by")
+  savedAt      DateTime @default(now()) @map("saved_at")
+  estimate     Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+
+  @@unique([estimateId, version])
+  @@map("estimate_versions")
+}
+
+model EstimatePdf {
+  id         Int      @id @default(autoincrement())
+  estimateId Int      @map("estimate_id")
+  version    Int
+  kind       String // 帳票記号（例 "D,E,F"）
+  fileName   String   @map("file_name")
+  filePath   String   @map("file_path")
+  createdBy  Int      @map("created_by")
+  createdAt  DateTime @default(now()) @map("created_at")
+  estimate   Estimate @relation(fields: [estimateId], references: [id], onDelete: Cascade)
+
+  @@map("estimate_pdfs")
+}
+
+// ---- マスタ（5章）：valid_from（適用開始日）で改定履歴を持つ ----
+
+model MUnitPrice {
+  id           Int      @id @default(autoincrement())
+  diameterMm   Int      @map("diameter_mm")
+  improvePrice Decimal  @map("improve_price") @db.Decimal(14, 2)
+  emptyPrice   Decimal  @map("empty_price") @db.Decimal(14, 2)
+  headPrice    Decimal  @map("head_price") @db.Decimal(14, 2)
+  validFrom    DateTime @map("valid_from") @db.Date
+
+  @@unique([diameterMm, validFrom])
+  @@map("m_unit_price")
+}
+
+model MMachine {
+  id           Int      @id @default(autoincrement())
+  code         String
+  transportFee Decimal  @map("transport_fee") @db.Decimal(14, 2)
+  assemblyFee  Decimal  @map("assembly_fee") @db.Decimal(14, 2)
+  dailyRate    Decimal  @map("daily_rate") @db.Decimal(14, 2)
+  validFrom    DateTime @map("valid_from") @db.Date
+
+  @@unique([code, validFrom])
+  @@map("m_machine")
+}
+
+model MBackhoe {
+  id           Int      @id @default(autoincrement())
+  code         String
+  transportFee Decimal  @map("transport_fee") @db.Decimal(14, 2)
+  dailyRate    Decimal  @map("daily_rate") @db.Decimal(14, 2)
+  validFrom    DateTime @map("valid_from") @db.Date
+
+  @@unique([code, validFrom])
+  @@map("m_backhoe")
+}
+
+model MTestPrice {
+  id        Int      @id @default(autoincrement())
+  code      String
+  name      String
+  price     Decimal  @db.Decimal(14, 4)
+  unit      String
+  validFrom DateTime @map("valid_from") @db.Date
+
+  @@unique([code, validFrom])
+  @@map("m_test_price")
+}
+
+model MCompany {
+  id        Int      @id @default(autoincrement())
+  code      String
+  name      String
+  address   String   @default("")
+  tel       String   @default("")
+  fax       String   @default("")
+  validFrom DateTime @map("valid_from") @db.Date
+
+  @@unique([code, validFrom])
+  @@map("m_company")
+}
+
+model MConditionTemplate {
+  id        Int      @id @default(autoincrement())
+  sortNo    Int      @map("sort_no")
+  text      String
+  validFrom DateTime @map("valid_from") @db.Date
+
+  @@map("m_condition_template")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?     @map("user_id")
+  action    String // save / delete / pdf / master / login など
+  target    String
+  detail    Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("audit_logs")
+}

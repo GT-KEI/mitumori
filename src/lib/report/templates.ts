@@ -1,0 +1,351 @@
+// 帳票 A〜G の HTML（G＝数量算定表は要領書外の追加）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
+import type { CalcResult, EstimateInput, EstimateLine, MasterSnapshot } from '../calc/types';
+import { companyOf } from '../calc/master';
+import { circled, pct, qty, wareki, yen, yenMark } from '../format';
+
+export type ReportKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
+export const ALL_KINDS: ReportKind[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+/** 閲覧者が出力できる帳票（数量算定表は単価・金額を含まないので可） */
+export const VIEWER_KINDS: ReportKind[] = ['D', 'E', 'F', 'G'];
+
+export const REPORT_SETS = [
+  { id: 'customer', name: '客先提出用セット', kinds: ['D', 'E', 'F'] as ReportKind[] },
+  { id: 'gt', name: 'GT原価セット', kinds: ['A', 'B', 'F'] as ReportKind[] },
+  { id: 'internal', name: '社内確認用', kinds: ALL_KINDS },
+];
+
+export const REPORT_NAMES: Record<ReportKind, string> = {
+  A: '御見積書（鑑・原価）',
+  B: '内訳明細書（原価）',
+  C: '社内確認用 鑑',
+  D: '御見積書（鑑・提出）',
+  E: '内訳明細書（提出）',
+  F: '御見積条件',
+  G: '数量算定表',
+};
+
+const esc = (s: string | number | null | undefined) =>
+  String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const CSS = `
+@font-face { font-family: 'UCMincho'; src: url('/fonts/ipaexm.ttf') format('truetype'), local('IPAexMincho'), local('IPAex明朝'); }
+@font-face { font-family: 'UCGothic'; src: url('/fonts/ipaexg.ttf') format('truetype'), local('IPAexGothic'), local('IPAexゴシック'); }
+@page { size: A4 landscape; margin: 19mm 18mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { font-family: 'UCMincho', 'Yu Mincho', 'MS Mincho', serif; font-size: 10.5pt; color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.g { font-family: 'UCGothic', 'Yu Gothic', 'MS Gothic', sans-serif; }
+.sheet { page-break-after: always; break-after: page; position: relative; }
+.sheet:last-child { page-break-after: auto; break-after: auto; }
+.screen .sheet { width: 297mm; min-height: 210mm; padding: 19mm 18mm; margin: 0 auto 12px; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+.screen { background: #e5e5e5; padding: 12px 0; }
+.title { text-align: center; font-size: 20pt; font-weight: bold; letter-spacing: .3em; margin: 0 0 8mm; }
+.date { position: absolute; top: 0; right: 0; }
+.screen .date { top: 19mm; right: 18mm; }
+.no { position: absolute; top: 0; right: 0; font-size: 11pt; }
+.screen .no { top: 19mm; right: 18mm; }
+.addressee { font-size: 15pt; text-decoration: underline; margin: 4mm 0 6mm; white-space: pre; }
+.cover { display: flex; gap: 10mm; }
+.cover .left { flex: 1.3; }
+.cover .right { flex: 1; padding-top: 18mm; }
+.lead { margin: 0 0 4mm; }
+.amount { display: flex; align-items: baseline; gap: 6mm; border-bottom: 1.5px solid #000; padding-bottom: 1mm; width: 150mm; }
+.amount .label { font-size: 12pt; }
+.amount .value { font-size: 26pt; font-weight: bold; }
+.tax { font-size: 9.5pt; margin: 1mm 0 6mm; }
+.method { margin: 0 0 4mm; line-height: 1.6; }
+table.spec { border-collapse: collapse; width: 150mm; }
+table.spec th, table.spec td { border-bottom: 1px solid #000; padding: 2mm 2mm; text-align: left; vertical-align: top; }
+table.spec th { width: 32mm; font-weight: normal; }
+.issuer { line-height: 1.6; }
+/* 社印は社名の最後の1文字に重ねる（社名の右端から約1文字分＝5mm 左に寄せ、上下は社名の中央） */
+.issuer .nm { position: relative; display: inline-block; }
+.stamp { position: absolute; left: calc(100% - 5mm); top: 50%; margin-top: -12mm; width: 24mm; height: 24mm; mix-blend-mode: multiply; opacity: .9; pointer-events: none; }
+.stamp img, .stamp svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.issuer .name { font-size: 13pt; font-weight: bold; }
+.issuer .sub { margin-top: 3mm; }
+.net { margin-top: 6mm; font-size: 10pt; }
+.net td { padding: 1mm 4mm 1mm 0; }
+.net td.v { text-align: right; }
+table.detail { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+table.detail th, table.detail td { border: 1px solid #000; padding: 1.2mm 1.5mm; }
+table.detail thead { display: table-header-group; }
+table.detail tr { page-break-inside: avoid; break-inside: avoid; }
+table.detail th { font-weight: normal; text-align: center; background: #f2f2f2; }
+table.detail td.r { text-align: right; white-space: nowrap; }
+table.detail td.c { text-align: center; }
+table.detail tr.total td { font-weight: bold; }
+.project { margin: 0 0 3mm; }
+ol.cond { list-style: none; padding: 0; margin: 0; line-height: 1.8; }
+ol.cond li { display: flex; gap: 2mm; }
+ol.cond .n { flex: 0 0 7mm; }
+table.qty { font-size: 8.5pt; }
+table.qty th { padding: 1mm 1mm; }
+table.qty td { padding: 1mm 1.2mm; }
+.qsum { display: flex; gap: 8mm; margin-top: 5mm; align-items: flex-start; }
+.qsum table.detail { width: auto; }
+.qsum table.detail th { text-align: left; padding-right: 4mm; }
+.qsum table.detail thead th { text-align: center; }
+`;
+
+export interface ReportData {
+  estimateNo: string;
+  version: number;
+  input: EstimateInput;
+  master: MasterSnapshot;
+  result: CalcResult;
+  /** 会社コード → 印影画像（data URI）。無い会社は社名から角印を自動生成 */
+  stamps?: Record<string, string>;
+}
+
+/** 社名から朱色の角印（SVG）を作る。右の列から縦書き */
+function autoStamp(name: string): string {
+  const chars = [...`${name}之印`.replace(/\s/g, '')];
+  const cols = Math.max(2, Math.ceil(Math.sqrt(chars.length)));
+  const rows = Math.ceil(chars.length / cols);
+  const size = 100;
+  const pad = 9;
+  const cw = (size - pad * 2) / cols;
+  const ch = (size - pad * 2) / rows;
+  const fs = Math.min(cw, ch) * 0.92;
+  const texts = chars
+    .map((c, i) => {
+      const col = Math.floor(i / rows);
+      const row = i % rows;
+      // 文字数が足りない最後の列は縦方向の中央に寄せる
+      const inCol = Math.min(rows, chars.length - col * rows);
+      const x = size - pad - cw * (col + 0.5);
+      const y = pad + ch * (row + 0.5 + (rows - inCol) / 2);
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${fs.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${esc(c)}</text>`;
+    })
+    .join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" fill="#d7262b" font-family="UCMincho, 'Yu Mincho', 'MS Mincho', serif" font-weight="bold">
+<rect x="3" y="3" width="${size - 6}" height="${size - 6}" fill="none" stroke="#d7262b" stroke-width="4"/>
+<rect x="6.5" y="6.5" width="${size - 13}" height="${size - 13}" fill="none" stroke="#d7262b" stroke-width="1"/>${texts}</svg>`;
+}
+
+function stampHtml(d: ReportData, code: string, name: string) {
+  if (!d.stamps) return '';
+  const src = d.stamps[code];
+  const inner = src ? `<img src="${esc(src)}" alt="">` : autoStamp(name);
+  return `<span class="stamp">${inner}</span>`;
+}
+
+function company(m: MasterSnapshot, code: string) {
+  const c = companyOf(m, code);
+  return c ?? { code, name: '', address: '', tel: '', fax: '' };
+}
+
+function methodBlock(m: MasterSnapshot) {
+  const a = company(m, 'METHOD_1').name;
+  const b = company(m, 'METHOD_2').name;
+  return `<div class="method">${esc(a)}<br>${esc(b)}</div>`;
+}
+
+function specTable(d: ReportData) {
+  const b = d.input.basic;
+  return `<table class="spec">
+<tr><th>工 事 名</th><td>${esc(b.projectName)}</td></tr>
+<tr><th>工事場所</th><td>${esc(b.projectSite)}</td></tr>
+<tr><th>支払条件</th><td>${esc(b.paymentTerms)}</td></tr>
+<tr><th>見積有効期限</th><td>${esc(b.validity)}</td></tr>
+</table>`;
+}
+
+/** 住所は2行まで（マスタの改行どおりに印字） */
+const addr = (s: string) => esc(s).replace(/\r?\n/g, '<br>');
+
+function issuerBlock(d: ReportData, code: string, withBranch: boolean) {
+  const m = d.master;
+  const c = company(m, code);
+  let html = `<div class="issuer"><div class="name g"><span class="nm">${esc(c.name)}${stampHtml(d, code, c.name)}</span></div>
+<div>${addr(c.address)}</div><div>TEL ${esc(c.tel)}　FAX ${esc(c.fax)}</div>`;
+  if (withBranch) {
+    const y = company(m, 'GT_YAMAGATA');
+    html += `<div class="sub">${esc(y.name)}</div><div>${addr(y.address)}</div><div>TEL ${esc(y.tel)}　FAX ${esc(y.fax)}</div>`;
+  }
+  return html + '</div>';
+}
+
+function cover(d: ReportData, addressee: string, amount: number, issuerCode: string, withBranch: boolean, extra = '') {
+  return `<section class="sheet">
+<div class="date">${esc(wareki(d.input.basic.submitDate))}</div>
+<h1 class="title g">御　見　積　書</h1>
+<div class="cover">
+  <div class="left">
+    <div class="addressee">${esc(`　${addressee}  御中　`)}</div>
+    <p class="lead">下記の通り御見積申し上げます。</p>
+    <div class="amount"><span class="label">御見積金額</span><span class="value g">${esc(yenMark(amount))}</span></div>
+    <div class="tax">(消費税は含まれておりません)</div>
+    ${methodBlock(d.master)}
+    ${specTable(d)}
+  </div>
+  <div class="right">
+    ${issuerBlock(d, issuerCode, withBranch)}
+    ${extra}
+  </div>
+</div>
+</section>`;
+}
+
+function netTable(rows: [string, string][]) {
+  return `<table class="net">${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td class="v">${esc(v)}</td></tr>`).join('')}</table>`;
+}
+
+/** 数量0の行は帳票から省く（画面の内訳には残す） */
+function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boolean) {
+  const body = lines
+    .filter((l) => l.qty !== 0)
+    .map(
+      (l) => `<tr>
+<td>${esc(l.name)}</td><td>${esc(l.spec)}</td><td class="c">${esc(l.unit)}</td>
+<td class="r">${esc(qty(l.qty))}</td><td class="r">${esc(yen(l.unitPrice))}</td><td class="r">${esc(yen(l.amount))}</td><td>${esc(l.remark)}</td>
+</tr>`,
+    )
+    .join('');
+  // 列幅比は Excel に合わせる：名称16・仕様28・単位7.5・数量10・単価11・金額19.5・備考10
+  return `<section class="sheet">
+${showNo ? '<div class="no">№１</div>' : ''}
+<h1 class="title g">内　訳　明　細　書</h1>
+<div class="project">工事名：${esc(d.input.basic.projectName)}</div>
+<table class="detail">
+<colgroup><col style="width:15.7%"><col style="width:27.5%"><col style="width:7.3%"><col style="width:9.8%"><col style="width:10.8%"><col style="width:19.1%"><col style="width:9.8%"></colgroup>
+<thead><tr><th>名　称</th><th>仕　様</th><th>単位</th><th>数　量</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>
+<tbody>${body}
+<tr class="total"><td class="c" colspan="5">合　　計</td><td class="r g">${esc(yen(total))}</td><td></td></tr>
+</tbody></table>
+</section>`;
+}
+
+function conditions(d: ReportData) {
+  const items = d.input.conditions
+    .filter((t) => t.trim())
+    .map((t, i) => `<li><span class="n">${circled(i + 1)}</span><span>${esc(t)}</span></li>`)
+    .join('');
+  return `<section class="sheet">
+<h1 class="title g">御　見　積　条　件</h1>
+<div class="project">工事名：${esc(d.input.basic.projectName)}</div>
+<ol class="cond">${items}</ol>
+</section>`;
+}
+
+/** 数量算定表（画面②と同じ項目。径が空の行は省く） */
+function quantitySheet(d: ReportData) {
+  const q = d.result.quantity;
+  const p = d.input.params;
+  const ratio = (v: number) => `${qty(v * 100, 2)}％`;
+  const num = (v: number | null | undefined, digits = 2) => esc(qty(v, digits));
+  const body = d.input.rows
+    .map((r, i) => ({ r, rr: q.rows[i], no: i + 1 }))
+    .filter((x) => x.rr?.active)
+    .map(
+      ({ r, rr, no }) => `<tr>
+<td class="c">${no}</td><td>${esc(r.location)}</td><td class="r">${esc(r.diameterMm)}</td><td class="r">${num(r.piles, 0)}</td>
+<td class="r">${num(r.drillLenM)}</td><td class="r">${num(r.improveLenM)}</td><td class="r">${num(r.additiveKgM3, 0)}</td>
+<td class="r">${num(rr.drillTotal)}</td><td class="r">${num(rr.improveTotal)}</td>
+<td class="r">${rr.emptyLen1 !== 0 ? num(rr.emptyLen1) : ''}</td><td class="r">${rr.emptyTotal !== 0 ? num(rr.emptyTotal) : ''}</td>
+<td class="r">${num(rr.soilVolume, 3)}</td><td class="r">${num(rr.cementPerPileKg, 1)}</td><td class="r">${num(rr.cementTotalKg, 1)}</td>
+<td>${esc(r.note)}</td>
+</tr>`,
+    )
+    .join('');
+  const kv = (rows: [string, string][]) => rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td class="r">${esc(v)}</td></tr>`).join('');
+  const byDia = q.byDiameter
+    .map((x) => `<tr><td class="r">${x.diameterMm}</td><td class="r">${num(x.piles, 0)}</td><td class="r">${num(x.drillTotal)}</td><td class="r">${num(x.improveTotal)}</td></tr>`)
+    .join('');
+  return `<section class="sheet">
+<h1 class="title g">数　量　算　定　表</h1>
+<div class="project">工事名：${esc(d.input.basic.projectName)}</div>
+<table class="detail qty">
+<thead><tr><th>No</th><th>施工箇所</th><th>改良径<br>φ</th><th>本数</th><th>削孔長<br>(1本)</th><th>改良長<br>(1本)</th><th>添加量<br>kg/m³</th>
+<th>削孔長<br>総</th><th>改良長<br>総</th><th>空堀長<br>1本</th><th>空堀長<br>総</th><th>改良土量<br>m³</th><th>固化材<br>kg/本</th><th>固化材総量<br>kg</th><th>備考</th></tr></thead>
+<tbody>${body}
+<tr class="total"><td class="c" colspan="11">計</td><td class="r">${num(q.soilVolumeTotal, 3)}</td><td></td><td class="r">${num(q.cementKgTotal, 1)}</td><td></td></tr>
+</tbody></table>
+<div class="qsum">
+<table class="detail"><thead><tr><th colspan="2">集計条件</th></tr></thead><tbody>${kv([
+    ['残土率（想定）', ratio(p.soilRatio)],
+    ['固化材ロス率', ratio(p.lossRatio)],
+    ['W/C（水セメント比）', ratio(p.wcRatio)],
+    ['改良日数', `${qty(p.improveDays, 1)} 日`],
+    ['組立＋キャリブレーション', `${qty(p.setupDays, 1)} 日`],
+    ['試験杭', `${qty(p.testPileDays, 1)} 日`],
+    ['撤収作業', `${qty(p.removalDays, 1)} 日`],
+  ])}</tbody></table>
+<table class="detail"><thead><tr><th colspan="2">集計結果</th></tr></thead><tbody>${kv([
+    ['改良土量 計', `${qty(q.soilVolumeTotal, 3)} m³`],
+    ['固化材総量 計（ロス前）', `${qty(q.cementKgTotal, 1)} kg`],
+    ['残土量', `${yen(q.residualSoil)} m³`],
+    ['固化材量（ロス込・切上げ）', `${yen(q.cementTon)} t`],
+    ['使用水量', `${yen(q.waterTotal)} m³`],
+    ['1日当たり使用水量', q.waterPerDay === null ? '—' : `${qty(q.waterPerDay)} m³`],
+    ['施工日数', `${qty(q.workDays, 1)} 日`],
+  ])}</tbody></table>
+<table class="detail"><thead><tr><th>φ</th><th>本数</th><th>削孔長 総</th><th>改良長 総</th></tr></thead><tbody>${byDia}</tbody></table>
+</div>
+</section>`;
+}
+
+export function renderSheet(kind: ReportKind, d: ReportData): string {
+  const { input: i, result: r } = d;
+  const p = i.params;
+  switch (kind) {
+    case 'A':
+      return cover(d, i.basic.costAddressee, r.cost.total, 'GT', true);
+    case 'B':
+      return detail(d, r.cost.lines, r.cost.total, false);
+    case 'C':
+      return cover(
+        d,
+        i.basic.customerName,
+        r.submit.listPrice,
+        'GT',
+        true,
+        `<div class="net">【社内確認用】</div>` +
+          netTable([
+            ['提出上代', yenMark(r.submit.listPrice)],
+            [`遠藤ソイル NET（掛率 ${p.endoRate}）`, yenMark(r.profit.endoNet)],
+            [`グランドテック NET（掛率 ${p.gtRate}）`, yenMark(r.cost.total)],
+            ['利益', `${yenMark(r.profit.profit)}（${pct(r.profit.profitRate)}）`],
+          ]),
+      );
+    case 'D':
+      // 元Excelと同じく NET 行（84〜85行）を表示する（決定事項）
+      return cover(
+        d,
+        i.basic.customerName,
+        r.submit.listPrice,
+        'ENDO',
+        false,
+        netTable([
+          ['遠藤ソイル NET', yenMark(r.profit.endoNet)],
+          ['グランドテック NET', yenMark(r.cost.total)],
+        ]),
+      );
+    case 'E':
+      return detail(d, r.submit.lines, r.submit.total, true);
+    case 'F':
+      return conditions(d);
+    case 'G':
+      return quantitySheet(d);
+  }
+}
+
+export function renderReport(kinds: ReportKind[], d: ReportData, opts: { screen?: boolean } = {}): string {
+  const ordered = ALL_KINDS.filter((k) => kinds.includes(k));
+  return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
+<title>${esc(d.estimateNo)}</title><style>${CSS}</style></head>
+<body class="${opts.screen ? 'screen' : ''}">${ordered.map((k) => renderSheet(k, d)).join('\n')}</body></html>`;
+}
+
+export function parseKinds(s: string | null): ReportKind[] {
+  const ks = (s ?? '')
+    .split(',')
+    .map((x) => x.trim().toUpperCase())
+    .filter((x): x is ReportKind => (ALL_KINDS as string[]).includes(x));
+  return [...new Set(ks)];
+}

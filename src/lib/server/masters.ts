@@ -1,0 +1,173 @@
+import { z } from 'zod';
+import { prisma } from './db';
+import { HttpError } from './auth';
+import type { MasterSnapshot } from '../calc/types';
+import { todayIso } from '../format';
+
+/**
+ * マスタは「適用開始日（valid_from）ごとの全件セット」で持つ。
+ * ある日付に有効なのは、その日以前で最も新しい valid_from のセット。
+ */
+export const MASTER_TYPES = ['unit-price', 'machine', 'backhoe', 'test-price', 'company', 'condition-template'] as const;
+export type MasterType = (typeof MASTER_TYPES)[number];
+
+const dateOnly = (iso: string) => new Date(`${iso}T00:00:00Z`);
+const isoOf = (d: Date) => d.toISOString().slice(0, 10);
+
+const tables = {
+  'unit-price': () => prisma.mUnitPrice,
+  machine: () => prisma.mMachine,
+  backhoe: () => prisma.mBackhoe,
+  'test-price': () => prisma.mTestPrice,
+  company: () => prisma.mCompany,
+  'condition-template': () => prisma.mConditionTemplate,
+};
+
+// どのテーブルも validFrom を持つので、共通の最小インターフェースで扱う
+type AnyDelegate = {
+  findFirst(args: unknown): Promise<{ validFrom: Date } | null>;
+  findMany(args: unknown): Promise<Record<string, unknown>[]>;
+};
+const table = (t: MasterType) => tables[t]() as unknown as AnyDelegate;
+
+async function effectiveDate(t: MasterType, date: string): Promise<Date | null> {
+  const r = await table(t).findFirst({
+    where: { validFrom: { lte: dateOnly(date) } },
+    orderBy: { validFrom: 'desc' },
+    select: { validFrom: true },
+  });
+  return r?.validFrom ?? null;
+}
+
+async function rowsAt(t: MasterType, date: string) {
+  const vf = await effectiveDate(t, date);
+  if (!vf) return { validFrom: null as string | null, rows: [] as Record<string, unknown>[] };
+  const orderBy =
+    t === 'unit-price' ? { diameterMm: 'desc' } : t === 'condition-template' ? { sortNo: 'asc' } : { id: 'asc' };
+  const rows = await table(t).findMany({ where: { validFrom: vf }, orderBy });
+  return { validFrom: isoOf(vf), rows };
+}
+
+const n = (v: unknown) => Number(v);
+
+export async function loadMasterSnapshot(date = todayIso()): Promise<MasterSnapshot> {
+  const [u, m, b, tp, c, ct] = await Promise.all(MASTER_TYPES.map((t) => rowsAt(t, date)));
+  return {
+    unitPrices: u.rows.map((r) => ({
+      diameterMm: n(r.diameterMm),
+      improvePrice: n(r.improvePrice),
+      emptyPrice: n(r.emptyPrice),
+      headPrice: n(r.headPrice),
+    })),
+    machines: m.rows.map((r) => ({
+      code: r.code as MasterSnapshot['machines'][number]['code'],
+      transportFee: n(r.transportFee),
+      assemblyFee: n(r.assemblyFee),
+      dailyRate: n(r.dailyRate),
+    })),
+    backhoes: b.rows.map((r) => ({
+      code: r.code as MasterSnapshot['backhoes'][number]['code'],
+      transportFee: n(r.transportFee),
+      dailyRate: n(r.dailyRate),
+    })),
+    testPrices: tp.rows.map((r) => ({ code: String(r.code), name: String(r.name), price: n(r.price), unit: String(r.unit) })),
+    companies: c.rows.map((r) => ({
+      code: String(r.code),
+      name: String(r.name),
+      address: String(r.address),
+      tel: String(r.tel),
+      fax: String(r.fax),
+    })),
+    conditionTemplates: ct.rows.map((r) => String(r.text)),
+  };
+}
+
+/** マスタ画面用：指定日に有効なセットと、登録済みの適用開始日の一覧 */
+export async function getMaster(t: MasterType, date = todayIso()) {
+  const cur = await rowsAt(t, date);
+  const revs = (await table(t).findMany({
+    distinct: ['validFrom'],
+    select: { validFrom: true },
+    orderBy: { validFrom: 'desc' },
+  })) as { validFrom: Date }[];
+  const items = cur.rows.map((r) => {
+    const { id: _id, validFrom: _vf, ...rest } = r;
+    return Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === 'object' && v !== null ? Number(v) : v]));
+  });
+  return { validFrom: cur.validFrom, items, revisions: revs.map((r) => isoOf(r.validFrom)) };
+}
+
+const money = z.coerce.number().min(0);
+const schemas = {
+  'unit-price': z.array(
+    z.object({ diameterMm: z.coerce.number().int().positive(), improvePrice: money, emptyPrice: money, headPrice: money }),
+  ),
+  machine: z.array(
+    z.object({ code: z.enum(['GI130', 'GI80', 'GI50']), transportFee: money, assemblyFee: money, dailyRate: money }),
+  ),
+  backhoe: z.array(z.object({ code: z.enum(['ミニ', '0.25', '0.45', '0.7']), transportFee: money, dailyRate: money })),
+  'test-price': z.array(z.object({ code: z.string().min(1), name: z.string().min(1), price: money, unit: z.string() })),
+  company: z.array(
+    z.object({
+      code: z.string().min(1),
+      name: z.string().min(1),
+      address: z
+        .string()
+        .default('')
+        .transform((s) => s.replace(/\r\n?/g, '\n'))
+        .refine((s) => s.split('\n').length <= 2, '住所は2行までです'),
+      tel: z.string().default(''),
+      fax: z.string().default(''),
+    }),
+  ),
+  'condition-template': z.array(z.object({ text: z.string().min(1) })),
+};
+
+/** 指定の適用開始日のセットを丸ごと置き換える */
+export async function saveMaster(t: MasterType, validFromIso: string, rawItems: unknown) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(validFromIso)) throw new HttpError(400, '適用開始日が不正です');
+  const parsed = schemas[t].safeParse(rawItems);
+  if (!parsed.success) throw new HttpError(400, '入力内容に誤りがあります', { issues: parsed.error.issues });
+  const validFrom = dateOnly(validFromIso);
+  const items = parsed.data as Record<string, unknown>[];
+  const keyOf = (it: Record<string, unknown>) => String(it.diameterMm ?? it.code ?? '');
+  if (t !== 'condition-template') {
+    const keys = items.map(keyOf);
+    if (new Set(keys).size !== keys.length) throw new HttpError(400, 'キー（径・コード）が重複しています');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    switch (t) {
+      case 'unit-price':
+        await tx.mUnitPrice.deleteMany({ where: { validFrom } });
+        await tx.mUnitPrice.createMany({ data: (items as z.infer<(typeof schemas)['unit-price']>).map((i) => ({ ...i, validFrom })) });
+        break;
+      case 'machine':
+        await tx.mMachine.deleteMany({ where: { validFrom } });
+        await tx.mMachine.createMany({ data: (items as z.infer<(typeof schemas)['machine']>).map((i) => ({ ...i, validFrom })) });
+        break;
+      case 'backhoe':
+        await tx.mBackhoe.deleteMany({ where: { validFrom } });
+        await tx.mBackhoe.createMany({ data: (items as z.infer<(typeof schemas)['backhoe']>).map((i) => ({ ...i, validFrom })) });
+        break;
+      case 'test-price':
+        await tx.mTestPrice.deleteMany({ where: { validFrom } });
+        await tx.mTestPrice.createMany({ data: (items as z.infer<(typeof schemas)['test-price']>).map((i) => ({ ...i, validFrom })) });
+        break;
+      case 'company':
+        await tx.mCompany.deleteMany({ where: { validFrom } });
+        await tx.mCompany.createMany({ data: (items as z.infer<(typeof schemas)['company']>).map((i) => ({ ...i, validFrom })) });
+        break;
+      case 'condition-template':
+        await tx.mConditionTemplate.deleteMany({ where: { validFrom } });
+        await tx.mConditionTemplate.createMany({
+          data: (items as { text: string }[]).map((i, idx) => ({ sortNo: idx + 1, text: i.text, validFrom })),
+        });
+        break;
+    }
+  });
+}
+
+export function isMasterType(s: string): s is MasterType {
+  return (MASTER_TYPES as readonly string[]).includes(s);
+}

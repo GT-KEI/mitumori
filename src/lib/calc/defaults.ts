@@ -1,0 +1,133 @@
+import type { EstimateInput, EstimateParams, MasterSnapshot, QuantityRowInput } from './types';
+
+/** 元Excelの値（要領書 5章）。DBのシードとテストで使う */
+export const DEFAULT_MASTER: MasterSnapshot = {
+  unitPrices: [
+    { diameterMm: 1800, improvePrice: 8000, emptyPrice: 6000, headPrice: 3000 },
+    { diameterMm: 1700, improvePrice: 7500, emptyPrice: 5625, headPrice: 3000 },
+    { diameterMm: 1600, improvePrice: 7000, emptyPrice: 5250, headPrice: 3000 },
+    { diameterMm: 1500, improvePrice: 6500, emptyPrice: 4875, headPrice: 2500 },
+    { diameterMm: 1400, improvePrice: 6000, emptyPrice: 4500, headPrice: 2500 },
+    { diameterMm: 1300, improvePrice: 5500, emptyPrice: 4125, headPrice: 2500 },
+    { diameterMm: 1200, improvePrice: 5000, emptyPrice: 3750, headPrice: 1500 },
+    { diameterMm: 1100, improvePrice: 4500, emptyPrice: 3375, headPrice: 1500 },
+    { diameterMm: 1000, improvePrice: 4000, emptyPrice: 3000, headPrice: 1500 },
+    { diameterMm: 900, improvePrice: 3500, emptyPrice: 2625, headPrice: 1250 },
+    { diameterMm: 800, improvePrice: 3000, emptyPrice: 2250, headPrice: 1250 },
+    { diameterMm: 700, improvePrice: 2500, emptyPrice: 1875, headPrice: 1250 },
+    { diameterMm: 600, improvePrice: 2000, emptyPrice: 1000, headPrice: 1000 },
+    { diameterMm: 500, improvePrice: 2000, emptyPrice: 1000, headPrice: 1000 },
+  ],
+  machines: [
+    { code: 'GI130', transportFee: 300000, assemblyFee: 100000, dailyRate: 80000 },
+    { code: 'GI80', transportFee: 200000, assemblyFee: 100000, dailyRate: 60000 },
+    { code: 'GI50', transportFee: 80000, assemblyFee: 30000, dailyRate: 20000 },
+  ],
+  backhoes: [
+    { code: 'ミニ', transportFee: 20000, dailyRate: 12000 },
+    { code: '0.25', transportFee: 20000, dailyRate: 15000 },
+    { code: '0.45', transportFee: 60000, dailyRate: 20000 },
+    { code: '0.7', transportFee: 100000, dailyRate: 25000 },
+  ],
+  testPrices: [
+    { code: 'SAMPLE', name: '土質サンプル採取費', price: 20000, unit: 'ヶ所' },
+    { code: 'MIX', name: '配合試験', price: 40000, unit: 'ヶ所' },
+    { code: 'CR6', name: '六価クロム溶出試験', price: 15000, unit: 'セット' },
+    { code: 'HEAD_CORE', name: '頭部コア', price: 10000, unit: 'ヶ所' },
+    { code: 'HEAD_MOLD', name: '頭部モールドコア', price: 10000, unit: 'ヶ所' },
+    { code: 'DEEP_MOLD', name: '深部モールドコア', price: 20000, unit: 'ヶ所' },
+    { code: 'FULL_CORE', name: '全長コア', price: 160000, unit: 'ヶ所' },
+    { code: 'UCS', name: '一軸圧縮試験', price: 10000, unit: '検体' },
+    { code: 'RESIST', name: '比抵抗測定', price: 10000, unit: 'ヶ所' },
+    { code: 'TECH', name: '技術管理費', price: 70000, unit: '日' },
+    { code: 'CEMENT', name: '固化材単価（原価）', price: 19000, unit: 't' },
+    { code: 'SILO', name: 'セメントサイロ（30t）', price: 500000, unit: '台' },
+    { code: 'SUBMIT_TECH_RATIO', name: '提出見積 残額の技術管理費配分率', price: 0.6, unit: '率' },
+  ],
+  companies: [
+    { code: 'GT', name: '有限会社グランドテック', address: '福島県伊達市保原町富沢字磐城前9-1', tel: '024-576-4182', fax: '024-576-4187' },
+    {
+      code: 'GT_YAMAGATA',
+      name: '山形営業所',
+      address: '山形県山形市南三番町11-25南三番館Ⅱ（株）遠藤ソイル事務所内',
+      tel: '023-687-1476',
+      fax: '023-687-1479',
+    },
+    { code: 'ENDO', name: '株式会社遠藤ソイル', address: '山形県山形市南三番町11-25南三番館Ⅱ', tel: '023-687-1476', fax: '023-687-1479' },
+    { code: 'METHOD_1', name: 'スラリー系機械撹拌式深層混合処理工法', address: '', tel: '', fax: '' },
+    { code: 'METHOD_2', name: 'ウルトラコラム工法(GBRC 性能証明 第08-06号)', address: '', tel: '', fax: '' },
+  ],
+  // 元Excel「見積条件」シートの①〜⑱の文面を、マスタ管理画面または seed で登録する
+  conditionTemplates: [],
+};
+
+export const MAX_ROWS = 13;
+
+export const DEFAULT_PARAMS: EstimateParams = {
+  soilRatio: 0.2,
+  lossRatio: 0.1,
+  wcRatio: 0.6,
+  improveDays: 2,
+  setupDays: 0,
+  testPileDays: 0,
+  removalDays: 0,
+  machineCode: 'GI50',
+  bhCode: 'ミニ',
+  test1Code: 'HEAD_CORE',
+  test2Code: 'DEEP_MOLD',
+  cementType: '六価クロム対応型固化材',
+  siloCount: 0,
+  transportCount: 1,
+  setupCount: 1,
+  bhCount: 1,
+  sampleCount: 1,
+  sampleNote: 'BH,オペ別途',
+  test1Count: 3,
+  test2Count: 1,
+  ucsCount: 4,
+  resistCount: 0,
+  overheadRate: 0.05,
+  gtNet: 0,
+  gtRate: 0.65,
+  endoRate: 0.82,
+  agreedRate: -0.1,
+  cementSubmitPrice: 23000,
+};
+
+export const emptyRow = (): QuantityRowInput => ({
+  location: '',
+  diameterMm: null,
+  piles: null,
+  drillLenM: null,
+  improveLenM: null,
+  additiveKgM3: null,
+  note: '',
+});
+
+export function defaultInput(master: MasterSnapshot, today: string): EstimateInput {
+  return {
+    basic: {
+      status: '下書き',
+      costAddressee: '株式会社遠藤ソイル',
+      customerName: '',
+      submitDate: today,
+      projectName: '',
+      projectSite: '',
+      paymentTerms: '従来通り',
+      validity: '発行後90日',
+    },
+    rows: [emptyRow()],
+    params: { ...DEFAULT_PARAMS },
+    conditions: [...master.conditionTemplates],
+  };
+}
+
+export const OPTIONS = {
+  machine: ['GI130', 'GI80', 'GI50'] as const,
+  backhoe: ['ミニ', '0.25', '0.45', '0.7'] as const,
+  test1: ['HEAD_CORE', 'HEAD_MOLD'] as const,
+  test2: ['DEEP_MOLD', 'FULL_CORE'] as const,
+  cementType: ['六価クロム対応型固化材', '有機質土用固化材'] as const,
+  sampleNote: ['BH,オペ別途', ''] as const,
+  status: ['下書き', '提出済', '受注', '失注'] as const,
+};
