@@ -218,31 +218,31 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
             {full && (
               <>
                 <dt>グランドテックNET</dt>
-                <dd className="big">{yen(full.cost.total)}</dd>
+                <dd className="big">{yen(full.cost.total)} 円</dd>
                 <dt>遠藤ソイルNET</dt>
-                <dd className="big">{yen(full.profit.endoNet)}</dd>
+                <dd className="big">{yen(full.profit.endoNet)} 円</dd>
               </>
             )}
             <dt>上代価格</dt>
-            <dd className="big">{yen(result.submit.total)}</dd>
+            <dd className="big">{yen(result.submit.total)} 円</dd>
             {full && (
               <>
                 <dt>利益</dt>
                 <dd>
-                  {yen(full.profit.profit)}
+                  {yen(full.profit.profit)} 円
                   <div className="muted" style={{ fontWeight: 'normal' }}>
                     {pct(full.profit.profitRate)}
                   </div>
                 </dd>
                 <dt>取決予想利益</dt>
                 <dd>
-                  {yen(full.profit.finalProfit)}
+                  {yen(full.profit.finalProfit)} 円
                   <div className="muted" style={{ fontWeight: 'normal' }}>
                     {pct(full.profit.finalProfitRate)}
                   </div>
                 </dd>
                 <dt>端数調整</dt>
-                <dd style={{ color: full.cost.adjustment > 0 ? 'var(--danger)' : undefined }}>{yen(full.cost.adjustment)}</dd>
+                <dd style={{ color: full.cost.adjustment > 0 ? 'var(--danger)' : undefined }}>{yen(full.cost.adjustment)} 円</dd>
                 <dt>施工日数</dt>
                 <dd>{full.cost.workDays} 日</dd>
               </>
