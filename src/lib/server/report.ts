@@ -11,7 +11,7 @@ import type { CalcResult, MasterSnapshot } from '../calc/types';
 import { safeFileName } from '../format';
 import type { SessionPayload } from '../session';
 
-export async function reportData(id: number, stamp = false): Promise<ReportData> {
+export async function reportData(id: number, stamp = false, net = true): Promise<ReportData> {
   const e = await loadFull(id);
   return {
     estimateNo: e.estimateNo,
@@ -21,6 +21,7 @@ export async function reportData(id: number, stamp = false): Promise<ReportData>
     result: e.result!.resultJson as unknown as CalcResult,
     // 社印マスタ（DB）。登録が無い会社は社名から角印を自動生成
     stamps: stamp ? await stampDataUris(['GT', 'ENDO']) : undefined,
+    hideNet: !net,
   };
 }
 
@@ -32,9 +33,9 @@ export function checkKinds(kinds: ReportKind[], user: SessionPayload) {
   }
 }
 
-export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: boolean) {
+export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: boolean, net = true) {
   checkKinds(kinds, user);
-  return renderReport(kinds, await reportData(id, stamp), { screen });
+  return renderReport(kinds, await reportData(id, stamp, net), { screen });
 }
 
 function setName(kinds: ReportKind[]) {
@@ -43,15 +44,15 @@ function setName(kinds: ReportKind[]) {
   return s?.name ?? `帳票${[...kinds].sort().join('')}`;
 }
 
-export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean) {
+export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net = true) {
   checkKinds(kinds, user);
-  const d = await reportData(id, stamp);
+  const d = await reportData(id, stamp, net);
   const pdf = await htmlToPdf(renderReport(kinds, d));
   const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds)}`)}_v${d.version}.pdf`;
   const stored = await putFile(`pdfs/${id}/${Date.now()}_${fileName}`, pdf, 'application/pdf');
   await prisma.estimatePdf.create({
     data: { estimateId: id, version: d.version, kind: kinds.join(','), fileName, filePath: stored, createdBy: user.uid },
   });
-  await audit(user.uid, 'pdf', `estimate:${id}`, { version: d.version, kinds, stamp });
+  await audit(user.uid, 'pdf', `estimate:${id}`, { version: d.version, kinds, stamp, net });
   return { pdf, fileName };
 }

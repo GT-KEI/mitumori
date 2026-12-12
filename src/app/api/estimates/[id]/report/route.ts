@@ -11,6 +11,6 @@ export const GET = handle(async (req: Request, { params }: { params: { id: strin
   const user = await requireUser();
   const sp = new URL(req.url).searchParams;
   const kinds = parseKinds(sp.get('kinds'));
-  const html = await renderHtml(intParam(params.id), kinds, user, true, sp.get('stamp') !== '0');
+  const html = await renderHtml(intParam(params.id), kinds, user, true, sp.get('stamp') !== '0', sp.get('net') !== '0');
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 });

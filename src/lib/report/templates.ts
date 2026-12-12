@@ -109,6 +109,8 @@ export interface ReportData {
   result: CalcResult;
   /** 会社コード → 印影画像（data URI）。無い会社は社名から角印を自動生成 */
   stamps?: Record<string, string>;
+  /** true なら C・D にグランドテックNET・遠藤ソイルNET（と利益）を載せない */
+  hideNet?: boolean;
 }
 
 /** 社名から朱色の角印（SVG）を作る。右の列から縦書き */
@@ -317,13 +319,15 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         r.submit.listPrice,
         'GT',
         true,
-        `<div class="net">【社内確認用】</div>` +
+        d.hideNet
+          ? ''
+          : `<div class="net">【社内確認用】</div>` +
           netTable([
             ['提出上代', yenMark(r.submit.listPrice)],
             [`遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
             [`グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
             ['遠藤ソイル利益', `${yenMark(r.profit.profit)}（${pct(r.profit.profitRate)}）`],
-          ]),
+            ]),
       );
     case 'D':
       // 元Excelと同じく NET 行（84〜85行）を表示する（決定事項）
@@ -333,7 +337,9 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         r.submit.listPrice,
         'ENDO',
         false,
-        netTable([
+        d.hideNet
+          ? ''
+          : netTable([
           ['遠藤ソイル NET', yenMark(r.profit.endoNet)],
           ['グランドテックNET', yenMark(r.cost.total)],
         ]),

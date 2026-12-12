@@ -19,11 +19,12 @@ export default function PdfPage({ params }: { params: { id: string } }) {
   const [error, setError] = useState('');
 
   const [stamp, setStamp] = useState(true);
+  const [net, setNet] = useState(true);
 
-  useEffect(() => setPreviewUrl(''), [kinds, stamp]);
+  useEffect(() => setPreviewUrl(''), [kinds, stamp, net]);
 
   const toggle = (k: ReportKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
-  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}`;
+  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&net=${net ? 1 : 0}`;
 
   const download = async () => {
     setBusy(true);
@@ -80,6 +81,10 @@ export default function PdfPage({ params }: { params: { id: string } }) {
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
             <input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} />
             表紙（A・C・D）に押印
+          </label>
+          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+            <input type="checkbox" checked={net} onChange={(e) => setNet(e.target.checked)} />
+            グランドテックNET・遠藤ソイルNET を記載（C・D）
           </label>
         </div>
         <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>

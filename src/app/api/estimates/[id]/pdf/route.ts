@@ -6,12 +6,12 @@ import { parseKinds } from '@/lib/report/templates';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-/** PDF生成（?kinds=A,B,D,E,G&stamp=0|1）。生成したPDFは保存して記録し、そのまま返す */
+/** PDF生成（?kinds=A,B,D,E,G&stamp=0|1&net=0|1）。生成したPDFは保存して記録し、そのまま返す */
 export const POST = handle(async (req: Request, { params }: { params: { id: string } }) => {
   const user = await requireUser();
   const sp = new URL(req.url).searchParams;
   const kinds = parseKinds(sp.get('kinds'));
-  const { pdf, fileName } = await generatePdf(intParam(params.id), kinds, user, sp.get('stamp') !== '0');
+  const { pdf, fileName } = await generatePdf(intParam(params.id), kinds, user, sp.get('stamp') !== '0', sp.get('net') !== '0');
   return new Response(new Uint8Array(pdf), {
     headers: {
       'Content-Type': 'application/pdf',
