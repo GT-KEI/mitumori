@@ -223,7 +223,13 @@ function netTable(rows: [string, string][]) {
 }
 
 /** 数量0の行は帳票から省く（画面の内訳には残す） */
-function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boolean, showMethod = false) {
+/** 工事名の行（帳票 B・F・G は後ろに工法名も出す） */
+function projectLine(d: ReportData, withMethod: boolean) {
+  const method = withMethod ? `　　工法：${esc(methodName(d))}` : '';
+  return `<div class="project">工事名：${esc(d.input.basic.projectName)}${method}</div>`;
+}
+
+function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boolean, showMethod = false, titleSuffix = '') {
   const body = lines
     .filter((l) => l.qty !== 0)
     .map(
@@ -236,8 +242,8 @@ function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boo
   // 列幅：1行に収めるため、数字だけの金額列を詰めて名称・仕様・備考に回す（名称20・仕様29・単位6・数量8・単価11・金額14・備考12）
   return `<section class="sheet">
 ${showNo ? '<div class="no">№１</div>' : ''}
-<h1 class="title g">内　訳　明　細　書</h1>
-<div class="project">工事名：${esc(d.input.basic.projectName)}${showMethod ? `　　工法：${esc(methodName(d))}` : ''}</div>
+<h1 class="title g">内　訳　明　細　書${titleSuffix ? `<span style="letter-spacing:0">${esc(titleSuffix)}</span>` : ''}</h1>
+${projectLine(d, showMethod)}
 <table class="detail lines">
 <colgroup><col style="width:20%"><col style="width:29%"><col style="width:6%"><col style="width:8%"><col style="width:11%"><col style="width:14%"><col style="width:12%"></colgroup>
 <thead><tr><th>名　称</th><th>仕　様</th><th>単位</th><th>数　量</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>
@@ -254,7 +260,7 @@ function conditions(d: ReportData) {
     .join('');
   return `<section class="sheet">
 <h1 class="title g">御　見　積　条　件</h1>
-<div class="project">工事名：${esc(d.input.basic.projectName)}</div>
+${projectLine(d, true)}
 <ol class="cond">${items}</ol>
 </section>`;
 }
@@ -286,7 +292,7 @@ function quantitySheet(d: ReportData) {
   const dense = q.rows.filter((x) => x?.active).length > 13;
   return `<section class="sheet${dense ? ' dense' : ''}">
 <h1 class="title g">数　量　算　定　表</h1>
-<div class="project">工事名：${esc(d.input.basic.projectName)}</div>
+${projectLine(d, true)}
 <table class="detail qty">
 <thead><tr><th>No</th><th>施工箇所</th><th>改良径<br>φ</th><th>本数</th><th>削孔長<br>(m/本)</th><th>改良長<br>(m/本)</th><th>空堀長<br>(m/本)</th>
 <th>削孔長<br>(総m)</th><th>改良長<br>(総m)</th><th>空堀長<br>(総m)</th><th>添加量<br>kg/m³</th><th>改良土量<br>m³</th><th>固化材<br>(kg/本)</th><th>固化材総量<br>(kg)</th><th>備考</th></tr></thead>
@@ -331,7 +337,7 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
     case 'A':
       return cover(d, i.basic.costAddressee, r.cost.total, 'GT', true, '', { titleSuffix: '(NET)', amountLabel: '御見積NET金額' });
     case 'B':
-      return detail(d, r.cost.lines, r.cost.total, false, true);
+      return detail(d, r.cost.lines, r.cost.total, false, true, '(NET)');
     case 'C':
       return cover(
         d,
