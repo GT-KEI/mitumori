@@ -6,6 +6,7 @@ import { todayIso } from '@/lib/format';
 import { NumInput } from '@/components/fields';
 import { OPTIONS } from '@/lib/calc/defaults';
 import { StampMaster } from '@/components/StampMaster';
+import { PersonStampMaster } from '@/components/PersonStampMaster';
 import { parseConditionText, readText } from '@/lib/conditionText';
 
 type Item = Record<string, string | number>;
@@ -88,8 +89,8 @@ export default function MastersPage() {
   const me = useMe();
   const isAdmin = me?.role === 'admin';
   const [type, setType] = useState(DEFS[0].type);
-  /** 社印タブは単価系と作りが違う（適用開始日なし・画像）ので別コンポーネント */
-  const isStamp = type === 'stamp';
+  /** 社印・担当者印タブは単価系と作りが違う（適用開始日なし・画像）ので別コンポーネント */
+  const isStamp = type === 'stamp' || type === 'person_stamp';
   const def = DEFS.find((d) => d.type === type) ?? DEFS[0];
   const [items, setItems] = useState<Item[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
@@ -100,7 +101,7 @@ export default function MastersPage() {
 
   const load = useCallback(async () => {
     setMsg(null);
-    if (type === 'stamp') return;
+    if (type === 'stamp' || type === 'person_stamp') return;
     try {
       const r = await api<{ validFrom: string | null; items: Item[]; revisions: string[] }>(`/api/masters/${type}?date=${viewDate}`);
       setItems(r.items);
@@ -152,8 +153,8 @@ export default function MastersPage() {
 
   const tabs = (
     <div className="tabs">
-      {/* 会社情報・工法表記の次に社印 */}
-      {[DEFS[0], { type: 'stamp', name: '社印' }, ...DEFS.slice(1)].map((d) => (
+      {/* 会社情報・工法表記の次に社印・担当者印 */}
+      {[DEFS[0], { type: 'stamp', name: '社印' }, { type: 'person_stamp', name: '担当者印' }, ...DEFS.slice(1)].map((d) => (
         <button key={d.type} className={d.type === type ? 'active' : ''} onClick={() => setType(d.type)}>
           {d.name}
         </button>
@@ -166,7 +167,7 @@ export default function MastersPage() {
       <main className="page">
         <h1>マスタ管理</h1>
         {tabs}
-        <StampMaster isAdmin={isAdmin} />
+        {type === 'stamp' ? <StampMaster isAdmin={isAdmin} /> : <PersonStampMaster isAdmin={isAdmin} />}
       </main>
     );
   }
