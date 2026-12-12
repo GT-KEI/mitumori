@@ -25,7 +25,7 @@ export function CostTab({ input, set, result, readOnly, errors }: TabProps) {
   return (
     <>
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>見積条件の選択・数量</h2>
+        <h2 style={{ marginTop: 0 }}>見積条件</h2>
         <div className="row-gap">
           <div className="form fit">
             <label>施工機</label>

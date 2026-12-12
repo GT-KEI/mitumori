@@ -22,7 +22,7 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
     <>
       <div className="row-gap">
         <div className="card" style={{ flex: '1 1 360px' }}>
-          <h2 style={{ marginTop: 0 }}>掛率・提出単価</h2>
+          <h2 style={{ marginTop: 0 }}>内訳設定</h2>
           <div className="form fit">
             <label>グランドテック掛率</label>
             <NumInput value={p.gtRate} scale={100} digits={2} suffix="％" readOnly={readOnly} error={errors['params.gtRate']} onChange={(v) => setParam('gtRate', v ?? 0)} />
@@ -38,20 +38,20 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
           </p>
         </div>
         <div className="card" style={{ flex: '1 1 360px' }}>
-          <h2 style={{ marginTop: 0 }}>提出額</h2>
+          <h2 style={{ marginTop: 0 }}>内訳作成の条件</h2>
           <table className="grid">
             <tbody>
-              <tr><th>係数（INT(100÷グランドテック掛率)÷100）</th><td className="r calc">{qty(s.coefficient)}</td></tr>
-              <tr><th>提出上代（グランドテックNET × 係数）</th><td className="r calc strong">{yen(s.listPrice)}</td></tr>
-              <tr><th>固化材 原価比（参考）</th><td className="r calc">{qty(s.cementRatio)}</td></tr>
-              <tr><th>係数どおりの場合との差額（参考）</th><td className="r calc">{yen(s.cementDiff)}</td></tr>
-              <tr><th>明細行合計</th><td className="r calc">{yen(s.detailTotal)}</td></tr>
-              <tr><th>残額（技術管理費＋諸経費）</th><td className="r calc">{yen(s.remainder)}</td></tr>
+              <tr><th>変換率(グランドテック→遠藤ソイル)</th><td className="r calc">{qty(s.coefficient * 100, 2)}％</td></tr>
+              <tr><th>上代価格（グランドテックNET × 変換率）</th><td className="r calc strong">{yen(s.listPrice)} 円</td></tr>
+              <tr><th>固化材 原価率（参考）</th><td className="r calc">{qty(s.cementRatio * 100, 2)}％</td></tr>
+              <tr><th>変換率どおりの場合との差額（参考）</th><td className="r calc">{yen(s.cementDiff)} 円</td></tr>
+              <tr><th>明細合計</th><td className="r calc">{yen(s.detailTotal)} 円</td></tr>
+              <tr><th>残額（技術管理費＋諸経費）</th><td className="r calc">{yen(s.remainder)} 円</td></tr>
             </tbody>
           </table>
         </div>
         <div className="card" style={{ flex: '1 1 360px' }}>
-          <h2 style={{ marginTop: 0 }}>利益管理（社内用）</h2>
+          <h2 style={{ marginTop: 0 }}>NET管理</h2>
           <table className="grid">
             <tbody>
               <tr><th>遠藤ソイル NET</th><td className="r calc">{yen(pr.endoNet)}</td><td></td></tr>
