@@ -321,12 +321,9 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         true,
         d.hideNet
           ? ''
-          : `<div class="net">【社内確認用】</div>` +
-          netTable([
-            ['提出上代', yenMark(r.submit.listPrice)],
-            [`遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
-            [`グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
-            ['遠藤ソイル利益', `${yenMark(r.profit.profit)}（${pct(r.profit.profitRate)}）`],
+          : netTable([
+              [`遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
+              [`グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
             ]),
       );
     case 'D':
