@@ -218,7 +218,7 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
             {full && (
               <>
                 <dt>施工日数</dt>
-                <dd>{full.cost.workDays} 日</dd>
+                <dd className="big">{full.cost.workDays} 日</dd>
                 <dt>グランドテックNET</dt>
                 <dd className="big">{yen(full.cost.total)} 円</dd>
                 <dt>端数調整</dt>
