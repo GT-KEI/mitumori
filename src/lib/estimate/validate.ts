@@ -24,6 +24,8 @@ export const inputSchema = z.object({
     paymentTerms: reqStr('支払条件'),
     validity: reqStr('見積有効期限'),
     methodName: z.enum(OPTIONS.methodName, { message: '工法を選んでください' }).optional(),
+    costPerson: z.string().trim().max(50, '原価担当は50文字以内').optional(),
+    submitPerson: z.string().trim().max(50, '提出担当は50文字以内').optional(),
   }),
   rows: z
     .array(

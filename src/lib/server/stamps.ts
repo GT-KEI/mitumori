@@ -72,6 +72,12 @@ export function personId(id: string): number {
   return n;
 }
 
+/** 担当者名だけの一覧（見積の担当者選択用。画像は返さない） */
+export async function listPersonNames() {
+  const rows = await prisma.mPersonStamp.findMany({ orderBy: { id: 'asc' }, select: { name: true } });
+  return rows.map((r) => r.name);
+}
+
 export async function listPersonStamps() {
   const rows = await prisma.mPersonStamp.findMany({ orderBy: { id: 'asc' } });
   return rows.map((r) => ({ id: r.id, name: r.name, size: r.data.length, updatedAt: r.updatedAt.toISOString(), src: dataUri(r.mime, r.data) }));

@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server';
 import { HttpError, handle, requireUser } from '@/lib/server/auth';
 import { audit } from '@/lib/server/audit';
-import { addPersonStamp, listPersonStamps, personName } from '@/lib/server/stamps';
+import { addPersonStamp, listPersonNames, listPersonStamps, personName } from '@/lib/server/stamps';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** 担当者印の一覧（画像つき）。社内向けなので admin・editor のみ */
-export const GET = handle(async () => {
+/** 担当者印の一覧（画像つき）。?names=1 なら担当者名だけ。社内向けなので admin・editor のみ */
+export const GET = handle(async (req: Request) => {
   await requireUser(['admin', 'editor']);
+  if (new URL(req.url).searchParams.get('names')) return NextResponse.json({ names: await listPersonNames() });
   return NextResponse.json({ items: await listPersonStamps() });
 });
 

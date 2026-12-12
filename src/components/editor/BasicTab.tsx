@@ -13,6 +13,30 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
   useEffect(() => {
     if (!readOnly) api<typeof sugg>('/api/suggestions').then(setSugg).catch(() => undefined);
   }, [readOnly]);
+  // 原価担当・提出担当の選択肢＝担当者印マスタの担当者名
+  const [persons, setPersons] = useState<string[]>([]);
+  useEffect(() => {
+    if (!readOnly) api<{ names: string[] }>('/api/person-stamps?names=1').then((r) => setPersons(r.names)).catch(() => undefined);
+  }, [readOnly]);
+  const person = (k: 'costPerson' | 'submitPerson') => {
+    const v = b[k] ?? '';
+    // マスタから消えた・名前が変わった担当者も、保存済みの値は選択肢に残して表示する
+    const opts = v && !persons.includes(v) ? [...persons, v] : persons;
+    return (
+      <div>
+        <select value={v} disabled={readOnly} onChange={(ev) => set((d) => void (d.basic[k] = ev.target.value))}>
+          <option value="">（未選択）</option>
+          {opts.map((n) => (
+            <option key={n} value={n}>
+              {n}
+              {persons.includes(n) ? '' : '（マスタに無し）'}
+            </option>
+          ))}
+        </select>
+        <ErrorText error={e(k)} />
+      </div>
+    );
+  };
   const e = (k: string) => errors[`basic.${k}`];
 
   const text = (k: 'costAddressee' | 'customerName' | 'projectName' | 'projectSite' | 'paymentTerms' | 'validity', max?: number, list?: string) => (
@@ -71,7 +95,16 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
         {text('paymentTerms')}
         <label className="req">見積有効期限</label>
         {text('validity')}
+        <label>原価担当</label>
+        {person('costPerson')}
+        <label>提出担当</label>
+        {person('submitPerson')}
       </div>
+      {!readOnly && !persons.length && (
+        <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>
+          担当者はマスタ管理の「担当者印」で登録すると選べるようになります。
+        </p>
+      )}
       <datalist id="customer-names">
         {sugg.customerNames.map((s) => (
           <option key={s} value={s} />

@@ -68,6 +68,8 @@ export function toInput(e: FullEstimate): EstimateInput {
       paymentTerms: e.paymentTerms,
       validity: e.validity,
       methodName: e.methodName,
+      costPerson: e.costPerson,
+      submitPerson: e.submitPerson,
     },
     rows: e.rows.map((r) => ({
       location: r.location,
@@ -95,6 +97,8 @@ function basicData(input: EstimateInput) {
     paymentTerms: b.paymentTerms,
     validity: b.validity,
     methodName: b.methodName || OPTIONS.methodName[0],
+    costPerson: b.costPerson ?? '',
+    submitPerson: b.submitPerson ?? '',
   };
 }
 

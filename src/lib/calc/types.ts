@@ -18,6 +18,9 @@ export interface BasicInfo {
   validity: string;
   /** 鑑に印字する工法表記（2行目）。未設定の古いデータはマスタ METHOD_2 を使う */
   methodName?: string;
+  /** 原価担当・提出担当（担当者印マスタの担当者名。未選択は空） */
+  costPerson?: string;
+  submitPerson?: string;
 }
 
 /** 4-2 数量算定明細（1行＝同一仕様の杭グループ） */
