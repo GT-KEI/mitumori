@@ -5,36 +5,11 @@ import { audit } from './audit';
 import { htmlToPdf } from './pdf';
 import { putFile } from './storage';
 import { loadFull, toInput } from '../estimate/service';
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { stampDataUris } from './stamps';
 import { REPORT_SETS, VIEWER_KINDS, renderReport, type ReportData, type ReportKind } from '../report/templates';
 import type { CalcResult, MasterSnapshot } from '../calc/types';
 import { safeFileName } from '../format';
 import type { SessionPayload } from '../session';
-
-const STAMP_DIR = path.resolve(process.cwd(), 'public', 'stamps');
-const STAMP_TYPES: [string, string][] = [
-  ['png', 'image/png'],
-  ['jpg', 'image/jpeg'],
-  ['jpeg', 'image/jpeg'],
-];
-
-/** 印影画像 public/stamps/<会社コード>.png|jpg を data URI で読む（無ければ自動の角印） */
-async function loadStamps(codes: string[]): Promise<Record<string, string>> {
-  const out: Record<string, string> = {};
-  for (const code of codes) {
-    for (const [ext, mime] of STAMP_TYPES) {
-      try {
-        const buf = await readFile(path.join(STAMP_DIR, `${code}.${ext}`));
-        out[code] = `data:${mime};base64,${buf.toString('base64')}`;
-        break;
-      } catch {
-        // 次の拡張子へ
-      }
-    }
-  }
-  return out;
-}
 
 export async function reportData(id: number, stamp = false): Promise<ReportData> {
   const e = await loadFull(id);
@@ -44,7 +19,8 @@ export async function reportData(id: number, stamp = false): Promise<ReportData>
     input: toInput(e),
     master: e.snapshot!.masterJson as unknown as MasterSnapshot,
     result: e.result!.resultJson as unknown as CalcResult,
-    stamps: stamp ? await loadStamps(['GT', 'ENDO']) : undefined,
+    // 社印マスタ（DB）。登録が無い会社は社名から角印を自動生成
+    stamps: stamp ? await stampDataUris(['GT', 'ENDO']) : undefined,
   };
 }
 

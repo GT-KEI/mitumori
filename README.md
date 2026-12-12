@@ -26,7 +26,7 @@ npm run dev                      # http://localhost:3000
 
 1. **DBを用意**：Vercel の Storage から Neon（Postgres）をシンガポール（sin1）で追加する。
 2. **PDF保存先を用意**：AWS S3 か Cloudflare R2 のバケットを作る（未設定だと発行済みPDFは /tmp に一時保存され、後で消える）。
-3. **フォントを置く**：`public/fonts/ipaexm.ttf`・`ipaexg.ttf` を必ずコミットする（Vercel のサーバーには日本語フォントが無く、無いとPDFが文字化けする）。印影は `public/stamps/`。
+3. **フォントを置く**：`public/fonts/ipaexm.ttf`・`ipaexg.ttf` を必ずコミットする（Vercel のサーバーには日本語フォントが無く、無いとPDFが文字化けする）。社印（印影）はDBの社印マスタ（マスタ管理「社印」タブ）。初期画像は `prisma/stamps/` から seed で取り込む。
 4. **Vercel にリポジトリをインポート**し、Environment Variables に設定：
 
    | 変数 | 値 |

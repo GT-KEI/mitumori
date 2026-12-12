@@ -1,7 +1,7 @@
 // 初期データ：元Excelの単価（要領書 5章）と初期管理者
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_MASTER } from '../src/lib/calc/defaults';
 
@@ -51,7 +51,23 @@ async function main() {
   }
 }
 
+/** 社印の初期データ：prisma/stamps/<会社コード>.png|jpg を、まだ登録が無い会社だけ取り込む（以後はマスタ画面で管理） */
+async function seedStamps() {
+  const dir = path.join(__dirname, 'stamps');
+  if (!existsSync(dir)) return;
+  for (const file of readdirSync(dir)) {
+    const m = /^([A-Z0-9_]+)\.(png|jpe?g)$/i.exec(file);
+    if (!m) continue;
+    const code = m[1].toUpperCase();
+    if (await prisma.mStamp.findUnique({ where: { code }, select: { code: true } })) continue;
+    const mime = m[2].toLowerCase() === 'png' ? 'image/png' : 'image/jpeg';
+    await prisma.mStamp.create({ data: { code, mime, data: readFileSync(path.join(dir, file)) } });
+    console.log(`社印 ${code} を登録しました`);
+  }
+}
+
 main()
+  .then(seedStamps)
   .then(() => prisma.$disconnect())
   .catch(async (e) => {
     console.error(e);

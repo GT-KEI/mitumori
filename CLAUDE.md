@@ -31,4 +31,5 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **帳票** `src/lib/report/templates.ts`：A〜F の HTML を生成し、プレビュー（`/api/estimates/[id]/report`）と PDF（`src/lib/server/pdf.ts`）で共用。数量0の行は帳票から省く。
 - 認証は jose の JWT Cookie（30分スライディング、`src/middleware.ts`）。route handler では `requireUser(roles)` を使い、`handle()` で包んで `HttpError` を JSON 化する。
 - `src/app/api/**` のルートハンドラは Next 14 の同期 `params` を前提にしている。
-- **Vercel 対応**：`process.env.VERCEL` のとき PDF は `@sparticuz/chromium` で起動、PDF保存は S3 未設定なら `/tmp`。fs で読むファイル（`public/fonts`・`public/stamps`）は `next.config.mjs` の `outputFileTracingIncludes` に足すこと。Prisma は `DATABASE_URL`（プール）＋`DIRECT_URL`（マイグレーション）。
+- **Vercel 対応**：`process.env.VERCEL` のとき PDF は `@sparticuz/chromium` で起動、PDF保存は S3 未設定なら `/tmp`。fs で読むファイル（`public/fonts`）は `next.config.mjs` の `outputFileTracingIncludes` に足すこと。Prisma は `DATABASE_URL`（プール）＋`DIRECT_URL`（マイグレーション）。
+- **社印**は DB の `m_stamp`（会社コードごとに1枚、適用開始日なし）。`src/lib/server/stamps.ts`、API `/api/stamps`、画面 `src/components/StampMaster.tsx`。帳票は `stampDataUris` で data URI 化して埋め込む。

@@ -246,3 +246,14 @@ model AuditLog {
 
   @@map("audit_logs")
 }
+
+/// 社印（電子印）の画像。会社コードごとに1枚（適用開始日は持たない）
+model MStamp {
+  code      String   @id
+  mime      String
+  data      Bytes
+  updatedBy Int?     @map("updated_by")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("m_stamp")
+}

@@ -3,10 +3,9 @@ const nextConfig = {
   experimental: {
     // サーバー専用の重いパッケージはバンドルせず Node から直接読む
     serverComponentsExternalPackages: ['playwright', 'playwright-core', '@sparticuz/chromium', 'exceljs', '@prisma/client', 'bcryptjs'],
-    // Vercel：コードから fs で読むファイルを関数に同梱する（フォント・印影・サーバーレス用 Chromium）
+    // Vercel：コードから fs で読むファイルを関数に同梱する（フォント・サーバーレス用 Chromium。社印は DB）
     outputFileTracingIncludes: {
-      '/api/estimates/[id]/pdf': ['./public/fonts/**', './public/stamps/**', './node_modules/@sparticuz/chromium/bin/**'],
-      '/api/estimates/[id]/report': ['./public/stamps/**'],
+      '/api/estimates/[id]/pdf': ['./public/fonts/**', './node_modules/@sparticuz/chromium/bin/**'],
     },
   },
 };
