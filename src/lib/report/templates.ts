@@ -367,8 +367,8 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         '',
         {
           afterTax: netRows(d, [
-            ['endo', '遠藤ソイル NET', yenMark(r.profit.endoNet)],
-            ['gt', 'グランドテックNET', yenMark(r.cost.total)],
+            ['endo', 'NET(税抜)', yenMark(r.profit.endoNet)],
+            ['gt', '原価(税抜)', yenMark(r.cost.total)],
           ]),
         },
       );
