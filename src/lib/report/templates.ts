@@ -9,8 +9,8 @@ export const ALL_KINDS: ReportKind[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 export const VIEWER_KINDS: ReportKind[] = ['D', 'E', 'F', 'G'];
 
 export const REPORT_SETS = [
-  { id: 'customer', name: '客先提出用セット', kinds: ['D', 'E', 'G'] as ReportKind[] },
-  { id: 'gt', name: 'GT原価セット', kinds: ['A', 'B', 'G'] as ReportKind[] },
+  { id: 'customer', name: '客先提出 遠藤ソイルNET', kinds: ['D', 'E', 'F', 'G'] as ReportKind[] },
+  { id: 'gt', name: '客先提出 グランドテックNET', kinds: ['C', 'E', 'F', 'G'] as ReportKind[] },
   { id: 'internal', name: '社内確認用', kinds: ALL_KINDS },
 ];
 
