@@ -210,7 +210,7 @@ function issuerBlock(d: ReportData, code: string, withBranch: boolean, below = '
 }
 
 type PersonRole = 'cost' | 'submit';
-const PERSON_CAPTION: Record<PersonRole, string> = { cost: '原価担当', submit: '提出担当' };
+const PERSON_CAPTION: Record<PersonRole, string> = { cost: '工事担当', submit: '見積担当' };
 
 /** 担当者印欄。枠は常に出し、押印時に担当者印があれば枠の中に入れる */
 function personsHtml(d: ReportData, roles: PersonRole[]) {
