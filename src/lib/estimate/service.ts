@@ -132,7 +132,14 @@ function resultData(r: CalcResult) {
 function validateAndCalc(input: EstimateInput, master: MasterSnapshot): CalcResult {
   const errors = validateInput(input, master);
   if (Object.keys(errors).length) throw new HttpError(400, '入力内容に誤りがあります', { fieldErrors: errors });
-  return calculate(input, master);
+  return syncCementSubmit(input, calculate(input, master));
+}
+
+/** 固化材 提出単価は計算で決まる（原価＋3,000円）。保存する入力値も計算結果にそろえる */
+function syncCementSubmit(input: EstimateInput, result: CalcResult): CalcResult {
+  const l = result.submit.lines.find((x) => x.key === 'CEMENT');
+  if (l) input.params.cementSubmitPrice = l.unitPrice;
+  return result;
 }
 
 /** 子テーブル（明細・条件・計算結果・単価）を入れ替え、版履歴に1行追加 */
@@ -196,7 +203,7 @@ async function nextEstimateNo(tx: Prisma.TransactionClient): Promise<string> {
 /** 新規作成（入力チェックは保存時に行う。新規時は空欄が多いため） */
 export async function createEstimate(user: SessionPayload, input: EstimateInput, master?: MasterSnapshot): Promise<number> {
   const m = master ?? (await loadMasterSnapshot());
-  const result = calculate(input, m);
+  const result = syncCementSubmit(input, calculate(input, m));
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await prisma.$transaction(async (tx) => {

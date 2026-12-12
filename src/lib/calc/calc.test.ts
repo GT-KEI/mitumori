@@ -78,14 +78,16 @@ describe('TC-01 基準案件（元Excel）', () => {
   it('提出見積', () => {
     expect(r.submit.coefficient).toBe(1.53);
     expect(r.submit.listPrice).toBe(1300500);
-    expect(line(r.submit.lines, 'CEMENT').amount).toBe(230000);
-    expect(r.submit.detailTotal).toBe(1256018);
-    expect(r.submit.techFee).toBe(20000);
+    // 固化材 提出単価＝原価 19,000＋3,000＝22,000（元Excelは手入力の 23,000 で 230,000／技術管理費 20,000）
+    expect(line(r.submit.lines, 'CEMENT').unitPrice).toBe(22000);
+    expect(line(r.submit.lines, 'CEMENT').amount).toBe(220000);
+    expect(r.submit.detailTotal).toBe(1246018);
+    expect(r.submit.techFee).toBe(30000);
     expect(r.submit.overhead).toBe(24482); // Excel では 24,481.999… になる箇所
     expect(r.submit.total).toBe(1300500);
     expect(r.submit.lines.some((l) => l.key === 'ADJUST')).toBe(false);
-    expect(r.submit.cementRatio).toBe(1.21);
-    expect(r.submit.cementDiff).toBe(60700);
+    expect(r.submit.cementRatio).toBe(1.16); // 22,000 ÷ 19,000
+    expect(r.submit.cementDiff).toBe(70700); // 10t ×（19,000×1.53 − 22,000）
   });
 
   it('利益管理', () => {
@@ -213,8 +215,9 @@ describe('固化材の種類ごとの単価（原価）', () => {
     const r = calculate({ rows: [row({})], params: params({ cementType: '有機質土用固化材' }) }, m);
     expect(line(r.cost.lines, 'CEMENT').unitPrice).toBe(25000);
     expect(line(r.cost.lines, 'CEMENT').amount).toBe(250000);
-    // 提出単価との比率も種類別の原価で計算（23,000 ÷ 25,000）
-    expect(r.submit.cementRatio).toBe(0.92);
+    // 提出単価も種類別の原価＋3,000（28,000 ÷ 25,000）
+    expect(line(r.submit.lines, 'CEMENT').unitPrice).toBe(28000);
+    expect(r.submit.cementRatio).toBe(1.12);
   });
   it('六価クロム対応型は従来どおり CEMENT の単価', () => {
     const m = withPrice('CEMENT_ORG', 25000);

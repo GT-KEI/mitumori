@@ -14,9 +14,9 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
   if (!isFullResult(result)) return null;
   const s = result.submit;
   const pr = result.profit;
-  // 固化材 提出単価の目安＝③の固化材費の単価＋3,000円
+  // 固化材 提出単価＝③の固化材費の単価＋3,000円（計算で決まる。入力不可）
   const cementCost = result.cost.lines.find((l) => l.key === 'CEMENT')?.unitPrice ?? 0;
-  const cementSuggest = cementCost + CEMENT_SUBMIT_MARKUP;
+  const cementSubmit = s.lines.find((l) => l.key === 'CEMENT')?.unitPrice ?? cementCost + CEMENT_SUBMIT_MARKUP;
 
   return (
     <>
@@ -31,15 +31,10 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
             <label>取決予想率</label>
             <NumInput value={p.agreedRate} scale={100} digits={2} suffix="％" readOnly={readOnly} onChange={(v) => setParam('agreedRate', v ?? 0)} />
             <label>固化材 提出単価</label>
-            <NumInput value={p.cementSubmitPrice} digits={0} suffix="円/t" readOnly={readOnly} onChange={(v) => setParam('cementSubmitPrice', v ?? 0)} />
+            <NumInput value={cementSubmit} digits={0} suffix="円/t" readOnly onChange={() => {}} />
           </div>
           <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
-            固化材 提出単価＝③の固化材費の単価 {yen(cementCost)} 円＋{yen(CEMENT_SUBMIT_MARKUP)} 円＝{yen(cementSuggest)} 円/t
-            {!readOnly && p.cementSubmitPrice !== cementSuggest && (
-              <button className="small" style={{ marginLeft: 8 }} onClick={() => setParam('cementSubmitPrice', cementSuggest)}>
-                この値にする
-              </button>
-            )}
+            固化材 提出単価＝③の固化材費の単価 {yen(cementCost)} 円＋{yen(CEMENT_SUBMIT_MARKUP)} 円（自動計算）
           </p>
         </div>
         <div className="card" style={{ flex: '1 1 360px' }}>

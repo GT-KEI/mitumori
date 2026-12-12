@@ -1,6 +1,6 @@
 'use client';
 import { OPTIONS } from '@/lib/calc/defaults';
-import { TEST_NAMES, defaultCementSubmitPrice } from '@/lib/calc/master';
+import { TEST_NAMES } from '@/lib/calc/master';
 import type { EstimateParams } from '@/lib/calc/types';
 import { isFullResult } from '@/lib/estimate/view';
 import { ErrorText, IntInput, NumInput, Select } from '../fields';
@@ -8,7 +8,7 @@ import { LinesTable } from './LinesTable';
 import type { TabProps } from './types';
 
 /** ③ 見積内訳（グランドテック）：見積シート 22〜53行 */
-export function CostTab({ input, set, result, readOnly, errors, master }: TabProps) {
+export function CostTab({ input, set, result, readOnly, errors }: TabProps) {
   const p = input.params;
   const setParam = <K extends keyof EstimateParams>(k: K, v: EstimateParams[K]) => set((d) => void (d.params[k] = v));
   const int = (k: keyof EstimateParams & string, suffix: string) => (
@@ -41,13 +41,7 @@ export function CostTab({ input, set, result, readOnly, errors, master }: TabPro
               value={p.cementType as (typeof OPTIONS.cementType)[number]}
               options={OPTIONS.cementType}
               disabled={readOnly}
-              onChange={(v) =>
-                set((d) => {
-                  d.params.cementType = v;
-                  // 固化材 提出単価は「原価の固化材単価＋3,000円」に合わせ直す（④で手修正も可）
-                  if (master) d.params.cementSubmitPrice = defaultCementSubmitPrice(master, v);
-                })
-              }
+              onChange={(v) => setParam('cementType', v)}
             />
             <label>サンプル採取の備考</label>
             <Select
