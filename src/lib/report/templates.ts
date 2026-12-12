@@ -14,6 +14,7 @@ export const REPORT_SETS = [
   { id: 'customer', name: '客先提出 遠藤ソイルNET', kinds: ['D', 'E', 'F', 'G'] as ReportKind[] },
   { id: 'gt', name: '客先提出 グランドテックNET', kinds: ['C', 'E', 'F', 'G'] as ReportKind[] },
   { id: 'internal', name: '社内確認用', kinds: ALL_KINDS },
+  { id: 'genka', name: '原価印刷', kinds: ['H'] as ReportKind[] },
 ];
 
 export const REPORT_NAMES: Record<ReportKind, string> = {
