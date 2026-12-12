@@ -22,7 +22,6 @@ export function emptyCostColumn(): CostSheetColumn {
     gtDailyRate: null,
     gtDays: null,
     gtAdjust: null,
-    esAmount: null,
   };
 }
 
@@ -41,7 +40,6 @@ export interface CostSheetValues {
   gtAmount: number; // 20 GT分
   gtAdjust: number; // 22
   gtRun: number; // 24 GT実行
-  esAmount: number; // 26 ES分
   total: number; // 28 計
 }
 
@@ -65,8 +63,8 @@ function calcColumn(c: CostSheetColumn): DecValues {
   const gtAmount = floor(D(c.gtDailyRate).mul(gtDays).mul(D(GT_FACTOR))); // C20 = INT(C18*C19*1.6)
   const gtAdjust = D(c.gtAdjust);
   const gtRun = gtAmount.plus(gtAdjust); // C24 = SUM(C20:C22)
-  const esAmount = D(c.esAmount);
-  const total = hokokuRun.plus(gtRun).plus(esAmount); // C28 = C16+C24+C26
+  // Excel の C28 は ES分（C26）も足すが、ES分は使わないため省いた
+  const total = hokokuRun.plus(gtRun); // C28 = C16+C24
   return {
     hokokuNet,
     cementTon: D(c.cementTon),
@@ -81,7 +79,6 @@ function calcColumn(c: CostSheetColumn): DecValues {
     gtAmount,
     gtAdjust,
     gtRun,
-    esAmount,
     total,
   };
 }
@@ -109,7 +106,6 @@ export function calcCostSheet(cols: CostSheetColumn[] | undefined): CostSheetRes
     gtAmount: s('gtAmount'),
     gtAdjust: s('gtAdjust'),
     gtRun: s('gtRun'),
-    esAmount: s('esAmount'),
     total: s('total'),
   };
   t.perDay = t.gtDays.isZero() ? null : t.hokokuProfit.div(t.gtDays); // I13 = I12/I19
@@ -146,6 +142,5 @@ export const COST_SHEET_ROWS: CostSheetRowDef[] = [
   { label: 'グランドテック分', value: 'gtAmount', unit: '円' },
   { label: 'グランドテック調整', input: 'gtAdjust', value: 'gtAdjust', unit: '円' },
   { label: 'グランドテック実行', value: 'gtRun', unit: '円', strong: true },
-  { section: 'ES', label: 'ES分', input: 'esAmount', value: 'esAmount', unit: '円' },
-  { section: '合計', label: '計', value: 'total', unit: '円', strong: true },
+  { label: '計', value: 'total', unit: '円', strong: true },
 ];

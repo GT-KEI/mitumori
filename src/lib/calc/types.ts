@@ -78,7 +78,6 @@ export interface CostSheetColumn {
   gtDailyRate: number | null; // GI/日 単価（GT側）
   gtDays: number | null; // 施工日数（GT側）
   gtAdjust: number | null; // GT調整
-  esAmount: number | null; // ES分
 }
 
 /** 見積1件の入力値一式 */

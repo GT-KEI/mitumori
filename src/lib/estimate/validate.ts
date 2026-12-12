@@ -91,7 +91,6 @@ export const inputSchema = z.object({
         gtDailyRate: yenOrNull,
         gtDays: day.nullable(),
         gtAdjust: yenOrNull,
-        esAmount: yenOrNull,
       }),
     )
     .max(MAX_COST_COLUMNS, `原価計算の列は最大${MAX_COST_COLUMNS}列です`)

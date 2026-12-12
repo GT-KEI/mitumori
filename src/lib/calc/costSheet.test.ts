@@ -29,13 +29,13 @@ describe('原価計算（報国⇔GT）', () => {
     expect(c.total).toBe(1306000); // C28
   });
 
-  it('GT分は円未満を切り捨て、調整・ES分を足す', () => {
-    const r = calcCostSheet([{ ...excelCol, gtDailyRate: 100001, gtDays: 1.5, gtAdjust: -1000, hokokuAdjust: 5000, esAmount: 30000 }]);
+  it('GT分は円未満を切り捨て、調整を足す', () => {
+    const r = calcCostSheet([{ ...excelCol, gtDailyRate: 100001, gtDays: 1.5, gtAdjust: -1000, hokokuAdjust: 5000 }]);
     const c = r.columns[0];
     expect(c.gtAmount).toBe(240002); // INT(100001*1.5*1.6 = 240002.4)
     expect(c.gtRun).toBe(239002);
     expect(c.hokokuRun).toBe(575000);
-    expect(c.total).toBe(575000 + 239002 + 30000);
+    expect(c.total).toBe(575000 + 239002);
   });
 
   it('合計列は各列の和。一日当りは合計の報国利益 ÷ 合計の GT 施工日数', () => {
