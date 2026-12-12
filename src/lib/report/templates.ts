@@ -319,8 +319,8 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         `<div class="net">【社内確認用】</div>` +
           netTable([
             ['提出上代', yenMark(r.submit.listPrice)],
-            [`遠藤ソイル NET（掛率 ${p.endoRate}）`, yenMark(r.profit.endoNet)],
-            [`グランドテック NET（掛率 ${p.gtRate}）`, yenMark(r.cost.total)],
+            [`遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
+            [`グランドテック NET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
             ['利益', `${yenMark(r.profit.profit)}（${pct(r.profit.profitRate)}）`],
           ]),
       );
