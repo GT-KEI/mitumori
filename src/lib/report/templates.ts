@@ -69,7 +69,7 @@ table.spec th { width: 32mm; font-weight: normal; }
 .stamp img, .stamp svg { width: 100%; height: 100%; object-fit: contain; display: block; }
 .issuer .name { font-size: 13pt; font-weight: bold; }
 .issuer .sub { margin-top: 3mm; }
-.net { margin-top: 6mm; font-size: 10pt; }
+.net { margin: 0 0 5mm; font-size: 10pt; }
 .net td { padding: 1mm 4mm 1mm 0; }
 .net td.v { text-align: right; }
 table.detail { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
@@ -196,7 +196,7 @@ function cover(
   issuerCode: string,
   withBranch: boolean,
   extra = '',
-  opts: { titleSuffix?: string; amountLabel?: string } = {},
+  opts: { titleSuffix?: string; amountLabel?: string; afterTax?: string } = {},
 ) {
   return `<section class="sheet">
 <div class="date">${esc(wareki(d.input.basic.submitDate))}</div>
@@ -207,6 +207,7 @@ function cover(
     <p class="lead">下記の通り御見積申し上げます。</p>
     <div class="amount"><span class="label">${esc(opts.amountLabel ?? '御見積金額')}</span><span class="value g">${esc(yenMark(amount))}</span></div>
     <div class="tax">(消費税は含まれておりません)</div>
+    ${opts.afterTax ?? ''}
     ${methodBlock(d)}
     ${specTable(d)}
   </div>
@@ -345,10 +346,14 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         r.submit.listPrice,
         'GT',
         true,
-        netRows(d, [
-          ['endo', `遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
-          ['gt', `グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
-        ]),
+        '',
+        {
+          // NET は「(消費税は含まれておりません)」の下に載せる
+          afterTax: netRows(d, [
+            ['endo', `遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
+            ['gt', `グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
+          ]),
+        },
       );
     case 'D':
       // 元Excelと同じく NET 行（84〜85行）を表示する（決定事項）
@@ -358,10 +363,13 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
         r.submit.listPrice,
         'ENDO',
         false,
-        netRows(d, [
-          ['endo', '遠藤ソイル NET', yenMark(r.profit.endoNet)],
-          ['gt', 'グランドテックNET', yenMark(r.cost.total)],
-        ]),
+        '',
+        {
+          afterTax: netRows(d, [
+            ['endo', '遠藤ソイル NET', yenMark(r.profit.endoNet)],
+            ['gt', 'グランドテックNET', yenMark(r.cost.total)],
+          ]),
+        },
       );
     case 'E':
       return detail(d, r.submit.lines, r.submit.total, true, true);
