@@ -72,6 +72,8 @@ table.spec th { width: 32mm; font-weight: normal; }
 .issuer .sub { margin-top: 3mm; }
 .net { margin: 0 0 5mm; font-size: 10pt; }
 /* 担当者印欄（FAXの下に四角い枠を並べ、押印時は枠の中に担当者印を入れる） */
+/* TEL と FAX を2列に分け、担当者印欄を FAX の列（書き出し位置）に置く */
+.telfax { display: grid; grid-template-columns: max-content max-content; }
 .persons { display: flex; margin-top: 4mm; }
 .persons .p { width: 22mm; border: 1px solid #000; text-align: center; }
 .persons .p + .p { margin-left: -1px; }
@@ -187,14 +189,22 @@ function specTable(d: ReportData) {
 /** 住所は2行まで（マスタの改行どおりに印字） */
 const addr = (s: string) => esc(s).replace(/\r?\n/g, '<br>');
 
-function issuerBlock(d: ReportData, code: string, withBranch: boolean) {
+/** TEL・FAX の行。below は FAX の書き出し位置にそろえて次の行に置く（担当者印欄） */
+function telFax(tel: string, fax: string, below = '') {
+  return `<div class="telfax"><span>TEL ${esc(tel)}　</span><span>FAX ${esc(fax)}</span>${below ? `<span></span>${below}` : ''}</div>`;
+}
+
+function issuerBlock(d: ReportData, code: string, withBranch: boolean, below = '') {
   const m = d.master;
   const c = company(m, code);
   let html = `<div class="issuer"><div class="name g"><span class="nm">${esc(c.name)}${stampHtml(d, code, c.name)}</span></div>
-<div>${addr(c.address)}</div><div>TEL ${esc(c.tel)}　FAX ${esc(c.fax)}</div>`;
+<div>${addr(c.address)}</div>`;
   if (withBranch) {
     const y = company(m, 'GT_YAMAGATA');
-    html += `<div class="sub">${esc(y.name)}</div><div>${addr(y.address)}</div><div>TEL ${esc(y.tel)}　FAX ${esc(y.fax)}</div>`;
+    html += telFax(c.tel, c.fax);
+    html += `<div class="sub">${esc(y.name)}</div><div>${addr(y.address)}</div>${telFax(y.tel, y.fax, below)}`;
+  } else {
+    html += telFax(c.tel, c.fax, below);
   }
   return html + '</div>';
 }
@@ -238,8 +248,7 @@ function cover(
     ${methodBlock(d)}
   </div>
   <div class="right">
-    ${issuerBlock(d, issuerCode, withBranch)}
-    ${personsHtml(d, opts.persons ?? [])}
+    ${issuerBlock(d, issuerCode, withBranch, personsHtml(d, opts.persons ?? []))}
     ${extra}
   </div>
 </div>
