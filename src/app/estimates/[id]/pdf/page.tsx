@@ -75,7 +75,7 @@ export default function PdfPage({ params }: { params: { id: string } }) {
         <div className="toolbar">
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
             <input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} />
-            鑑（A・C・D）に電子印を押す
+            表紙（A・C・D）に押印
           </label>
         </div>
         <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
