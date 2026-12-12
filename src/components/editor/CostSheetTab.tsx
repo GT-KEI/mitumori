@@ -67,7 +67,7 @@ export function CostSheetTab({ input, set, readOnly, errors }: TabProps) {
       <div className="toolbar" style={{ marginBottom: 8 }}>
         <h2 style={{ margin: 0 }}>原価計算</h2>
         <span className="muted" style={{ fontSize: 12 }}>
-          金額は円。1列＝1回の取決め。GT分＝INT(GI/日 単価 × 施工日数 × {GT_FACTOR})、一日当り＝報国利益 ÷ GT の施工日数
+          金額は円。1列＝1回の取決め。GT分＝INT(GI/日 単価 × 施工日数 × {GT_FACTOR})、一日当り＝外注先利益 ÷ GT の施工日数
         </span>
         <span className="spacer" />
         {!readOnly && (

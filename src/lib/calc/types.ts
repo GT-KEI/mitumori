@@ -69,12 +69,12 @@ export interface EstimateParams {
 /** 原価計算（報国⇔GT 原価）の1列＝1回の取決め。金額は円 */
 export interface CostSheetColumn {
   agreedDate: string; // 確認日付 YYYY-MM-DD（空可）
-  hokokuNet: number | null; // 報国NET
-  hokokuDailyRate: number | null; // GI/日 単価（報国側）
-  hokokuDays: number | null; // 施工日数（報国側）
+  hokokuNet: number | null; // 外注先NET
+  hokokuDailyRate: number | null; // GI/日 単価（外注先側）
+  hokokuDays: number | null; // 施工日数（外注先側）
   cementTon: number | null; // 固化材ｔ数
   cementPrice: number | null; // 固化材単価（円/t）
-  hokokuAdjust: number | null; // 報国調整
+  hokokuAdjust: number | null; // 外注先調整
   gtDailyRate: number | null; // GI/日 単価（GT側）
   gtDays: number | null; // 施工日数（GT側）
   gtAdjust: number | null; // GT調整

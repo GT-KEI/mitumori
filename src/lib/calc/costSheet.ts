@@ -31,12 +31,12 @@ export interface CostSheetValues {
   hokokuNet: number; // 3
   cementTon: number; // 6
   gtReturn: number; // 8 GT戻し分
-  hokokuDone: number; // 9 報国実施計
+  hokokuDone: number; // 9 外注先実施計
   cementAmount: number; // 11 内)固化材分
-  hokokuProfit: number; // 12 報国利益
+  hokokuProfit: number; // 12 外注先利益
   perDay: number | null; // 13 一日当り（GT の施工日数で割る。0日なら null）
   hokokuAdjust: number; // 14
-  hokokuRun: number; // 16 報国実行
+  hokokuRun: number; // 16 外注先実行
   gtDays: number; // 19
   gtAmount: number; // 20 GT分
   gtAdjust: number; // 22
@@ -129,18 +129,18 @@ export interface CostSheetRowDef {
 
 export const COST_SHEET_ROWS: CostSheetRowDef[] = [
   { label: '確認日付', input: 'agreedDate' },
-  { section: '報国', label: '報国NET', input: 'hokokuNet', value: 'hokokuNet', unit: '円' },
+  { section: '外注先', label: '外注先NET', input: 'hokokuNet', value: 'hokokuNet', unit: '円' },
   { label: 'GI/日 単価', input: 'hokokuDailyRate', unit: '円' },
   { label: '施工日数', input: 'hokokuDays', digits: 2, unit: '日' },
   { label: '固化材ｔ数', input: 'cementTon', value: 'cementTon', digits: 3, unit: 't' },
   { label: '固化材単価', input: 'cementPrice', unit: '円/t' },
   { label: 'GT戻し分', value: 'gtReturn', unit: '円' },
-  { label: '報国実施計', value: 'hokokuDone', unit: '円' },
+  { label: '外注先実施計', value: 'hokokuDone', unit: '円' },
   { label: '内)固化材分', value: 'cementAmount', unit: '円' },
-  { label: '報国利益', value: 'hokokuProfit', unit: '円' },
+  { label: '外注先利益', value: 'hokokuProfit', unit: '円' },
   { label: '一日当り', value: 'perDay', unit: '円' },
-  { label: '報国調整', input: 'hokokuAdjust', value: 'hokokuAdjust', unit: '円' },
-  { label: '報国実行', value: 'hokokuRun', unit: '円', strong: true },
+  { label: '外注先調整', input: 'hokokuAdjust', value: 'hokokuAdjust', unit: '円' },
+  { label: '外注先実行', value: 'hokokuRun', unit: '円', strong: true },
   { section: 'GT', label: 'GI/日 単価', input: 'gtDailyRate', unit: '円' },
   { label: '施工日数', input: 'gtDays', value: 'gtDays', digits: 2, unit: '日' },
   { label: 'GT分', value: 'gtAmount', unit: '円' },
