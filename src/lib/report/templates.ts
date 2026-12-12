@@ -345,7 +345,7 @@ function costSheet(d: ReportData) {
   }).join('');
   const head = cols.map((_, i) => `<th>${i + 1}</th>`).join('');
   return `<section class="sheet">
-<h1 class="title g">原　価　計　算<span style="letter-spacing:0;font-size:12pt">（社内用）</span></h1>
+<h1 class="title g">原　価　計　算<span style="letter-spacing:0;font-size:12pt">（グランドテック用）</span></h1>
 ${projectLine(d, true)}
 ${n ? `<table class="cs"><thead><tr><th>項目</th><th>単位</th>${head}<th>合計</th></tr></thead><tbody>${body}</tbody></table>` : '<p>原価計算の入力がありません。</p>'}
 </section>`;
