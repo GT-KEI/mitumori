@@ -24,7 +24,7 @@ npm run dev                      # http://localhost:3000
 
 ## Vercel へのデプロイ
 
-1. **DBを用意**：Vercel の Storage から Neon（Postgres）を追加するか、Neon・Supabase などで東京リージョンのDBを作る。
+1. **DBを用意**：Vercel の Storage から Neon（Postgres）をシンガポール（sin1）で追加する。
 2. **PDF保存先を用意**：AWS S3 か Cloudflare R2 のバケットを作る（未設定だと発行済みPDFは /tmp に一時保存され、後で消える）。
 3. **フォントを置く**：`public/fonts/ipaexm.ttf`・`ipaexg.ttf` を必ずコミットする（Vercel のサーバーには日本語フォントが無く、無いとPDFが文字化けする）。印影は `public/stamps/`。
 4. **Vercel にリポジトリをインポート**し、Environment Variables に設定：
@@ -45,7 +45,7 @@ npm run dev                      # http://localhost:3000
    ```
 
 補足
-- PDF生成は Vercel では `@sparticuz/chromium`（サーバーレス用Chromium）を使う（`src/lib/server/pdf.ts`）。関数は東京（hnd1）・メモリ2GB・最大60秒（`vercel.json`）。
+- PDF生成は Vercel では `@sparticuz/chromium`（サーバーレス用Chromium）を使う（`src/lib/server/pdf.ts`）。関数はシンガポール（sin1。Neon に東京リージョンが無いためDBと合わせる）・メモリ2GB・最大60秒（`vercel.json`）。
 - フォント・印影・Chromium は `next.config.mjs` の `outputFileTracingIncludes` でPDF関数に同梱している。
 - Excel取込のファイルは 4.5MB まで（Vercel の上限）。
 
