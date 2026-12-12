@@ -36,7 +36,7 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
             <tr>
               <th>No</th>
               <th>施工箇所</th>
-              <th>改良径 φ</th>
+              <th style={{ minWidth: 96 }}>改良径 φ</th>
               <th>本数</th>
               <th>削孔長(1本)</th>
               <th>改良長(1本)</th>

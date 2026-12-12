@@ -89,7 +89,12 @@ ol.cond .n { flex: 0 0 7mm; }
 table.qty { font-size: 8.5pt; }
 table.qty th { padding: 1mm 1mm; }
 table.qty td { padding: 1mm 1.2mm; }
-.qsum { display: flex; gap: 8mm; margin-top: 5mm; align-items: flex-start; }
+.qsum { display: flex; gap: 8mm; margin-top: 5mm; align-items: flex-start; break-inside: avoid; page-break-inside: avoid; }
+/* 明細が14行以上のときは行を詰めて1ページに収める */
+.dense .title { margin-bottom: 4mm; }
+.dense table.detail { font-size: 8pt; }
+.dense table.detail th, .dense table.detail td { padding-top: .5mm; padding-bottom: .5mm; }
+.dense .qsum { margin-top: 3mm; }
 .qsum table.detail { width: auto; }
 .qsum table.detail th { text-align: left; padding-right: 4mm; }
 .qsum table.detail thead th { text-align: center; }
@@ -262,7 +267,8 @@ function quantitySheet(d: ReportData) {
   const byDia = q.byDiameter
     .map((x) => `<tr><td class="r">${x.diameterMm}</td><td class="r">${num(x.piles, 0)}</td><td class="r">${num(x.drillTotal)}</td><td class="r">${num(x.improveTotal)}</td></tr>`)
     .join('');
-  return `<section class="sheet">
+  const dense = q.rows.filter((x) => x?.active).length > 13;
+  return `<section class="sheet${dense ? ' dense' : ''}">
 <h1 class="title g">数　量　算　定　表</h1>
 <div class="project">工事名：${esc(d.input.basic.projectName)}</div>
 <table class="detail qty">

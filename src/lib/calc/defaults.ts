@@ -62,7 +62,9 @@ export const DEFAULT_MASTER: MasterSnapshot = {
   conditionTemplates: [],
 };
 
-export const MAX_ROWS = 13;
+export const MAX_ROWS = 20;
+/** 元Excel「数量算定表」の明細行数（4〜16行目） */
+export const EXCEL_ROWS = 13;
 
 export const DEFAULT_PARAMS: EstimateParams = {
   soilRatio: 0.2,

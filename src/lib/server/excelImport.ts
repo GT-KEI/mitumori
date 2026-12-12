@@ -1,6 +1,6 @@
 // 元Excel（ウルトラコラム工法見積書）の入力セルを読み、新規見積の入力値にする（要領書 4章のセル位置）
 import ExcelJS from 'exceljs';
-import { DEFAULT_PARAMS, MAX_ROWS, OPTIONS, emptyRow } from '../calc/defaults';
+import { DEFAULT_PARAMS, EXCEL_ROWS, OPTIONS, emptyRow } from '../calc/defaults';
 import { TEST_NAMES } from '../calc/master';
 import type { EstimateInput, EstimateParams, QuantityRowInput } from '../calc/types';
 import { HttpError } from './auth';
@@ -64,7 +64,7 @@ export async function importExcel(buf: Buffer): Promise<EstimateInput> {
   if (!q || !e) throw new HttpError(400, '「数量算定表」「見積」シートが見つかりません');
 
   const rows: QuantityRowInput[] = [];
-  for (let r = 4; r < 4 + MAX_ROWS; r++) {
+  for (let r = 4; r < 4 + EXCEL_ROWS; r++) {
     const dia = numOrNull(q, `B${r}`);
     if (dia === null) continue;
     rows.push({
