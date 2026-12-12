@@ -24,7 +24,7 @@ export function calculate(input: Pick<EstimateInput, 'rows' | 'params'>, m: Mast
   const gtNet = D(p.gtNet);
   const listPrice = gtNet.mul(coefficient);
 
-  // 固化材 提出単価＝③（原価）の固化材費の単価＋3,000円（入力値 p.cementSubmitPrice は使わない）
+  // 固化材 提出単価＝③（原価）の固化材費の単価＋4,000円（入力値 p.cementSubmitPrice は使わない）
   const cementCost = D(priceOf(m, cementPriceCode(m, p.cementType)) ?? 0);
   const cementLine = cost.detailLines.find((l) => l.key === 'CEMENT');
   const cementSubmit = (cementLine?.unitPrice ?? cementCost).plus(CEMENT_SUBMIT_MARKUP);

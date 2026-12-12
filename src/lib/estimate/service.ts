@@ -135,7 +135,7 @@ function validateAndCalc(input: EstimateInput, master: MasterSnapshot): CalcResu
   return syncCementSubmit(input, calculate(input, master));
 }
 
-/** 固化材 提出単価は計算で決まる（原価＋3,000円）。保存する入力値も計算結果にそろえる */
+/** 固化材 提出単価は計算で決まる（原価＋4,000円）。保存する入力値も計算結果にそろえる */
 function syncCementSubmit(input: EstimateInput, result: CalcResult): CalcResult {
   const l = result.submit.lines.find((x) => x.key === 'CEMENT');
   if (l) input.params.cementSubmitPrice = l.unitPrice;

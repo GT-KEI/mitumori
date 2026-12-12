@@ -14,7 +14,7 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
   if (!isFullResult(result)) return null;
   const s = result.submit;
   const pr = result.profit;
-  // 固化材 提出単価＝③の固化材費の単価＋3,000円（計算で決まる。入力不可）
+  // 固化材 提出単価＝③の固化材費の単価＋4,000円（計算で決まる。入力不可）
   const cementCost = result.cost.lines.find((l) => l.key === 'CEMENT')?.unitPrice ?? 0;
   const cementSubmit = s.lines.find((l) => l.key === 'CEMENT')?.unitPrice ?? cementCost + CEMENT_SUBMIT_MARKUP;
 
