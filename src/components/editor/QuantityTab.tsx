@@ -14,11 +14,11 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
   const setRow = <K extends keyof QuantityRowInput>(i: number, k: K, v: QuantityRowInput[K]) =>
     set((d) => void (d.rows[i][k] = v));
   const setParam = <K extends keyof EstimateParams>(k: K, v: EstimateParams[K]) => set((d) => void (d.params[k] = v));
-  /** 日数欄：小数1桁まで */
+  /** 日数欄：小数2桁まで */
   const day = (k: 'improveDays' | 'setupDays' | 'testPileDays' | 'removalDays') => (
     <NumInput
       value={p[k]}
-      digits={1}
+      digits={2}
       suffix="日"
       readOnly={readOnly}
       error={errors[`params.${k}`]}
@@ -166,7 +166,7 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
               <tr><th>固化材量（ロス込・切上げ）</th><td className="r calc strong">{yen(q.cementTon)} t</td></tr>
               <tr><th>使用水量</th><td className="r calc">{yen(q.waterTotal)} m³</td></tr>
               <tr><th>1日当たり使用水量</th><td className="r calc">{q.waterPerDay === null ? '—' : qty(q.waterPerDay)} m³</td></tr>
-              <tr><th>施工日数</th><td className="r calc strong">{qty(q.workDays, 1)} 日</td></tr>
+              <tr><th>施工日数</th><td className="r calc strong">{qty(q.workDays, 2)} 日</td></tr>
             </tbody>
           </table>
         </div>

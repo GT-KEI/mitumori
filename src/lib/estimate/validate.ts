@@ -7,11 +7,11 @@ const str = z.string();
 const reqStr = (label: string, max = 200) => z.string().trim().min(1, `${label}を入力してください`).max(max, `${label}は${max}文字以内`);
 const int0 = z.number().int().min(0);
 const numOrNull = z.number().nullable();
-/** 日数：0以上、小数1桁まで */
+/** 日数：0以上、小数2桁まで */
 const day = z
   .number()
   .min(0, '0以上で入力してください')
-  .refine((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-6, '小数1桁まで');
+  .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, '小数2桁まで');
 
 export const inputSchema = z.object({
   basic: z.object({

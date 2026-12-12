@@ -276,10 +276,10 @@ function quantitySheet(d: ReportData) {
     ['残土率（想定）', ratio(p.soilRatio)],
     ['固化材ロス率', ratio(p.lossRatio)],
     ['W/C（水セメント比）', ratio(p.wcRatio)],
-    ['改良日数', `${qty(p.improveDays, 1)} 日`],
-    ['組立＋キャリブレーション', `${qty(p.setupDays, 1)} 日`],
-    ['試験杭', `${qty(p.testPileDays, 1)} 日`],
-    ['撤収作業', `${qty(p.removalDays, 1)} 日`],
+    ['改良日数', `${qty(p.improveDays, 2)} 日`],
+    ['組立＋キャリブレーション', `${qty(p.setupDays, 2)} 日`],
+    ['試験杭', `${qty(p.testPileDays, 2)} 日`],
+    ['撤収作業', `${qty(p.removalDays, 2)} 日`],
   ])}</tbody></table>
 <table class="detail"><thead><tr><th colspan="2">集計結果</th></tr></thead><tbody>${kv([
     ['改良土量 計', `${qty(q.soilVolumeTotal, 3)} m³`],
@@ -288,7 +288,7 @@ function quantitySheet(d: ReportData) {
     ['固化材量（ロス込・切上げ）', `${yen(q.cementTon)} t`],
     ['使用水量', `${yen(q.waterTotal)} m³`],
     ['1日当たり使用水量', q.waterPerDay === null ? '—' : `${qty(q.waterPerDay)} m³`],
-    ['施工日数', `${qty(q.workDays, 1)} 日`],
+    ['施工日数', `${qty(q.workDays, 2)} 日`],
   ])}</tbody></table>
 <table class="detail"><thead><tr><th>φ</th><th>本数</th><th>削孔長 総</th><th>改良長 総</th></tr></thead><tbody>${byDia}</tbody></table>
 </div>
