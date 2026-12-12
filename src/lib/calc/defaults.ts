@@ -78,7 +78,7 @@ export const DEFAULT_PARAMS: EstimateParams = {
   machineCode: 'GI50',
   bhCode: 'ミニ',
   test1Code: 'HEAD_CORE',
-  test2Code: 'DEEP_MOLD',
+  test2Code: 'FULL_CORE',
   cementType: '六価クロム対応型固化材',
   siloCount: 0,
   transportCount: 1,
