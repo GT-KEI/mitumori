@@ -79,7 +79,7 @@ table.spec th { width: 32mm; font-weight: normal; }
 .persons .p + .p { margin-left: -1px; }
 .persons .cap { font-size: 8pt; border-bottom: 1px solid #000; padding: 0.5mm 0; }
 .persons .box { height: 22mm; display: flex; align-items: center; justify-content: center; }
-.persons .box img { width: 19mm; height: 19mm; object-fit: contain; mix-blend-mode: multiply; opacity: .9; }
+.persons .box img { width: 15.2mm; height: 15.2mm; object-fit: contain; mix-blend-mode: multiply; opacity: .9; }
 .net td { padding: 1mm 4mm 1mm 0; }
 .net td.v { text-align: right; }
 table.detail { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
