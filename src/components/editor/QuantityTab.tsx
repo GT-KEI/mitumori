@@ -160,9 +160,9 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
           <h2 style={{ marginTop: 0 }}>集計結果</h2>
           <table className="grid">
             <tbody>
-              <tr><th>改良土量 計</th><td className="r calc">{qty(q.soilVolumeTotal, 5)} m³</td></tr>
-              <tr><th>固化材総量 計（ロス前）</th><td className="r calc">{qty(q.cementKgTotal, 3)} kg</td></tr>
-              <tr><th>残土量</th><td className="r calc">{yen(q.residualSoil)} m³</td></tr>
+              <tr><th>改良土量 計</th><td className="r calc">{qty(q.soilVolumeTotal, 3)} m³</td></tr>
+              <tr><th>固化材総量 計（ロス前）</th><td className="r calc">{qty(q.cementKgTotal, 1)} kg</td></tr>
+              <tr><th>残土量</th><td className="r calc">{qty(q.residualSoil, 1)} m³</td></tr>
               <tr><th>固化材量（ロス込・切上げ）</th><td className="r calc strong">{yen(q.cementTon)} t</td></tr>
               <tr><th>使用水量</th><td className="r calc">{yen(q.waterTotal)} m³</td></tr>
               <tr><th>1日当たり使用水量</th><td className="r calc">{q.waterPerDay === null ? '—' : qty(q.waterPerDay)} m³</td></tr>

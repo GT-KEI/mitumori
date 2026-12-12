@@ -290,7 +290,7 @@ function quantitySheet(d: ReportData) {
 <table class="detail"><thead><tr><th colspan="2">集計結果</th></tr></thead><tbody>${kv([
     ['改良土量 計', `${qty(q.soilVolumeTotal, 3)} m³`],
     ['固化材総量 計（ロス前）', `${qty(q.cementKgTotal, 1)} kg`],
-    ['残土量', `${yen(q.residualSoil)} m³`],
+    ['残土量', `${qty(q.residualSoil, 1)} m³`],
     ['固化材量（ロス込・切上げ）', `${yen(q.cementTon)} t`],
     ['使用水量', `${yen(q.waterTotal)} m³`],
     ['1日当たり使用水量', q.waterPerDay === null ? '—' : `${qty(q.waterPerDay)} m³`],

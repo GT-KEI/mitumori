@@ -35,7 +35,7 @@ describe('TC-01 基準案件（元Excel）', () => {
     expect(r.quantity.soilVolumeTotal).toBe(30.06864);
     expect(r.quantity.cementKgTotal).toBe(9020.592);
     expect(r.quantity.cementTon).toBe(10);
-    expect(r.quantity.residualSoil).toBe(7);
+    expect(r.quantity.residualSoil).toBe(6.1); // 30.06864×0.2=6.013728 を小数1桁で切上げ（元Excelは整数で7）
     expect(r.quantity.waterTotal).toBe(8);
     expect(r.quantity.waterPerDay).toBe(4);
     expect(r.quantity.workDays).toBe(2);

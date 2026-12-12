@@ -1,3 +1,4 @@
+import Decimal from 'decimal.js';
 import { D, PI, ceil, num, sum, type Dec } from './decimal';
 import type { EstimateParams, QuantityResult, QuantityRowInput } from './types';
 
@@ -66,7 +67,8 @@ export function calcQuantityDec(rows: QuantityRowInput[], p: EstimateParams): Qu
   const act = rr.filter((r) => r.active);
   const soilVolumeTotal = sum(act.map((r) => r.soilVolume));
   const cementKgTotal = sum(act.map((r) => r.cementTotal));
-  const residualSoil = ceil(soilVolumeTotal.mul(D(p.soilRatio)));
+  // 残土量は小数1桁で切上げ（元Excelは整数切上げ。金額計算には使わない表示用の値）
+  const residualSoil = soilVolumeTotal.mul(D(p.soilRatio)).toDecimalPlaces(1, Decimal.ROUND_CEIL);
   const cementTon = ceil(cementKgTotal.mul(D(1).plus(D(p.lossRatio))).div(1000));
   // 使用水量に改良日数を加算するのは Excel の式どおり（要領書の決定事項）
   const waterTotal = ceil(cementTon.mul(D(p.wcRatio)).plus(D(p.improveDays)));
