@@ -1,11 +1,12 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client/api';
 import { useMe } from '@/lib/client/useMe';
 import { todayIso } from '@/lib/format';
 import { NumInput } from '@/components/fields';
 import { OPTIONS } from '@/lib/calc/defaults';
 import { StampMaster } from '@/components/StampMaster';
+import { parseConditionText, readText } from '@/lib/conditionText';
 
 type Item = Record<string, string | number>;
 type Col = {
@@ -128,6 +129,22 @@ export default function MastersPage() {
     }
   };
 
+  // 見積条件文：テキストファイルの1行＝1件で読み込む
+  const textRef = useRef<HTMLInputElement>(null);
+  const importText = async (file: File) => {
+    const lines = parseConditionText(await readText(file));
+    if (!lines.length) {
+      setMsg({ kind: 'error', text: 'ファイルに条件文がありません' });
+      return;
+    }
+    const replace =
+      items.length > 0 &&
+      confirm(`${lines.length}件の条件文を読み込みます。\n\n［OK］今の${items.length}件と置き換える\n［キャンセル］今の条件文の後ろに追加する`);
+    const added = lines.map((text) => ({ text }));
+    setItems((xs) => (replace ? added : [...xs, ...added]));
+    setMsg({ kind: 'info', text: `${lines.length}件を${replace ? '置き換えで' : '追加で'}読み込みました。「保存」を押すと登録されます。` });
+  };
+
   const recalcEmpty = () =>
     setItems((xs) =>
       xs.map((x) => (Number(x.diameterMm) > 600 ? { ...x, emptyPrice: (Number(x.improvePrice) * 3) / 4 } : x)),
@@ -232,6 +249,22 @@ export default function MastersPage() {
       {isAdmin && (
         <div className="toolbar" style={{ marginTop: 12 }}>
           <button onClick={() => setItems((xs) => [...xs, { ...def.blank }])}>＋ 行を追加</button>
+          {type === 'condition-template' && (
+            <>
+              <button onClick={() => textRef.current?.click()}>テキストから読み込み</button>
+              <input
+                ref={textRef}
+                type="file"
+                accept=".txt,text/plain"
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) importText(f);
+                }}
+              />
+            </>
+          )}
           {type === 'unit-price' && <button onClick={recalcEmpty}>空堀単価を「改良単価×3/4」で再計算（φ700以上）</button>}
           <span className="spacer" />
           <span>適用開始日</span>
