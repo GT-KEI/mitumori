@@ -95,7 +95,17 @@ export async function getMaster(t: MasterType, date = todayIso()) {
     const { id: _id, validFrom: _vf, ...rest } = r;
     return Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === 'object' && v !== null ? Number(v) : v]));
   });
-  return { validFrom: cur.validFrom, items, revisions: revs.map((r) => isoOf(r.validFrom)) };
+  return { validFrom: cur.validFrom, items: t === 'test-price' ? cementOrgAfterCement(items) : items, revisions: revs.map((r) => isoOf(r.validFrom)) };
+}
+
+/** 試験・諸単価：固化材の2行（CEMENT → CEMENT_ORG）を並べて表示する（CEMENT_ORG は後から追加したため登録順だと末尾になる） */
+function cementOrgAfterCement<T extends Record<string, unknown>>(items: T[]): T[] {
+  const org = items.find((i) => i.code === 'CEMENT_ORG');
+  const at = items.findIndex((i) => i.code === 'CEMENT');
+  if (!org || at < 0) return items;
+  const rest = items.filter((i) => i !== org);
+  rest.splice(rest.findIndex((i) => i.code === 'CEMENT') + 1, 0, org);
+  return rest;
 }
 
 const money = z.coerce.number().min(0);
