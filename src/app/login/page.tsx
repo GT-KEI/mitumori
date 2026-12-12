@@ -24,7 +24,7 @@ export default function LoginPage() {
 
   return (
     <form className="login" onSubmit={submit}>
-      <h1>ウルトラコラム工法 見積システム</h1>
+      <h1>山形営業所 見積管理</h1>
       <label>メールアドレス</label>
       <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus required />
       <label>パスワード</label>

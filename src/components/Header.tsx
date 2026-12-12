@@ -16,7 +16,7 @@ export function Header() {
   return (
     <header className="header">
       <Link href="/estimates" className="brand">
-        ウルトラコラム工法 見積システム
+        山形営業所 見積管理
       </Link>
       <Link href="/estimates">見積一覧</Link>
       {me && me.role !== 'viewer' && <Link href="/masters">マスタ管理</Link>}

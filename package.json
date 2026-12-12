@@ -2,7 +2,7 @@
   "name": "ultracolumn-estimate",
   "version": "1.0.0",
   "private": true,
-  "description": "ウルトラコラム工法 見積システム",
+  "description": "山形営業所 見積管理",
   "scripts": {
     "dev": "next dev",
     "build": "prisma generate && next build",
