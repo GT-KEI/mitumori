@@ -25,7 +25,7 @@ export const REPORT_NAMES: Record<ReportKind, string> = {
   E: '内訳明細書(客先)',
   F: '数量算定表',
   G: '見積条件',
-  H: '原価計算(社内用)',
+  H: '原価(グランドテック用)',
 };
 
 const esc = (s: string | number | null | undefined) =>
