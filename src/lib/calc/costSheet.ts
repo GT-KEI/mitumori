@@ -142,5 +142,5 @@ export const COST_SHEET_ROWS: CostSheetRowDef[] = [
   { label: 'グランドテック分', value: 'gtAmount', unit: '円' },
   { label: 'グランドテック調整', input: 'gtAdjust', value: 'gtAdjust', unit: '円' },
   { label: 'グランドテック実行', value: 'gtRun', unit: '円', strong: true },
-  { label: '計', value: 'total', unit: '円', strong: true },
+  { label: '原価計', value: 'total', unit: '円', strong: true },
 ];
