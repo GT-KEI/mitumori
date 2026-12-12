@@ -288,12 +288,12 @@ function quantitySheet(d: ReportData) {
     ['撤収作業', `${qty(p.removalDays, 2)} 日`],
   ])}</tbody></table>
 <table class="detail"><thead><tr><th colspan="2">集計結果</th></tr></thead><tbody>${kv([
-    ['改良土総量', `${qty(q.soilVolumeTotal, 3)} m³`],
-    ['予想残土総量', `${qty(q.residualSoil, 1)} m³`],
+    ['改良土総量', `${qty(q.soilVolumeTotal, 2)} m³`],
+    ['予想残土総量', `${qty(q.residualSoil, 2)} m³`],
     ['使用固化材量(ロスなし)', `${qty(q.cementKgTotal, 1)} kg`],
     ['使用固化材量(ロス込み)', `${yen(q.cementTon)} t`],
-    ['使用水量', `${yen(q.waterTotal)} m³`],
-    ['1日当たり使用水量', q.waterPerDay === null ? '—' : `${qty(q.waterPerDay)} m³`],
+    ['使用水量', `${qty(q.waterTotal, 1)} m³`],
+    ['1日当たり使用水量', q.waterPerDay === null ? '—' : `${qty(q.waterPerDay, 1)} m³`],
     ['施工日数', `${qty(q.workDays, 2)} 日`],
   ])}</tbody></table>
 <table class="detail"><thead><tr><th>φ</th><th>本数</th><th>削孔長(総m)</th><th>改良長(総m)</th></tr></thead><tbody>${byDia}</tbody></table>

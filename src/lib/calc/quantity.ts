@@ -67,11 +67,11 @@ export function calcQuantityDec(rows: QuantityRowInput[], p: EstimateParams): Qu
   const act = rr.filter((r) => r.active);
   const soilVolumeTotal = sum(act.map((r) => r.soilVolume));
   const cementKgTotal = sum(act.map((r) => r.cementTotal));
-  // 残土量は小数1桁で切上げ（元Excelは整数切上げ。金額計算には使わない表示用の値）
-  const residualSoil = soilVolumeTotal.mul(D(p.soilRatio)).toDecimalPlaces(1, Decimal.ROUND_CEIL);
+  // 予想残土総量は小数2桁、使用水量は小数1桁で切上げ（元Excelは整数切上げ。どちらも金額計算には使わない）
+  const residualSoil = soilVolumeTotal.mul(D(p.soilRatio)).toDecimalPlaces(2, Decimal.ROUND_CEIL);
   const cementTon = ceil(cementKgTotal.mul(D(1).plus(D(p.lossRatio))).div(1000));
   // 使用水量に改良日数を加算するのは Excel の式どおり（要領書の決定事項）
-  const waterTotal = ceil(cementTon.mul(D(p.wcRatio)).plus(D(p.improveDays)));
+  const waterTotal = cementTon.mul(D(p.wcRatio)).plus(D(p.improveDays)).toDecimalPlaces(1, Decimal.ROUND_CEIL);
   const waterPerDay = D(p.improveDays).gt(0) ? waterTotal.div(D(p.improveDays)) : null;
   const workDays = D(p.improveDays).plus(D(p.setupDays)).plus(D(p.testPileDays)).plus(D(p.removalDays));
   return { rows: rr, soilVolumeTotal, cementKgTotal, residualSoil, cementTon, waterTotal, waterPerDay, workDays };
