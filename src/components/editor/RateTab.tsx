@@ -58,7 +58,7 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
               <tr><th>遠藤ソイル NET</th><td className="r calc">{yen(pr.endoNet)} 円</td><td></td></tr>
               <tr><th>利益</th><td className="r calc strong">{yen(pr.profit)} 円</td><td className="r calc">{pct(pr.profitRate)}</td></tr>
               <tr><th>取決予想額</th><td className="r calc">{yen(pr.agreedAmount)} 円</td><td></td></tr>
-              <tr><th>最終利益</th><td className="r calc strong">{yen(pr.finalProfit)} 円</td><td className="r calc">{pct(pr.finalProfitRate)}</td></tr>
+              <tr><th>取決予想利益</th><td className="r calc strong">{yen(pr.finalProfit)} 円</td><td className="r calc">{pct(pr.finalProfitRate)}</td></tr>
             </tbody>
           </table>
         </div>

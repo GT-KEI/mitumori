@@ -232,7 +232,7 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
                     {pct(full.profit.profitRate)}
                   </div>
                 </dd>
-                <dt>最終利益</dt>
+                <dt>取決予想利益</dt>
                 <dd>
                   {yen(full.profit.finalProfit)}
                   <div className="muted" style={{ fontWeight: 'normal' }}>
