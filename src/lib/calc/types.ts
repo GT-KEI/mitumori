@@ -68,7 +68,7 @@ export interface EstimateParams {
 
 /** 原価計算（報国⇔GT 原価）の1列＝1回の取決め。金額は円 */
 export interface CostSheetColumn {
-  agreedDate: string; // 取決日 YYYY-MM-DD（空可）
+  agreedDate: string; // 確認日付 YYYY-MM-DD（空可）
   hokokuNet: number | null; // 報国NET
   hokokuDailyRate: number | null; // GI/日 単価（報国側）
   hokokuDays: number | null; // 施工日数（報国側）

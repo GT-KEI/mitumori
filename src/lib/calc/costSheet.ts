@@ -128,7 +128,7 @@ export interface CostSheetRowDef {
 }
 
 export const COST_SHEET_ROWS: CostSheetRowDef[] = [
-  { label: '取決日', input: 'agreedDate' },
+  { label: '確認日付', input: 'agreedDate' },
   { section: '報国', label: '報国NET', input: 'hokokuNet', value: 'hokokuNet', unit: '円' },
   { label: 'GI/日 単価', input: 'hokokuDailyRate', unit: '円' },
   { label: '施工日数', input: 'hokokuDays', digits: 2, unit: '日' },
