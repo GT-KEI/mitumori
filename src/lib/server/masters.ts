@@ -3,6 +3,7 @@ import { prisma } from './db';
 import { HttpError } from './auth';
 import type { MasterSnapshot } from '../calc/types';
 import { todayIso } from '../format';
+import { OPTIONS } from '../calc/defaults';
 
 /**
  * マスタは「適用開始日（valid_from）ごとの全件セット」で持つ。
@@ -118,6 +119,9 @@ const schemas = {
         .refine((s) => s.split('\n').length <= 2, '住所は2行までです'),
       tel: z.string().default(''),
       fax: z.string().default(''),
+    }).refine((c) => c.code !== 'METHOD_2' || (OPTIONS.methodName as readonly string[]).includes(c.name), {
+      message: 'METHOD_2 の名称は工法の選択肢から選んでください',
+      path: ['name'],
     }),
   ),
   'condition-template': z.array(z.object({ text: z.string().min(1) })),

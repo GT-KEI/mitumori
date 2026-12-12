@@ -4,9 +4,18 @@ import { api } from '@/lib/client/api';
 import { useMe } from '@/lib/client/useMe';
 import { todayIso } from '@/lib/format';
 import { NumInput } from '@/components/fields';
+import { OPTIONS } from '@/lib/calc/defaults';
 
-type Col = { key: string; label: string; kind: 'num' | 'text' | 'textarea'; width?: number; maxLines?: number };
 type Item = Record<string, string | number>;
+type Col = {
+  key: string;
+  label: string;
+  kind: 'num' | 'text' | 'textarea';
+  width?: number;
+  maxLines?: number;
+  /** 行によって選択式にする（null なら自由入力） */
+  choices?: (it: Item) => readonly string[] | null;
+};
 
 const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
   {
@@ -14,7 +23,8 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
     name: '会社情報・工法表記',
     cols: [
       { key: 'code', label: 'コード', kind: 'text', width: 130 },
-      { key: 'name', label: '名称', kind: 'text' },
+      // METHOD_2（鑑の工法表記2行目・新規見積の既定の工法）は選択式
+      { key: 'name', label: '名称', kind: 'text', choices: (it) => (it.code === 'METHOD_2' ? OPTIONS.methodName : null) },
       { key: 'address', label: '住所（2行まで。Enterで改行）', kind: 'textarea', maxLines: 2 },
       { key: 'tel', label: 'TEL', kind: 'text', width: 130 },
       { key: 'fax', label: 'FAX', kind: 'text', width: 130 },
@@ -170,6 +180,20 @@ export default function MastersPage() {
                         setCell(i, c.key, v);
                       }}
                     />
+                  ) : c.choices?.(it) ? (
+                    <select
+                      value={String(it[c.key] ?? '')}
+                      disabled={!isAdmin}
+                      style={{ width: '100%' }}
+                      onChange={(e) => setCell(i, c.key, e.target.value)}
+                    >
+                      {!c.choices(it)!.includes(String(it[c.key] ?? '')) && <option value={String(it[c.key] ?? '')}>{String(it[c.key] ?? '')}（選択肢外）</option>}
+                      {c.choices(it)!.map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </select>
                   ) : (
                     <input value={String(it[c.key] ?? '')} readOnly={!isAdmin} onChange={(e) => setCell(i, c.key, e.target.value)} />
                   )}

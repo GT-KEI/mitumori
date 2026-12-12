@@ -104,6 +104,12 @@ export const emptyRow = (): QuantityRowInput => ({
   note: '',
 });
 
+/** 新規見積の工法：マスタ METHOD_2 が選択肢にあればそれ、なければ先頭 */
+function defaultMethod(master: MasterSnapshot): string {
+  const name = master.companies?.find((c) => c.code === 'METHOD_2')?.name ?? '';
+  return (OPTIONS.methodName as readonly string[]).includes(name) ? name : OPTIONS.methodName[0];
+}
+
 export function defaultInput(master: MasterSnapshot, today: string): EstimateInput {
   return {
     basic: {
@@ -115,7 +121,7 @@ export function defaultInput(master: MasterSnapshot, today: string): EstimateInp
       projectSite: '',
       paymentTerms: '従来通り',
       validity: '発行後90日',
-      methodName: OPTIONS.methodName[0],
+      methodName: defaultMethod(master),
     },
     rows: [emptyRow()],
     params: { ...DEFAULT_PARAMS },
