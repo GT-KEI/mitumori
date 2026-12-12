@@ -152,10 +152,15 @@ function company(m: MasterSnapshot, code: string) {
 }
 
 /** 工法表記：1行目はマスタ METHOD_1、2行目は見積ごとに選んだ工法（未設定ならマスタ METHOD_2） */
+/** 鑑の2行目・帳票Bに出す工法名（見積で選んだもの。無ければマスタ METHOD_2） */
+function methodName(d: ReportData) {
+  return d.input.basic.methodName || company(d.master, 'METHOD_2').name;
+}
+
 function methodBlock(d: ReportData) {
   const m = d.master;
   const a = company(m, 'METHOD_1').name;
-  const b = d.input.basic.methodName || company(m, 'METHOD_2').name;
+  const b = methodName(d);
   return `<div class="method">${esc(a)}<br>${esc(b)}</div>`;
 }
 
@@ -184,15 +189,23 @@ function issuerBlock(d: ReportData, code: string, withBranch: boolean) {
   return html + '</div>';
 }
 
-function cover(d: ReportData, addressee: string, amount: number, issuerCode: string, withBranch: boolean, extra = '') {
+function cover(
+  d: ReportData,
+  addressee: string,
+  amount: number,
+  issuerCode: string,
+  withBranch: boolean,
+  extra = '',
+  opts: { titleSuffix?: string; amountLabel?: string } = {},
+) {
   return `<section class="sheet">
 <div class="date">${esc(wareki(d.input.basic.submitDate))}</div>
-<h1 class="title g">御　見　積　書</h1>
+<h1 class="title g">御　見　積　書${opts.titleSuffix ? `<span style="letter-spacing:0">${esc(opts.titleSuffix)}</span>` : ''}</h1>
 <div class="cover">
   <div class="left">
     <div class="addressee">${esc(`　${addressee}  御中　`)}</div>
     <p class="lead">下記の通り御見積申し上げます。</p>
-    <div class="amount"><span class="label">御見積金額</span><span class="value g">${esc(yenMark(amount))}</span></div>
+    <div class="amount"><span class="label">${esc(opts.amountLabel ?? '御見積金額')}</span><span class="value g">${esc(yenMark(amount))}</span></div>
     <div class="tax">(消費税は含まれておりません)</div>
     ${methodBlock(d)}
     ${specTable(d)}
@@ -210,7 +223,7 @@ function netTable(rows: [string, string][]) {
 }
 
 /** 数量0の行は帳票から省く（画面の内訳には残す） */
-function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boolean) {
+function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boolean, showMethod = false) {
   const body = lines
     .filter((l) => l.qty !== 0)
     .map(
@@ -224,7 +237,7 @@ function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boo
   return `<section class="sheet">
 ${showNo ? '<div class="no">№１</div>' : ''}
 <h1 class="title g">内　訳　明　細　書</h1>
-<div class="project">工事名：${esc(d.input.basic.projectName)}</div>
+<div class="project">工事名：${esc(d.input.basic.projectName)}${showMethod ? `　　工法：${esc(methodName(d))}` : ''}</div>
 <table class="detail lines">
 <colgroup><col style="width:20%"><col style="width:29%"><col style="width:6%"><col style="width:8%"><col style="width:11%"><col style="width:14%"><col style="width:12%"></colgroup>
 <thead><tr><th>名　称</th><th>仕　様</th><th>単位</th><th>数　量</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>
@@ -316,9 +329,9 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
   const p = i.params;
   switch (kind) {
     case 'A':
-      return cover(d, i.basic.costAddressee, r.cost.total, 'GT', true);
+      return cover(d, i.basic.costAddressee, r.cost.total, 'GT', true, '', { titleSuffix: '(NET)', amountLabel: '御見積NET金額' });
     case 'B':
-      return detail(d, r.cost.lines, r.cost.total, false);
+      return detail(d, r.cost.lines, r.cost.total, false, true);
     case 'C':
       return cover(
         d,
