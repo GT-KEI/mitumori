@@ -9,7 +9,7 @@ export default function PdfPage({ params }: { params: { id: string } }) {
   const internal = me?.role === 'admin' || me?.role === 'editor';
   const allowed = internal ? ALL_KINDS : VIEWER_KINDS;
   const sets = REPORT_SETS.filter((s) => s.kinds.every((k) => allowed.includes(k)));
-  const [kinds, setKinds] = useState<ReportKind[]>(['D', 'E', 'F']);
+  const [kinds, setKinds] = useState<ReportKind[]>(['D', 'E', 'G']);
   const [previewUrl, setPreviewUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

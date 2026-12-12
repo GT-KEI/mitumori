@@ -1,4 +1,4 @@
-// 帳票 A〜G の HTML（G＝数量算定表は要領書外の追加）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
+// 帳票 A〜G の HTML（F＝数量算定表、G＝見積条件）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
 import type { CalcResult, EstimateInput, EstimateLine, MasterSnapshot } from '../calc/types';
 import { companyOf } from '../calc/master';
 import { circled, pct, qty, wareki, yen, yenMark } from '../format';
@@ -9,8 +9,8 @@ export const ALL_KINDS: ReportKind[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 export const VIEWER_KINDS: ReportKind[] = ['D', 'E', 'F', 'G'];
 
 export const REPORT_SETS = [
-  { id: 'customer', name: '客先提出用セット', kinds: ['D', 'E', 'F'] as ReportKind[] },
-  { id: 'gt', name: 'GT原価セット', kinds: ['A', 'B', 'F'] as ReportKind[] },
+  { id: 'customer', name: '客先提出用セット', kinds: ['D', 'E', 'G'] as ReportKind[] },
+  { id: 'gt', name: 'GT原価セット', kinds: ['A', 'B', 'G'] as ReportKind[] },
   { id: 'internal', name: '社内確認用', kinds: ALL_KINDS },
 ];
 
@@ -20,8 +20,8 @@ export const REPORT_NAMES: Record<ReportKind, string> = {
   C: '見積表紙(グランドテック→客先)',
   D: '見積表紙(遠藤ソイル→客先)',
   E: '内訳明細書(客先)',
-  F: '見積条件',
-  G: '数量算定表',
+  F: '数量算定表',
+  G: '見積条件',
 };
 
 const esc = (s: string | number | null | undefined) =>
@@ -340,9 +340,9 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
     case 'E':
       return detail(d, r.submit.lines, r.submit.total, true);
     case 'F':
-      return conditions(d);
-    case 'G':
       return quantitySheet(d);
+    case 'G':
+      return conditions(d);
   }
 }
 
