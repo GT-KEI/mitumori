@@ -9,6 +9,7 @@ interface Row {
   id: number;
   estimateNo: string;
   projectName: string;
+  methodName: string;
   customerName: string;
   submitDate: string;
   submitTotal: number;
@@ -16,6 +17,9 @@ interface Row {
   updatedBy: string;
   updatedAt: string;
 }
+
+/** 一覧では工法名だけ（括弧内の性能証明番号は省く。全文はマウスを重ねると表示） */
+const shortMethod = (s: string) => s.replace(/[(（].*$/, '');
 
 export default function EstimateListPage() {
   const router = useRouter();
@@ -86,7 +90,7 @@ export default function EstimateListPage() {
     <main className="page">
       <h1>見積一覧</h1>
       <div className="toolbar">
-        <input placeholder="工事名・客先名・見積番号" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 260 }} />
+        <input placeholder="工事名・客先名・見積番号・工法" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 260 }} />
         <select value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="">状態：すべて</option>
           {OPTIONS.status.map((s) => (
@@ -125,6 +129,7 @@ export default function EstimateListPage() {
           <tr>
             <th>見積番号</th>
             <th>工事名</th>
+            <th>工法</th>
             <th>客先</th>
             <th>提出日</th>
             <th>提出合計</th>
@@ -139,6 +144,9 @@ export default function EstimateListPage() {
             <tr key={r.id} className="clickable" onClick={() => router.push(`/estimates/${r.id}`)}>
               <td>{r.estimateNo}</td>
               <td>{r.projectName}</td>
+              <td title={r.methodName} style={{ whiteSpace: 'nowrap' }}>
+                {shortMethod(r.methodName)}
+              </td>
               <td>{r.customerName}</td>
               <td className="c">{r.submitDate}</td>
               <td className="r">{yen(r.submitTotal)}</td>
@@ -161,7 +169,7 @@ export default function EstimateListPage() {
           ))}
           {!rows.length && (
             <tr>
-              <td colSpan={9} className="c muted">
+              <td colSpan={10} className="c muted">
                 見積がありません
               </td>
             </tr>

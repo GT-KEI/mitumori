@@ -346,6 +346,7 @@ export async function listEstimates(f: ListFilter) {
       { projectName: { contains: f.q, mode: 'insensitive' } },
       { customerName: { contains: f.q, mode: 'insensitive' } },
       { estimateNo: { contains: f.q, mode: 'insensitive' } },
+      { methodName: { contains: f.q, mode: 'insensitive' } },
     ];
   }
   if (f.status) where.status = f.status;
@@ -367,6 +368,7 @@ export async function listEstimates(f: ListFilter) {
     id: r.id,
     estimateNo: r.estimateNo,
     projectName: r.projectName,
+    methodName: r.methodName,
     customerName: r.customerName,
     submitDate: isoOf(r.submitDate),
     submitTotal: r.result ? Number(r.result.submitTotal) : 0,

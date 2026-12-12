@@ -9,7 +9,7 @@ import { todayIso } from '@/lib/format';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** 一覧・検索（工事名・客先名・見積番号） */
+/** 一覧・検索（工事名・客先名・見積番号・工法） */
 export const GET = handle(async (req: Request) => {
   const user = await requireUser();
   const sp = new URL(req.url).searchParams;
