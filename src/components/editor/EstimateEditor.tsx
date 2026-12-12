@@ -17,8 +17,8 @@ import type { TabProps } from './types';
 const TABS = [
   { id: 'basic', name: '① 基本情報', internal: false, C: BasicTab },
   { id: 'quantity', name: '② 数量算定', internal: false, C: QuantityTab },
-  { id: 'cost', name: '③ 見積内訳（原価）', internal: true, C: CostTab },
-  { id: 'rate', name: '④ 掛率・提出額', internal: true, C: RateTab },
+  { id: 'cost', name: '③ 見積内訳（グランドテック）', internal: true, C: CostTab },
+  { id: 'rate', name: '④ 見積内訳（客先用）', internal: true, C: RateTab },
   { id: 'conditions', name: '⑤ 見積条件', internal: false, C: ConditionsTab },
 ] as const;
 

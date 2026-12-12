@@ -7,7 +7,7 @@ import { ErrorText, IntInput, NumInput, Select } from '../fields';
 import { LinesTable } from './LinesTable';
 import type { TabProps } from './types';
 
-/** ③ 見積内訳（原価）：見積シート 22〜53行 */
+/** ③ 見積内訳（グランドテック）：見積シート 22〜53行 */
 export function CostTab({ input, set, result, readOnly, errors }: TabProps) {
   const p = input.params;
   const setParam = <K extends keyof EstimateParams>(k: K, v: EstimateParams[K]) => set((d) => void (d.params[k] = v));

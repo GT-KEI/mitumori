@@ -6,7 +6,7 @@ import { NumInput } from '../fields';
 import { LinesTable } from './LinesTable';
 import type { TabProps } from './types';
 
-/** ④ 掛率・提出額：見積 96〜127行、N96:R110（viewer には出さない） */
+/** ④ 見積内訳（客先用）：見積 96〜127行、N96:R110（viewer には出さない） */
 export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
   const p = input.params;
   const setParam = <K extends keyof EstimateParams>(k: K, v: EstimateParams[K]) => set((d) => void (d.params[k] = v));
