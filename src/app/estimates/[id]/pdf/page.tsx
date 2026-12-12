@@ -93,7 +93,7 @@ export default function PdfPage({ params }: { params: { id: string } }) {
           </label>
         </div>
         <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
-          帳票は最後に保存した版の内容で作成されます。客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載り、C には掛率も載ります）。
+          帳票は最後に保存した版の内容で作成されます。客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載ります）。
         </p>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <button disabled={!kinds.length} onClick={() => setPreviewUrl(`/api/estimates/${params.id}/report?kinds=${q}&t=${Date.now()}`)}>
