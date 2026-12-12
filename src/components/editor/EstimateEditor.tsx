@@ -217,8 +217,12 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
           <dl>
             {full && (
               <>
+                <dt>施工日数</dt>
+                <dd>{full.cost.workDays} 日</dd>
                 <dt>グランドテックNET</dt>
                 <dd className="big">{yen(full.cost.total)} 円</dd>
+                <dt>端数調整</dt>
+                <dd style={{ color: full.cost.adjustment > 0 ? 'var(--danger)' : undefined }}>{yen(full.cost.adjustment)} 円</dd>
                 <dt>遠藤ソイルNET</dt>
                 <dd className="big">{yen(full.profit.endoNet)} 円</dd>
               </>
@@ -241,10 +245,6 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
                     {pct(full.profit.finalProfitRate)}
                   </div>
                 </dd>
-                <dt>端数調整</dt>
-                <dd style={{ color: full.cost.adjustment > 0 ? 'var(--danger)' : undefined }}>{yen(full.cost.adjustment)} 円</dd>
-                <dt>施工日数</dt>
-                <dd>{full.cost.workDays} 日</dd>
               </>
             )}
           </dl>
