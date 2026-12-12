@@ -13,7 +13,7 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
   useEffect(() => {
     if (!readOnly) api<typeof sugg>('/api/suggestions').then(setSugg).catch(() => undefined);
   }, [readOnly]);
-  // 原価担当・提出担当の選択肢＝担当者印マスタの担当者名
+  // 現場担当・営業担当の選択肢＝担当者印マスタの担当者名
   const [persons, setPersons] = useState<string[]>([]);
   useEffect(() => {
     if (!readOnly) api<{ names: string[] }>('/api/person-stamps?names=1').then((r) => setPersons(r.names)).catch(() => undefined);
@@ -95,9 +95,9 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
         {text('paymentTerms')}
         <label className="req">見積有効期限</label>
         {text('validity')}
-        <label>原価担当</label>
+        <label>現場担当</label>
         {person('costPerson')}
-        <label>提出担当</label>
+        <label>営業担当</label>
         {person('submitPerson')}
       </div>
       {!readOnly && !persons.length && (

@@ -30,7 +30,7 @@ export async function reportData(id: number, stamp = false, net: NetOption = ALL
     result: e.result!.resultJson as unknown as CalcResult,
     // 社印マスタ（DB）。登録が無い会社は社名から角印を自動生成
     stamps: stamp ? await stampDataUris(['GT', 'ENDO']) : undefined,
-    // 担当者印（原価担当・提出担当）。押印時だけ
+    // 担当者印（現場担当・営業担当）。押印時だけ
     personStamps: stamp
       ? await personStampDataUris([input.basic.costPerson ?? '', input.basic.submitPerson ?? ''])
       : undefined,
