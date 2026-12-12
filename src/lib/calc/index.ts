@@ -19,7 +19,7 @@ export function calculate(input: Pick<EstimateInput, 'rows' | 'params'>, m: Mast
 
   // ---- 6-4 提出見積（遠藤ソイル → 客先） ----
   const gtRate = D(p.gtRate);
-  if (gtRate.lte(0)) warnings.push('GT掛率が0以下です');
+  if (gtRate.lte(0)) warnings.push('グランドテック掛率が0以下です');
   const coefficient = gtRate.gt(0) ? floor(D(100).div(gtRate)).div(100) : D(0); // INT(100/掛率)/100
   const gtNet = D(p.gtNet);
   const listPrice = gtNet.mul(coefficient);

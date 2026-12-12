@@ -20,12 +20,12 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
         <div className="card" style={{ flex: '1 1 360px' }}>
           <h2 style={{ marginTop: 0 }}>掛率・提出単価</h2>
           <div className="form fit">
-            <label>GT掛率</label>
-            <NumInput value={p.gtRate} readOnly={readOnly} error={errors['params.gtRate']} onChange={(v) => setParam('gtRate', v ?? 0)} />
+            <label>グランドテック掛率</label>
+            <NumInput value={p.gtRate} scale={100} digits={2} suffix="％" readOnly={readOnly} error={errors['params.gtRate']} onChange={(v) => setParam('gtRate', v ?? 0)} />
             <label>遠藤ソイル掛率</label>
-            <NumInput value={p.endoRate} readOnly={readOnly} error={errors['params.endoRate']} onChange={(v) => setParam('endoRate', v ?? 0)} />
-            <label>取決め率</label>
-            <NumInput value={p.agreedRate} readOnly={readOnly} onChange={(v) => setParam('agreedRate', v ?? 0)} />
+            <NumInput value={p.endoRate} scale={100} digits={2} suffix="％" readOnly={readOnly} error={errors['params.endoRate']} onChange={(v) => setParam('endoRate', v ?? 0)} />
+            <label>取決予想率</label>
+            <NumInput value={p.agreedRate} scale={100} digits={2} suffix="％" readOnly={readOnly} onChange={(v) => setParam('agreedRate', v ?? 0)} />
             <label>固化材 提出単価</label>
             <NumInput value={p.cementSubmitPrice} digits={0} suffix="円/t" readOnly={readOnly} onChange={(v) => setParam('cementSubmitPrice', v ?? 0)} />
           </div>
@@ -34,7 +34,7 @@ export function RateTab({ input, set, result, readOnly, errors }: TabProps) {
           <h2 style={{ marginTop: 0 }}>提出額</h2>
           <table className="grid">
             <tbody>
-              <tr><th>係数（INT(100÷GT掛率)÷100）</th><td className="r calc">{qty(s.coefficient)}</td></tr>
+              <tr><th>係数（INT(100÷グランドテック掛率)÷100）</th><td className="r calc">{qty(s.coefficient)}</td></tr>
               <tr><th>提出上代（GT NET × 係数）</th><td className="r calc strong">{yen(s.listPrice)}</td></tr>
               <tr><th>固化材 原価比（参考）</th><td className="r calc">{qty(s.cementRatio)}</td></tr>
               <tr><th>係数どおりの場合との差額（参考）</th><td className="r calc">{yen(s.cementDiff)}</td></tr>
