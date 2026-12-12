@@ -255,8 +255,8 @@ function quantitySheet(d: ReportData) {
     .map(
       ({ r, rr, no }) => `<tr>
 <td class="c">${no}</td><td>${esc(r.location)}</td><td class="r">${esc(r.diameterMm)}</td><td class="r">${num(r.piles, 0)}</td>
-<td class="r">${num(r.drillLenM)}</td><td class="r">${num(r.improveLenM)}</td><td class="r">${rr.emptyLen1 !== 0 ? num(rr.emptyLen1) : ''}</td>
-<td class="r">${num(rr.drillTotal)}</td><td class="r">${num(rr.improveTotal)}</td><td class="r">${rr.emptyTotal !== 0 ? num(rr.emptyTotal) : ''}</td>
+<td class="r">${num(r.drillLenM, 3)}</td><td class="r">${num(r.improveLenM, 3)}</td><td class="r">${rr.emptyLen1 !== 0 ? num(rr.emptyLen1, 3) : ''}</td>
+<td class="r">${num(rr.drillTotal, 3)}</td><td class="r">${num(rr.improveTotal, 3)}</td><td class="r">${rr.emptyTotal !== 0 ? num(rr.emptyTotal, 3) : ''}</td>
 <td class="r">${num(r.additiveKgM3, 0)}</td>
 <td class="r">${num(rr.soilVolume, 3)}</td><td class="r">${num(rr.cementPerPileKg, 1)}</td><td class="r">${num(rr.cementTotalKg, 1)}</td>
 <td>${esc(r.note)}</td>
@@ -265,7 +265,7 @@ function quantitySheet(d: ReportData) {
     .join('');
   const kv = (rows: [string, string][]) => rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td class="r">${esc(v)}</td></tr>`).join('');
   const byDia = q.byDiameter
-    .map((x) => `<tr><td class="r">${x.diameterMm}</td><td class="r">${num(x.piles, 0)}</td><td class="r">${num(x.drillTotal)}</td><td class="r">${num(x.improveTotal)}</td></tr>`)
+    .map((x) => `<tr><td class="r">${x.diameterMm}</td><td class="r">${num(x.piles, 0)}</td><td class="r">${num(x.drillTotal, 3)}</td><td class="r">${num(x.improveTotal, 3)}</td></tr>`)
     .join('');
   const dense = q.rows.filter((x) => x?.active).length > 13;
   return `<section class="sheet${dense ? ' dense' : ''}">

@@ -74,7 +74,7 @@ export const inputSchema = z.object({
 /** エラーの場所（例 "rows.2.piles"）→ メッセージ */
 export type FieldErrors = Record<string, string>;
 
-const dec2 = (v: number) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6;
+const dec3 = (v: number) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6;
 
 export function validateInput(input: EstimateInput, master: MasterSnapshot): FieldErrors {
   const errors: FieldErrors = {};
@@ -93,9 +93,9 @@ export function validateInput(input: EstimateInput, master: MasterSnapshot): Fie
     if (!diameters.has(r.diameterMm)) errors[k('diameterMm')] = '施工単価マスタにない径です';
     if (r.piles === null || !Number.isInteger(r.piles) || r.piles < 1) errors[k('piles')] = '本数は1以上の整数';
     if (r.improveLenM === null || r.improveLenM <= 0) errors[k('improveLenM')] = '改良長は0より大';
-    else if (!dec2(r.improveLenM)) errors[k('improveLenM')] = '小数2桁まで';
+    else if (!dec3(r.improveLenM)) errors[k('improveLenM')] = '小数3桁まで';
     if (r.drillLenM === null) errors[k('drillLenM')] = '削孔長を入力してください';
-    else if (!dec2(r.drillLenM)) errors[k('drillLenM')] = '小数2桁まで';
+    else if (!dec3(r.drillLenM)) errors[k('drillLenM')] = '小数3桁まで';
     else if (r.improveLenM !== null && r.drillLenM < r.improveLenM) errors[k('drillLenM')] = '削孔長は改良長以上';
     if (r.additiveKgM3 === null || !Number.isInteger(r.additiveKgM3) || r.additiveKgM3 < 0)
       errors[k('additiveKgM3')] = '添加量は0以上の整数';

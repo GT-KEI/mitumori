@@ -84,15 +84,15 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
                     <NumInput value={r.piles} digits={0} readOnly={readOnly} error={rowErr(i, 'piles')} onChange={(v) => setRow(i, 'piles', v)} />
                   </td>
                   <td>
-                    <NumInput value={r.drillLenM} digits={2} readOnly={readOnly} error={rowErr(i, 'drillLenM')} onChange={(v) => setRow(i, 'drillLenM', v)} />
+                    <NumInput value={r.drillLenM} digits={3} readOnly={readOnly} error={rowErr(i, 'drillLenM')} onChange={(v) => setRow(i, 'drillLenM', v)} />
                   </td>
                   <td>
-                    <NumInput value={r.improveLenM} digits={2} readOnly={readOnly} error={rowErr(i, 'improveLenM')} onChange={(v) => setRow(i, 'improveLenM', v)} />
+                    <NumInput value={r.improveLenM} digits={3} readOnly={readOnly} error={rowErr(i, 'improveLenM')} onChange={(v) => setRow(i, 'improveLenM', v)} />
                   </td>
-                  <td className="r calc">{show && rr.emptyLen1 !== 0 ? qty(rr.emptyLen1) : ''}</td>
-                  <td className="r calc">{show ? qty(rr.drillTotal) : ''}</td>
-                  <td className="r calc">{show ? qty(rr.improveTotal) : ''}</td>
-                  <td className="r calc">{show && rr.emptyTotal !== 0 ? qty(rr.emptyTotal) : ''}</td>
+                  <td className="r calc">{show && rr.emptyLen1 !== 0 ? qty(rr.emptyLen1, 3) : ''}</td>
+                  <td className="r calc">{show ? qty(rr.drillTotal, 3) : ''}</td>
+                  <td className="r calc">{show ? qty(rr.improveTotal, 3) : ''}</td>
+                  <td className="r calc">{show && rr.emptyTotal !== 0 ? qty(rr.emptyTotal, 3) : ''}</td>
                   <td>
                     <NumInput value={r.additiveKgM3} digits={0} readOnly={readOnly} error={rowErr(i, 'additiveKgM3')} onChange={(v) => setRow(i, 'additiveKgM3', v)} />
                   </td>
@@ -182,8 +182,8 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
                 <tr key={x.diameterMm}>
                   <td className="r">{x.diameterMm}</td>
                   <td className="r calc">{yen(x.piles)}</td>
-                  <td className="r calc">{qty(x.drillTotal)}</td>
-                  <td className="r calc">{qty(x.improveTotal)}</td>
+                  <td className="r calc">{qty(x.drillTotal, 3)}</td>
+                  <td className="r calc">{qty(x.improveTotal, 3)}</td>
                 </tr>
               ))}
             </tbody>
