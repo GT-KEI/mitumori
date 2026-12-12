@@ -217,11 +217,11 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
           <dl>
             {full && (
               <>
-                <dt>原価合計（グランドテックNET）</dt>
+                <dt>グランドテックNET</dt>
                 <dd className="big">{yen(full.cost.total)}</dd>
               </>
             )}
-            <dt>提出合計</dt>
+            <dt>上代価格</dt>
             <dd className="big">{yen(result.submit.total)}</dd>
             {full && (
               <>

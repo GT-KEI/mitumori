@@ -132,7 +132,7 @@ export default function EstimateListPage() {
             <th>工法</th>
             <th>客先</th>
             <th>提出日</th>
-            <th>提出合計</th>
+            <th>上代価格</th>
             <th>状態</th>
             <th>更新者</th>
             <th>更新日時</th>

@@ -58,7 +58,7 @@ export default function VersionsPage({ params }: { params: { id: string } }) {
             <th>版</th>
             <th>保存日時</th>
             <th>保存者</th>
-            <th>提出合計</th>
+            <th>上代価格</th>
             <th></th>
           </tr>
         </thead>
