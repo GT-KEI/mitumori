@@ -321,7 +321,7 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
             ['提出上代', yenMark(r.submit.listPrice)],
             [`遠藤ソイル NET（掛率 ${qty(p.endoRate * 100, 2)}％）`, yenMark(r.profit.endoNet)],
             [`グランドテックNET（掛率 ${qty(p.gtRate * 100, 2)}％）`, yenMark(r.cost.total)],
-            ['利益', `${yenMark(r.profit.profit)}（${pct(r.profit.profitRate)}）`],
+            ['遠藤ソイル利益', `${yenMark(r.profit.profit)}（${pct(r.profit.profitRate)}）`],
           ]),
       );
     case 'D':

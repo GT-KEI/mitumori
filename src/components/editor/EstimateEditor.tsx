@@ -227,7 +227,7 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
             <dd className="big">{yen(result.submit.total)} 円</dd>
             {full && (
               <>
-                <dt>利益</dt>
+                <dt>遠藤ソイル利益</dt>
                 <dd>
                   {yen(full.profit.profit)} 円
                   <div className="muted" style={{ fontWeight: 'normal' }}>
