@@ -69,6 +69,7 @@ export interface EstimateParams {
 /** 原価計算（報国⇔GT 原価）の1列＝1回の取決め。金額は円 */
 export interface CostSheetColumn {
   agreedDate: string; // 確認日付 YYYY-MM-DD（空可）
+  note?: string; // 記事（古いデータには無い）
   hokokuNet: number | null; // 外注先NET
   hokokuDailyRate: number | null; // GI/日 単価（外注先側）
   hokokuDays: number | null; // 施工日数（外注先側）

@@ -11,7 +11,7 @@ import {
 } from '@/lib/calc/costSheet';
 import type { CostSheetColumn } from '@/lib/calc/types';
 import { qty, yen } from '@/lib/format';
-import { NumInput } from '../fields';
+import { NumInput, TextInput } from '../fields';
 import type { TabProps } from './types';
 
 /** 計算値の表示（一日当りは 0 日のとき「—」） */
@@ -40,6 +40,13 @@ export function CostSheetTab({ input, set, readOnly, errors }: TabProps) {
   const cell = (r: CostSheetRowDef, i: number) => {
     const c = cols[i];
     const err = r.input ? errors[`costSheet.${i}.${r.input}`] : undefined;
+    if (r.input === 'note') {
+      return (
+        <td key={i}>
+          <TextInput value={c.note ?? ''} readOnly={readOnly} error={err} maxLength={100} onChange={(v) => setCol(i, 'note', v)} />
+        </td>
+      );
+    }
     if (r.input === 'agreedDate') {
       return (
         <td key={i}>
@@ -48,7 +55,7 @@ export function CostSheetTab({ input, set, readOnly, errors }: TabProps) {
       );
     }
     if (r.input) {
-      const k = r.input as Exclude<keyof CostSheetColumn, 'agreedDate'>;
+      const k = r.input as Exclude<keyof CostSheetColumn, 'agreedDate' | 'note'>;
       return (
         <td key={i}>
           <NumInput value={c[k]} digits={r.digits ?? 0} readOnly={readOnly} error={err} onChange={(v) => setCol(i, k, v)} />

@@ -78,6 +78,7 @@ export const inputSchema = z.object({
     .array(
       z.object({
         agreedDate: z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/, '日付の形式が不正です'),
+        note: z.string().max(100, '記事は100文字以内').optional(),
         hokokuNet: yenOrNull,
         hokokuDailyRate: yenOrNull,
         hokokuDays: day.nullable(),

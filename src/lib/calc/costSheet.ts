@@ -13,6 +13,7 @@ export const DEFAULT_CEMENT_PRICE = 18500;
 export function emptyCostColumn(): CostSheetColumn {
   return {
     agreedDate: '',
+    note: '',
     hokokuNet: null,
     hokokuDailyRate: null,
     hokokuDays: null,
@@ -125,6 +126,7 @@ export interface CostSheetRowDef {
 
 export const COST_SHEET_ROWS: CostSheetRowDef[] = [
   { label: '確認日付', input: 'agreedDate' },
+  { label: '記事', input: 'note' },
   { section: '外注先', label: '外注先NET', input: 'hokokuNet', value: 'hokokuNet', unit: '円' },
   { label: 'GI/日 単価', input: 'hokokuDailyRate', unit: '円' },
   { label: '施工日数', input: 'hokokuDays', digits: 2, unit: '日' },

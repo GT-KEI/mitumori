@@ -82,6 +82,7 @@ table.cs tr.em th, table.cs tr.em td { font-weight: bold; }
 table.cs td.tot { background: #f7f7f7; }
 table.cs td { min-width: 20mm; }
 table.cs td.r { text-align: right; }
+table.cs td.note { white-space: normal; max-width: 40mm; font-size: 8pt; }
 table.cs td.c, table.cs thead th { text-align: center; }
 .net { margin: 0 0 5mm; font-size: 13pt; } /* 社名（.issuer .name）と同じ大きさ */
 /* 担当者印欄（FAXの下に四角い枠を並べ、押印時は枠の中に担当者印を入れる） */
@@ -328,6 +329,7 @@ function costSheet(d: ReportData) {
   const inputText = (i: number, r: CostSheetRowDef) => {
     const c = cols[i];
     if (r.input === 'agreedDate') return esc(c.agreedDate ? wareki(c.agreedDate) : '');
+    if (r.input === 'note') return esc(c.note ?? '');
     const x = c[r.input!] as number | null;
     return esc(x === null ? '' : r.digits ? qty(x, r.digits) : yen(x));
   };
@@ -335,7 +337,7 @@ function costSheet(d: ReportData) {
   const body = COST_SHEET_ROWS.map((r) => {
     const sec = r.section ? `<tr class="sec"><th colspan="${n + 3}">${esc(r.section)}</th></tr>` : '';
     const cells = cols
-      .map((_, i) => `<td class="${r.input === 'agreedDate' ? 'c' : 'r'}">${r.input ? inputText(i, r) : val(res.columns[i], r)}</td>`)
+      .map((_, i) => `<td class="${r.input === 'agreedDate' ? 'c' : r.input === 'note' ? 'note' : 'r'}">${r.input ? inputText(i, r) : val(res.columns[i], r)}</td>`)
       .join('');
     const total = r.value ? val(res.total, r) : 'ー';
     return `${sec}<tr class="${r.strong ? 'em' : ''}"><th>${esc(r.label)}</th><td class="c">${esc(r.unit ?? '')}</td>${cells}<td class="r tot">${total}</td></tr>`;
