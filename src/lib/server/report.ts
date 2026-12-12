@@ -5,7 +5,7 @@ import { audit } from './audit';
 import { htmlToPdf } from './pdf';
 import { putFile } from './storage';
 import { loadFull, toInput } from '../estimate/service';
-import { stampDataUris } from './stamps';
+import { personStampDataUris, stampDataUris } from './stamps';
 import { REPORT_SETS, VIEWER_KINDS, renderReport, type ReportData, type ReportKind } from '../report/templates';
 import type { CalcResult, MasterSnapshot } from '../calc/types';
 import { safeFileName } from '../format';
@@ -21,14 +21,19 @@ export function netOption(sp: URLSearchParams): NetOption {
 
 export async function reportData(id: number, stamp = false, net: NetOption = ALL_NET): Promise<ReportData> {
   const e = await loadFull(id);
+  const input = toInput(e);
   return {
     estimateNo: e.estimateNo,
     version: e.version,
-    input: toInput(e),
+    input,
     master: e.snapshot!.masterJson as unknown as MasterSnapshot,
     result: e.result!.resultJson as unknown as CalcResult,
     // 社印マスタ（DB）。登録が無い会社は社名から角印を自動生成
     stamps: stamp ? await stampDataUris(['GT', 'ENDO']) : undefined,
+    // 担当者印（原価担当・提出担当）。押印時だけ
+    personStamps: stamp
+      ? await personStampDataUris([input.basic.costPerson ?? '', input.basic.submitPerson ?? ''])
+      : undefined,
     net,
   };
 }

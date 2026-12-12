@@ -59,6 +59,14 @@ export async function stampDataUris(codes: string[]): Promise<Record<string, str
 
 // ---- 担当者印（担当者ごとに1枚。名前で区別する） ----
 
+/** 担当者名 → data URI（登録の無い名前は含まない） */
+export async function personStampDataUris(names: string[]): Promise<Record<string, string>> {
+  const list = [...new Set(names.filter(Boolean))];
+  if (!list.length) return {};
+  const rows = await prisma.mPersonStamp.findMany({ where: { name: { in: list } } });
+  return Object.fromEntries(rows.map((r) => [r.name, dataUri(r.mime, r.data)]));
+}
+
 export function personName(name: unknown): string {
   const s = typeof name === 'string' ? name.trim() : '';
   if (!s) throw new HttpError(400, '担当者名を入力してください');

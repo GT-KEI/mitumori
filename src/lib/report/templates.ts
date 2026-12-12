@@ -71,6 +71,13 @@ table.spec th { width: 32mm; font-weight: normal; }
 .issuer .name { font-size: 13pt; font-weight: bold; }
 .issuer .sub { margin-top: 3mm; }
 .net { margin: 0 0 5mm; font-size: 10pt; }
+/* 担当者印欄（FAXの下に四角い枠を並べ、押印時は枠の中に担当者印を入れる） */
+.persons { display: flex; margin-top: 4mm; }
+.persons .p { width: 22mm; border: 1px solid #000; text-align: center; }
+.persons .p + .p { margin-left: -1px; }
+.persons .cap { font-size: 8pt; border-bottom: 1px solid #000; padding: 0.5mm 0; }
+.persons .box { height: 22mm; display: flex; align-items: center; justify-content: center; }
+.persons .box img { width: 19mm; height: 19mm; object-fit: contain; mix-blend-mode: multiply; opacity: .9; }
 .net td { padding: 1mm 4mm 1mm 0; }
 .net td.v { text-align: right; }
 table.detail { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
@@ -110,6 +117,8 @@ export interface ReportData {
   result: CalcResult;
   /** 会社コード → 印影画像（data URI）。無い会社は社名から角印を自動生成 */
   stamps?: Record<string, string>;
+  /** 担当者名 → 担当者印（data URI）。押印時だけ入れる */
+  personStamps?: Record<string, string>;
   /** C・D に載せる NET（省略時は両方載せる） */
   net?: { gt: boolean; endo: boolean };
 }
@@ -190,6 +199,23 @@ function issuerBlock(d: ReportData, code: string, withBranch: boolean) {
   return html + '</div>';
 }
 
+type PersonRole = 'cost' | 'submit';
+const PERSON_CAPTION: Record<PersonRole, string> = { cost: '原価担当', submit: '提出担当' };
+
+/** 担当者印欄。枠は常に出し、押印時に担当者印があれば枠の中に入れる */
+function personsHtml(d: ReportData, roles: PersonRole[]) {
+  if (!roles.length) return '';
+  const cells = roles
+    .map((r) => {
+      const name = (r === 'cost' ? d.input.basic.costPerson : d.input.basic.submitPerson) ?? '';
+      const src = name ? d.personStamps?.[name] : undefined;
+      const img = src ? `<img src="${esc(src)}" alt="">` : '';
+      return `<div class="p"><div class="cap">${PERSON_CAPTION[r]}</div><div class="box">${img}</div></div>`;
+    })
+    .join('');
+  return `<div class="persons">${cells}</div>`;
+}
+
 function cover(
   d: ReportData,
   addressee: string,
@@ -197,7 +223,7 @@ function cover(
   issuerCode: string,
   withBranch: boolean,
   extra = '',
-  opts: { titleSuffix?: string; amountLabel?: string; afterTax?: string } = {},
+  opts: { titleSuffix?: string; amountLabel?: string; afterTax?: string; persons?: PersonRole[] } = {},
 ) {
   return `<section class="sheet">
 <div class="date">${esc(wareki(d.input.basic.submitDate))}</div>
@@ -213,6 +239,7 @@ function cover(
   </div>
   <div class="right">
     ${issuerBlock(d, issuerCode, withBranch)}
+    ${personsHtml(d, opts.persons ?? [])}
     ${extra}
   </div>
 </div>
@@ -337,7 +364,7 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
   const p = i.params;
   switch (kind) {
     case 'A':
-      return cover(d, i.basic.costAddressee, r.cost.total, 'GT', true, '', { titleSuffix: '(NET)', amountLabel: '御見積NET金額' });
+      return cover(d, i.basic.costAddressee, r.cost.total, 'GT', true, '', { titleSuffix: '(NET)', amountLabel: '御見積NET金額', persons: ['cost'] });
     case 'B':
       return detail(d, r.cost.lines, r.cost.total, false, true, '(NET)');
     case 'C':
@@ -354,6 +381,7 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
             ['endo', 'NET(税抜)', yenMark(r.profit.endoNet)],
             ['gt', '原価(税抜)', yenMark(r.cost.total)],
           ]),
+          persons: ['cost'],
         },
       );
     case 'D':
@@ -370,6 +398,7 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
             ['endo', 'NET(税抜)', yenMark(r.profit.endoNet)],
             ['gt', '原価(税抜)', yenMark(r.cost.total)],
           ]),
+          persons: ['submit', 'cost'],
         },
       );
     case 'E':
