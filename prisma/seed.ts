@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_MASTER } from '../src/lib/calc/defaults';
+import { DEFAULT_MASTER, OPTIONS } from '../src/lib/calc/defaults';
 
 const prisma = new PrismaClient();
 const validFrom = new Date('2025-01-01T00:00:00Z');
@@ -32,8 +32,11 @@ async function main() {
   const condFile = path.join(__dirname, 'condition-templates.json');
   if (existsSync(condFile) && (await empty(() => prisma.mConditionTemplate.count()))) {
     const texts = JSON.parse(readFileSync(condFile, 'utf8')) as string[];
+    // 条件文は工法（METHOD_2）ごとに持つ。初期値はどの工法も同じ
     await prisma.mConditionTemplate.createMany({
-      data: texts.filter((t) => t.trim()).map((text, i) => ({ sortNo: i + 1, text, validFrom })),
+      data: OPTIONS.methodName.flatMap((methodName) =>
+        texts.filter((t) => t.trim()).map((text, i) => ({ sortNo: i + 1, text, validFrom, methodName })),
+      ),
     });
   }
 

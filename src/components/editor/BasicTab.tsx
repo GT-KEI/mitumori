@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { OPTIONS } from '@/lib/calc/defaults';
+import { conditionsOf } from '@/lib/calc/master';
 import { wareki } from '@/lib/format';
 import { api } from '@/lib/client/api';
 import { ErrorText, Select, TextInput } from '../fields';
 import type { TabProps } from './types';
 
 /** ① 基本情報（見積 N2:O11） */
-export function BasicTab({ input, set, readOnly, errors }: TabProps) {
+export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
   const b = input.basic;
   const manual = input.format === 'manual';
   const [sugg, setSugg] = useState<{ customerNames: string[]; projectNames: string[] }>({ customerNames: [], projectNames: [] });
@@ -39,6 +40,23 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
     );
   };
   const e = (k: string) => errors[`basic.${k}`];
+
+  /** 工法を変えたら見積条件もその工法の初期文に替える。編集済みのときは確認する */
+  const changeMethod = (name: string) => {
+    const same = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
+    const cur = master ? conditionsOf(master, b.methodName) : [];
+    const next = master ? conditionsOf(master, name) : [];
+    const replace =
+      !same(cur, next) &&
+      !same(input.conditions, next) &&
+      (same(input.conditions, cur) ||
+        !input.conditions.length ||
+        confirm('見積条件が編集されています。新しい工法の初期文に置き換えますか？\n\n［OK］置き換える（編集内容は失われます）\n［キャンセル］今の見積条件のままにする'));
+    set((d) => {
+      d.basic.methodName = name;
+      if (replace) d.conditions = [...next];
+    });
+  };
 
   const text = (k: 'costAddressee' | 'methodName' | 'customerName' | 'projectName' | 'projectSite' | 'paymentTerms' | 'validity', max?: number, list?: string) => (
     <div>
@@ -97,7 +115,7 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
                 value={b.methodName ?? OPTIONS.methodName[0]}
                 options={OPTIONS.methodName}
                 disabled={readOnly}
-                onChange={(v) => set((d) => void (d.basic.methodName = v))}
+                onChange={changeMethod}
               />
               <ErrorText error={e('methodName')} />
             </div>

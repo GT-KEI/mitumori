@@ -4,20 +4,20 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider  = "postgresql"
   url       = env("DATABASE_URL") // アプリの接続（Vercel ではプール接続のURL）
   directUrl = env("DIRECT_URL") // マイグレーション用の直接接続（ローカルは DATABASE_URL と同じでよい）
 }
 
 model User {
-  id           Int       @id @default(autoincrement())
+  id           Int      @id @default(autoincrement())
   name         String
-  email        String    @unique
+  email        String   @unique
   role         String // admin / editor / viewer
-  passwordHash String    @map("password_hash")
-  disabled     Boolean   @default(false)
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  passwordHash String   @map("password_hash")
+  disabled     Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   @@map("users")
 }
@@ -237,12 +237,14 @@ model MCompany {
 }
 
 model MConditionTemplate {
-  id        Int      @id @default(autoincrement())
+  id         Int      @id @default(autoincrement())
   /// METHOD_1（見積の形式）ごとに持つ：standard / manual
-  format    String   @default("standard")
-  sortNo    Int      @map("sort_no")
-  text      String
-  validFrom DateTime @map("valid_from") @db.Date
+  format     String   @default("standard")
+  /// METHOD_2（工法）ごとに持つ。手入力用は空文字
+  methodName String   @default("") @map("method_name")
+  sortNo     Int      @map("sort_no")
+  text       String
+  validFrom  DateTime @map("valid_from") @db.Date
 
   @@map("m_condition_template")
 }

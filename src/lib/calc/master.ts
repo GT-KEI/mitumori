@@ -3,6 +3,11 @@ import type { MasterSnapshot } from './types';
 /** 提出見積の残額のうち技術管理費に回す割合（試験・諸単価マスタで管理） */
 export const SUBMIT_TECH_RATIO_CODE = 'SUBMIT_TECH_RATIO';
 
+/** 工法（METHOD_2）の見積条件文の初期文 */
+export function conditionsOf(m: MasterSnapshot, methodName: string | undefined): string[] {
+  return m.conditionSets?.[methodName ?? ''] ?? m.conditionTemplates;
+}
+
 export const TEST_NAMES: Record<string, string> = {
   HEAD_CORE: '頭部コア',
   HEAD_MOLD: '頭部モールドコア',

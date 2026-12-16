@@ -1,5 +1,5 @@
 import { emptyCostColumn } from './costSheet';
-import { defaultCementSubmitPrice } from './master';
+import { conditionsOf, defaultCementSubmitPrice } from './master';
 import { defaultManual } from './manual';
 import type { EstimateFormat, EstimateInput, EstimateParams, MasterSnapshot, QuantityRowInput } from './types';
 
@@ -161,7 +161,7 @@ export function defaultInput(master: MasterSnapshot, today: string, format: Esti
     },
     rows: [emptyRow()],
     params: { ...DEFAULT_PARAMS, cementSubmitPrice: defaultCementSubmitPrice(master, DEFAULT_PARAMS.cementType) },
-    conditions: [...master.conditionTemplates],
+    conditions: [...conditionsOf(master, defaultMethod(master))],
     costSheet: [emptyCostColumn()],
   };
 }

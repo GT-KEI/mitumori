@@ -31,24 +31,31 @@ type AnyDelegate = {
 };
 const table = (t: MasterType) => tables[t]() as unknown as AnyDelegate;
 
-/** 見積条件文だけは METHOD_1（見積の形式）ごとに別のセットとして持つ */
-const scope = (t: MasterType, format: EstimateFormat) => (t === 'condition-template' ? { format } : {});
+/** 見積条件文の区分：METHOD_1（見積の形式）と METHOD_2（工法。手入力用は空文字） */
+export interface ConditionKey {
+  format: EstimateFormat;
+  methodName: string;
+}
+const DEFAULT_KEY: ConditionKey = { format: 'standard', methodName: OPTIONS.methodName[0] };
 
-async function effectiveDate(t: MasterType, date: string, format: EstimateFormat): Promise<Date | null> {
+/** 見積条件文だけは区分ごとに別のセットとして持つ */
+const scope = (t: MasterType, key: ConditionKey) => (t === 'condition-template' ? { format: key.format, methodName: key.methodName } : {});
+
+async function effectiveDate(t: MasterType, date: string, key: ConditionKey): Promise<Date | null> {
   const r = await table(t).findFirst({
-    where: { validFrom: { lte: dateOnly(date) }, ...scope(t, format) },
+    where: { validFrom: { lte: dateOnly(date) }, ...scope(t, key) },
     orderBy: { validFrom: 'desc' },
     select: { validFrom: true },
   });
   return r?.validFrom ?? null;
 }
 
-async function rowsAt(t: MasterType, date: string, format: EstimateFormat) {
-  const vf = await effectiveDate(t, date, format);
+async function rowsAt(t: MasterType, date: string, key: ConditionKey = DEFAULT_KEY) {
+  const vf = await effectiveDate(t, date, key);
   if (!vf) return { validFrom: null as string | null, rows: [] as Record<string, unknown>[] };
   const orderBy =
     t === 'unit-price' ? { diameterMm: 'desc' } : t === 'condition-template' ? { sortNo: 'asc' } : { id: 'asc' };
-  const rows = await table(t).findMany({ where: { validFrom: vf, ...scope(t, format) }, orderBy });
+  const rows = await table(t).findMany({ where: { validFrom: vf, ...scope(t, key) }, orderBy });
   return { validFrom: isoOf(vf), rows };
 }
 
@@ -56,7 +63,16 @@ const n = (v: unknown) => Number(v);
 
 /** 見積に使うマスタ一式。見積条件文は見積の形式に合わせて取る */
 export async function loadMasterSnapshot(format: EstimateFormat = 'standard', date = todayIso()): Promise<MasterSnapshot> {
-  const [u, m, b, tp, c, ct] = await Promise.all(MASTER_TYPES.map((t) => rowsAt(t, date, format)));
+  const [u, m, b, tp, c] = await Promise.all(MASTER_TYPES.filter((t) => t !== 'condition-template').map((t) => rowsAt(t, date)));
+  const texts = async (methodName: string) =>
+    (await rowsAt('condition-template', date, { format, methodName })).rows.map((r) => String(r.text));
+  const conditions =
+    format === 'manual'
+      ? { conditionTemplates: await texts('') }
+      : {
+          conditionTemplates: [],
+          conditionSets: Object.fromEntries(await Promise.all(OPTIONS.methodName.map(async (n) => [n, await texts(n)] as const))),
+        };
   return {
     unitPrices: u.rows.map((r) => ({
       diameterMm: n(r.diameterMm),
@@ -83,15 +99,15 @@ export async function loadMasterSnapshot(format: EstimateFormat = 'standard', da
       tel: String(r.tel),
       fax: String(r.fax),
     })),
-    conditionTemplates: ct.rows.map((r) => String(r.text)),
+    ...conditions,
   };
 }
 
 /** マスタ画面用：指定日に有効なセットと、登録済みの適用開始日の一覧 */
-export async function getMaster(t: MasterType, date = todayIso(), format: EstimateFormat = 'standard') {
-  const cur = await rowsAt(t, date, format);
+export async function getMaster(t: MasterType, date = todayIso(), key: ConditionKey = DEFAULT_KEY) {
+  const cur = await rowsAt(t, date, key);
   const revs = (await table(t).findMany({
-    where: scope(t, format),
+    where: scope(t, key),
     distinct: ['validFrom'],
     select: { validFrom: true },
     orderBy: { validFrom: 'desc' },
@@ -146,7 +162,7 @@ const schemas = {
 };
 
 /** 指定の適用開始日のセットを丸ごと置き換える */
-export async function saveMaster(t: MasterType, validFromIso: string, rawItems: unknown, format: EstimateFormat = 'standard') {
+export async function saveMaster(t: MasterType, validFromIso: string, rawItems: unknown, key: ConditionKey = DEFAULT_KEY) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(validFromIso)) throw new HttpError(400, '適用開始日が不正です');
   const parsed = schemas[t].safeParse(rawItems);
   if (!parsed.success) throw new HttpError(400, '入力内容に誤りがあります', { issues: parsed.error.issues });
@@ -181,9 +197,9 @@ export async function saveMaster(t: MasterType, validFromIso: string, rawItems: 
         await tx.mCompany.createMany({ data: (items as z.infer<(typeof schemas)['company']>).map((i) => ({ ...i, validFrom })) });
         break;
       case 'condition-template':
-        await tx.mConditionTemplate.deleteMany({ where: { validFrom, format } });
+        await tx.mConditionTemplate.deleteMany({ where: { validFrom, ...scope(t, key) } });
         await tx.mConditionTemplate.createMany({
-          data: (items as { text: string }[]).map((i, idx) => ({ sortNo: idx + 1, text: i.text, validFrom, format })),
+          data: (items as { text: string }[]).map((i, idx) => ({ sortNo: idx + 1, text: i.text, validFrom, ...scope(t, key) })),
         });
         break;
     }

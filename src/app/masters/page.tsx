@@ -86,6 +86,14 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
   },
 ];
 
+/** 見積条件文の区分（METHOD_1 × METHOD_2） */
+type CondSet = { key: string; format: EstimateFormat; method: string; label: string };
+const COND_SETS: CondSet[] = [
+  ...OPTIONS.methodName.map((m) => ({ key: `standard:${m}`, format: 'standard' as const, method: m, label: m })),
+  { key: 'manual', format: 'manual', method: '', label: METHOD1_NAMES.manual },
+];
+const queryOf = (c: CondSet) => `&format=${c.format}&method=${encodeURIComponent(c.method)}`;
+
 export default function MastersPage() {
   const me = useMe();
   const isAdmin = me?.role === 'admin';
@@ -93,10 +101,11 @@ export default function MastersPage() {
   /** 社印・担当者印タブは単価系と作りが違う（適用開始日なし・画像）ので別コンポーネント */
   const isStamp = type === 'stamp' || type === 'person_stamp';
   const def = DEFS.find((d) => d.type === type) ?? DEFS[0];
-  /** 見積条件文は METHOD_1（見積の形式）ごとに別々に登録する */
-  const [format, setFormat] = useState<EstimateFormat>('standard');
+  /** 見積条件文は METHOD_1（見積の形式）と METHOD_2（工法）ごとに別々に登録する。手入力は工法が自由入力なので1つ */
+  const [condKey, setCondKey] = useState(COND_SETS[0].key);
+  const cond = COND_SETS.find((c) => c.key === condKey)!;
   const isCondition = type === 'condition-template';
-  const formatQuery = isCondition ? `&format=${format}` : '';
+  const condQuery = isCondition ? queryOf(cond) : '';
   const [items, setItems] = useState<Item[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const [revisions, setRevisions] = useState<string[]>([]);
@@ -108,14 +117,14 @@ export default function MastersPage() {
     setMsg(null);
     if (type === 'stamp' || type === 'person_stamp') return;
     try {
-      const r = await api<{ validFrom: string | null; items: Item[]; revisions: string[] }>(`/api/masters/${type}?date=${viewDate}${formatQuery}`);
+      const r = await api<{ validFrom: string | null; items: Item[]; revisions: string[] }>(`/api/masters/${type}?date=${viewDate}${condQuery}`);
       setItems(r.items);
       setCurrent(r.validFrom);
       setRevisions(r.revisions);
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
-  }, [type, viewDate, formatQuery]);
+  }, [type, viewDate, condQuery]);
   useEffect(() => {
     load();
   }, [load]);
@@ -124,24 +133,23 @@ export default function MastersPage() {
     setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
 
   const save = async () => {
-    if (!confirm(`${validFrom} 適用の「${def.name}${isCondition ? `（${METHOD1_NAMES[format]}）` : ''}」として保存しますか？\n同じ適用開始日の登録があれば置き換えます。保存済みの見積の金額は変わりません。`)) return;
+    if (!confirm(`${validFrom} 適用の「${def.name}${isCondition ? `（${cond.label}）` : ''}」として保存しますか？\n同じ適用開始日の登録があれば置き換えます。保存済みの見積の金額は変わりません。`)) return;
     try {
-      await api(`/api/masters/${type}`, { method: 'PUT', json: { validFrom, items, ...(isCondition ? { format } : {}) } });
-      setMsg({ kind: 'info', text: '保存しました' });
+      await api(`/api/masters/${type}`, { method: 'PUT', json: { validFrom, items, ...(isCondition ? { format: cond.format, method: cond.method } : {}) } });
       setViewDate(validFrom > todayIso() ? validFrom : todayIso());
       await load();
+      setMsg({ kind: 'info', text: '保存しました' }); // load() が表示を消すので最後に出す
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
   };
 
-  // 見積条件文：もう一方の METHOD_1 の条件文を後ろに足す（表示する日付で有効なもの）
-  const other: EstimateFormat = format === 'standard' ? 'manual' : 'standard';
-  const copyFromOther = async () => {
+  // 見積条件文：別の区分の条件文を後ろに足す（表示する日付で有効なもの）
+  const copyFromOther = async (other: CondSet) => {
     try {
-      const r = await api<{ items: Item[] }>(`/api/masters/condition-template?date=${viewDate}&format=${other}`);
+      const r = await api<{ items: Item[] }>(`/api/masters/condition-template?date=${viewDate}${queryOf(other)}`);
       setItems((xs) => [...xs, ...r.items.map((x) => ({ text: String(x.text) }))]);
-      setMsg({ kind: 'info', text: `「${METHOD1_NAMES[other]}」の${r.items.length}件を追加しました。「保存」を押すと登録されます。` });
+      setMsg({ kind: 'info', text: `「${other.label}」の${r.items.length}件を追加しました。「保存」を押すと登録されます。` });
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
@@ -196,14 +204,26 @@ export default function MastersPage() {
       {isCondition && (
         <div className="toolbar">
           <label htmlFor="cond-format">METHOD_1</label>
-          <select id="cond-format" value={format} onChange={(e) => setFormat(e.target.value as EstimateFormat)}>
+          <select
+            id="cond-format"
+            value={cond.format}
+            onChange={(e) => setCondKey(COND_SETS.find((c) => c.format === e.target.value)!.key)}
+          >
             {FORMATS.map((f) => (
               <option key={f} value={f}>
                 {METHOD1_NAMES[f]}
               </option>
             ))}
           </select>
-          <span className="muted">条件文は METHOD_1 ごとに別々に保存します。</span>
+          <label htmlFor="cond-method">METHOD_2</label>
+          <select id="cond-method" value={condKey} disabled={cond.format === 'manual'} onChange={(e) => setCondKey(e.target.value)}>
+            {COND_SETS.filter((c) => c.format === cond.format).map((c) => (
+              <option key={c.key} value={c.key}>
+                {c.method || '（自由入力のため共通）'}
+              </option>
+            ))}
+          </select>
+          <span className="muted">条件文は METHOD_1・METHOD_2 ごとに別々に保存します。</span>
         </div>
       )}
       <div className="toolbar">
@@ -290,7 +310,21 @@ export default function MastersPage() {
           {type === 'condition-template' && (
             <>
               <button onClick={() => textRef.current?.click()}>テキストから読み込み</button>
-              <button onClick={copyFromOther}>「{METHOD1_NAMES[other]}」の条件文を追加</button>
+              <select
+                aria-label="別の工法の条件文を追加"
+                value=""
+                onChange={(e) => {
+                  const o = COND_SETS.find((c) => c.key === e.target.value);
+                  if (o) copyFromOther(o);
+                }}
+              >
+                <option value="">別の工法の条件文を追加…</option>
+                {COND_SETS.filter((c) => c.key !== condKey).map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
               <input
                 ref={textRef}
                 type="file"

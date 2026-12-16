@@ -161,7 +161,10 @@ export interface MasterSnapshot {
   backhoes: Backhoe[];
   testPrices: TestPrice[];
   companies: Company[];
+  /** 見積条件文の初期文（手入力用、および工法別の条件文を持たない古い見積） */
   conditionTemplates: string[];
+  /** 工法（METHOD_2）→ 見積条件文の初期文。現在の見積書形式だけ */
+  conditionSets?: Record<string, string[]>;
 }
 
 // ---- 計算結果 ----
