@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { FORMAT_NAMES, OPTIONS, manualMethodsOf, standardMethodsOf } from '@/lib/calc/defaults';
+import { Fragment, useEffect, useState } from 'react';
+import { FORMAT_NAMES, OPTIONS, manualMethodsOf, personCaption, standardMethodsOf, type PersonRole } from '@/lib/calc/defaults';
 import { isBlankManual, sameManualLines } from '@/lib/calc/manual';
 import { conditionsOf, manualLinesOf } from '@/lib/calc/master';
 import type { MethodPair } from '@/lib/calc/types';
@@ -17,12 +17,13 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
   useEffect(() => {
     if (!readOnly) api<typeof sugg>('/api/suggestions').then(setSugg).catch(() => undefined);
   }, [readOnly]);
-  // 現場担当・営業担当の選択肢＝担当者印マスタの担当者名
+  // 担当者の選択肢＝担当者印マスタの担当者名
   const [persons, setPersons] = useState<string[]>([]);
   useEffect(() => {
     if (!readOnly) api<{ names: string[] }>('/api/person-stamps?names=1').then((r) => setPersons(r.names)).catch(() => undefined);
   }, [readOnly]);
-  const person = (k: 'costPerson' | 'submitPerson') => {
+  const person = (role: PersonRole) => {
+    const k = role === 'cost' ? 'costPerson' : 'submitPerson';
     const v = b[k] ?? '';
     // マスタから消えた・名前が変わった担当者も、保存済みの値は選択肢に残して表示する
     const opts = v && !persons.includes(v) ? [...persons, v] : persons;
@@ -159,10 +160,13 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
         {text('paymentTerms')}
         <label className="req">見積有効期限</label>
         {text('validity')}
-        <label>現場担当</label>
-        {person('costPerson')}
-        <label>営業担当</label>
-        {person('submitPerson')}
+        {/* 手入力用は表紙の印欄と同じ並び（見積担当・積算担当） */}
+        {(manual ? (['submit', 'cost'] as const) : (['cost', 'submit'] as const)).map((role) => (
+          <Fragment key={role}>
+            <label>{personCaption(input.format, role)}</label>
+            {person(role)}
+          </Fragment>
+        ))}
       </div>
       {!readOnly && !persons.length && (
         <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>

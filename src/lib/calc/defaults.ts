@@ -179,6 +179,15 @@ export const METHOD0_NAMES: Record<EstimateFormat, string> = { standard: 'GT⇔E
 export const STANDARD_METHOD1 = 'スラリー系機械撹拌式深層混合処理工法';
 /** 画面に出す見積の形式の名称 */
 export const FORMAT_NAMES: Record<EstimateFormat, string> = { standard: 'GT⇔ES見積形式', manual: '手入力用' };
+/** 担当者の役割。cost＝costPerson、submit＝submitPerson */
+export type PersonRole = 'cost' | 'submit';
+const PERSON_CAPTIONS: Record<EstimateFormat, Record<PersonRole, string>> = {
+  standard: { cost: '現場担当', submit: '営業担当' },
+  manual: { cost: '積算担当', submit: '見積担当' },
+};
+/** 担当者の名称（画面と表紙の印欄で共用） */
+export const personCaption = (format: EstimateFormat | undefined, role: PersonRole) => PERSON_CAPTIONS[format ?? 'standard'][role];
+
 export const FORMATS = ['standard', 'manual'] as const;
 export const isFormat = (v: unknown): v is EstimateFormat => v === 'standard' || v === 'manual';
 

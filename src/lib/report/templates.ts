@@ -1,6 +1,6 @@
 // 帳票 A〜J の HTML（F＝数量算定表、G＝見積条件、H＝原価計算、I・J＝手入力用の表紙・内訳明細書）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
 import type { CalcResult, EstimateFormat, EstimateInput, EstimateLine, ManualLineInput, MasterSnapshot } from '../calc/types';
-import { METHOD0_NAMES, STANDARD_METHOD1 } from '../calc/defaults';
+import { METHOD0_NAMES, STANDARD_METHOD1, personCaption, type PersonRole } from '../calc/defaults';
 import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import { companyOf } from '../calc/master';
 import { COST_SHEET_ROWS, calcCostSheet, type CostSheetRowDef, type CostSheetValues } from '../calc/costSheet';
@@ -277,12 +277,6 @@ function issuerBlock(d: ReportData, code: string, withBranch: boolean, below = '
   return html + '</div>';
 }
 
-export type PersonRole = 'cost' | 'submit';
-const PERSON_CAPTION: Record<PersonRole, string> = { cost: '現場担当', submit: '営業担当' };
-/** 手入力用の表紙での見出し */
-const MANUAL_PERSON_CAPTION: Record<PersonRole, string> = { cost: '積算担当', submit: '見積担当' };
-/** 担当者印欄の見出し */
-export const personCaption = (d: ReportData, role: PersonRole) => (d.input.format === 'manual' ? MANUAL_PERSON_CAPTION : PERSON_CAPTION)[role];
 
 /** 担当者印欄。枠は常に出し、押印時に担当者印があれば枠の中に入れる */
 function personsHtml(d: ReportData, roles: PersonRole[]) {
@@ -291,7 +285,7 @@ function personsHtml(d: ReportData, roles: PersonRole[]) {
     .map((r) => {
       const src = d.personStamps?.[r];
       const img = src ? `<img src="${esc(src)}" alt="">` : '';
-      return `<div class="p"><div class="cap">${personCaption(d, r)}</div><div class="box">${img}</div></div>`;
+      return `<div class="p"><div class="cap">${personCaption(d.input.format, r)}</div><div class="box">${img}</div></div>`;
     })
     .join('');
   return `<div class="persons">${cells}</div>`;

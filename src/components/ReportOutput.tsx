@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useMe } from '@/lib/client/useMe';
 import { api } from '@/lib/client/api';
+import { personCaption } from '@/lib/calc/defaults';
 import type { EstimateFormat } from '@/lib/calc/types';
 import type { EstimateDto } from '@/lib/estimate/view';
 import { ISSUERS, REPORT_NAMES, VIEWER_KINDS, kindsOf, setsOf, type ReportKind } from '@/lib/report/templates';
@@ -132,11 +133,11 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
             <>
               <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                 <input type="checkbox" checked={sstamp} onChange={(e) => setSstamp(e.target.checked)} />
-                営業担当印を押印
+                {personCaption('manual', 'submit')}印を押印
               </label>
               <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                 <input type="checkbox" checked={pstamp} onChange={(e) => setPstamp(e.target.checked)} />
-                現場担当印を押印
+                {personCaption('manual', 'cost')}印を押印
               </label>
             </>
           )}

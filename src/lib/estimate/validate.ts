@@ -32,8 +32,8 @@ export const inputSchema = z.object({
     validity: reqStr('見積有効期限'),
     // 工法の選択肢はマスタで変わる。一覧から消えた工法の見積も保存できるよう、一覧との照合はしない
     methodName: z.string().min(1, '工法説明2を選んでください').max(METHOD_NAME_MAX).optional(),
-    costPerson: z.string().trim().max(50, '現場担当は50文字以内').optional(),
-    submitPerson: z.string().trim().max(50, '営業担当は50文字以内').optional(),
+    costPerson: z.string().trim().max(50, '担当者名は50文字以内').optional(),
+    submitPerson: z.string().trim().max(50, '担当者名は50文字以内').optional(),
   }),
   rows: z
     .array(
