@@ -4,7 +4,7 @@ import { COST_SHEET_ROWS, calcCostSheet } from '../calc/costSheet';
 import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import type { EstimateLine } from '../calc/types';
 import { circled, wareki } from '../format';
-import { REPORT_NAMES, company, genkaTotal, kindsOf, manualSummaryName, method1Name, methodName, type ReportData, type ReportKind } from './templates';
+import { GENKA_LABEL, REPORT_NAMES, company, genkaTotal, kindsOf, manualSummaryName, method1Name, methodName, type ReportData, type ReportKind } from './templates';
 
 type Ws = ExcelJS.Worksheet;
 type Wb = ExcelJS.Workbook;
@@ -141,8 +141,10 @@ function cover(wb: Wb, ws: Ws, d: ReportData, o: CoverOpts) {
   let r = 11;
   for (const [label, v] of o.net ?? []) {
     put(ws, `A${r}`, label, { font: { size: 13 } });
-    ws.mergeCells(`B${r}:C${r}`);
-    put(ws, `B${r}`, v, { font: { size: 13 }, numFmt: YEN_MARK, alignment: { horizontal: 'right' } });
+    // 手入力用の「当社NET(税抜)」は A 列に収まらないので、名称を A・B、金額を C・D に置く
+    const [from, to] = d.input.format === 'manual' ? ['C', 'D'] : ['B', 'C'];
+    ws.mergeCells(`${from}${r}:${to}${r}`);
+    put(ws, `${from}${r}`, v, { font: { size: 13 }, numFmt: YEN_MARK, alignment: { horizontal: 'right' } });
     r++;
   }
   if (o.net?.length) r++;
@@ -519,7 +521,7 @@ export async function renderExcel(kinds: ReportKind[], d: ReportData): Promise<B
         costSheet(ws, d);
         break;
       case 'I':
-        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: 'GT', withBranch: true, net: d.genka ? [['原価計', genkaTotal(d)]] : undefined, persons: ['cost'], bottom: (row) => manualSummary(ws, d, row) });
+        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: 'GT', withBranch: true, net: d.genka ? [[GENKA_LABEL, genkaTotal(d)]] : undefined, persons: ['cost'], bottom: (row) => manualSummary(ws, d, row) });
         break;
       case 'J':
         manualDetail(ws, d);

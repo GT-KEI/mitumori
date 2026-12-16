@@ -168,6 +168,8 @@ export interface ReportData {
   genka?: boolean;
 }
 
+/** 原価計算の「原価計」を表紙に載せるときの名称 */
+export const GENKA_LABEL = '当社NET(税抜)';
 /** 原価計算の「原価計」（全列の合計） */
 export const genkaTotal = (d: ReportData) => calcCostSheet(d.input.costSheet).total.total;
 
@@ -367,7 +369,7 @@ ${discount}
 <tr class="total"><td class="c" colspan="4">合　　計</td><td class="r g">${esc(yen(m.total))}</td><td></td></tr>
 </tbody></table></div>`;
   return cover(d, d.input.basic.customerName, m.total, 'GT', true, '', {
-    afterTax: d.genka ? netTable([['原価計', yenMark(genkaTotal(d))]]) : '',
+    afterTax: d.genka ? netTable([[GENKA_LABEL, yenMark(genkaTotal(d))]]) : '',
     persons: ['cost'],
     bottom,
     cls: 'manual-cover',

@@ -106,7 +106,7 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
           {manual && internal && (
             <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
               <input type="checkbox" checked={genka} onChange={(e) => setGenka(e.target.checked)} />
-              原価計を記載（I）
+              当社NET(税抜) を記載（I）
             </label>
           )}
           {!manual && (
@@ -123,7 +123,7 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
           )}
         </div>
         <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
-          帳票は最後に保存した版の内容で作成されます。{mode === 'excel' && 'EXCELは帳票ごとに1シートで、値と書式だけが入ります（計算式は入りません。社印は登録した画像があるときだけ入ります）。'}{!manual && '客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載ります）。'}{manual && internal && '客先に渡すときは「原価計を記載」のチェックを外してください。'}
+          帳票は最後に保存した版の内容で作成されます。{mode === 'excel' && 'EXCELは帳票ごとに1シートで、値と書式だけが入ります（計算式は入りません。社印は登録した画像があるときだけ入ります）。'}{!manual && '客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載ります）。'}{manual && internal && '客先に渡すときは「当社NET(税抜) を記載」のチェックを外してください。'}
         </p>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <button disabled={!kinds.length} onClick={() => setPreviewUrl(`/api/estimates/${params.id}/report?kinds=${q}&t=${Date.now()}`)}>
