@@ -122,7 +122,7 @@ const manualSchema = z.object({
         }),
       )
       .max(MAX_MANUAL_LINES, `内訳は最大${MAX_MANUAL_LINES}行です`),
-    discount: z.number().int('円の整数で入力してください').min(0, '値引きは0以上で入力してください'),
+    discount: z.number().int('円の整数で入力してください').max(0, '値引きはマイナスで入力してください'),
   }),
   conditions: z.array(z.string()),
 });

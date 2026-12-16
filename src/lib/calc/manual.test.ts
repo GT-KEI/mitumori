@@ -34,7 +34,7 @@ const hinagata: ManualInput = {
     emptyManualLine('heading', '【間接費】'),
     item('諸経費', 1, '式', null, 5072500), // 単価は空で金額を直接入力
   ],
-  discount: 1275000,
+  discount: -1275000,
 };
 
 describe('手入力用の見積（一般見積書ひな形）', () => {
@@ -69,7 +69,7 @@ describe('手入力用の見積（一般見積書ひな形）', () => {
     Object.assign(input.basic, { customerName: '客先', projectName: '工事', projectSite: '場所' });
     expect(validateInput(input, DEFAULT_MASTER)).toEqual({});
     input.manual.lines[3].qty = null;
-    input.manual.discount = -1;
+    input.manual.discount = 1; // 値引きはマイナスで入力する
     expect(Object.keys(validateInput(input, DEFAULT_MASTER)).sort()).toEqual(['manual.discount', 'manual.lines.3.qty']);
     // 金額が1つも無い内訳は保存できない
     expect(validateInput({ ...input, manual: defaultManual() }, DEFAULT_MASTER)['manual.lines']).toBeTruthy();

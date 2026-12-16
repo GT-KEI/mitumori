@@ -69,7 +69,7 @@ export function calcManual(m: ManualInput): ManualResult {
     all = all.plus(a ?? 0);
     return { kind: l.kind, amount: a === null ? null : num(a) };
   });
-  return { lines, detailTotal: num(all), discount: m.discount, total: num(all.minus(D(m.discount))) };
+  return { lines, detailTotal: num(all), discount: m.discount, total: num(all.plus(D(m.discount))) };
 }
 
 /** calculate() の結果の形にする（一覧・版履歴は submit.total を御見積金額として使う） */

@@ -346,7 +346,7 @@ export function manualSummaryName(d: ReportData) {
 function manualCover(d: ReportData) {
   const m = d.result.manual!;
   const discount = m.discount
-    ? `<tr><td>値引き</td><td></td><td></td><td></td><td class="r">${esc(yen(-m.discount))}</td><td></td></tr>`
+    ? `<tr><td>値引き</td><td></td><td></td><td></td><td class="r">${esc(yen(m.discount))}</td><td></td></tr>`
     : '';
   const bottom = `<div class="summary"><div class="cap">【工事仕様】</div>
 <table class="detail lines">

@@ -135,7 +135,7 @@ export function ManualTab({ input, set, result, readOnly, errors }: TabProps) {
       <div className="form fit">
         <label>内訳合計</label>
         <div className="r">{yen(res?.detailTotal)} 円</div>
-        <label>値引き</label>
+        <label>値引き（マイナスで入力）</label>
         <div>
           <IntInput value={m.discount} readOnly={readOnly} error={errors['manual.discount']} suffix="円" onChange={(v) => edit((x) => void (x.discount = v))} />
           <ErrorText error={errors['manual.discount']} />

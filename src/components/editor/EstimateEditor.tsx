@@ -235,7 +235,7 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
                 <dt>内訳合計</dt>
                 <dd>{yen(manual.detailTotal)} 円</dd>
                 <dt>値引き</dt>
-                <dd>{yen(-manual.discount || 0)} 円</dd>
+                <dd>{yen(manual.discount)} 円</dd>
               </>
             )}
             {std && (

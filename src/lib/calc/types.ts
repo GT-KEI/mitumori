@@ -106,7 +106,7 @@ export interface ManualLineInput {
 /** 手入力用の見積（一般見積書ひな形.xlsx 相当） */
 export interface ManualInput {
   lines: ManualLineInput[];
-  discount: number; // 値引き（正の数）
+  discount: number; // 値引き（マイナスの数。無ければ 0）
 }
 
 /** 見積1件の入力値一式 */
@@ -244,7 +244,7 @@ export interface ManualResult {
   lines: ManualLineResult[];
   detailTotal: number; // 内訳合計
   discount: number;
-  total: number; // 御見積金額＝内訳合計−値引き
+  total: number; // 御見積金額＝内訳合計＋値引き（マイナス）
 }
 
 export interface CalcResult {

@@ -275,7 +275,7 @@ function manualSummary(ws: Ws, d: ReportData, start: number): number {
     i === 2 ? { alignment: { horizontal: 'center' } } : i === 1 || i === 4 ? { numFmt: YEN } : i === 0 ? { alignment: { shrinkToFit: true } } : {};
   row(['名称・規格', '数　量', '単位', '単　価', '金　額', '備　考'], () => headStyle);
   row([manualSummaryName(d), 1, '式', null, m.detailTotal, '別紙内訳明細書参照'], cell);
-  if (m.discount) row(['値引き', null, null, null, -m.discount, null], cell);
+  if (m.discount) row(['値引き', null, null, null, m.discount, null], cell);
   row(['合　　計', null, null, null, m.total, null], (i) => ({ ...cell(i), font: { bold: true }, ...(i === 0 ? { alignment: { horizontal: 'center' } } : {}) }));
   return r;
 }
