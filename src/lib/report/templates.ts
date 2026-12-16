@@ -4,7 +4,7 @@ import { METHOD0_NAMES, STANDARD_METHOD1, personCaption, type PersonRole } from 
 import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import { companyOf } from '../calc/master';
 import { COST_SHEET_ROWS, calcCostSheet, type CostSheetRowDef, type CostSheetValues } from '../calc/costSheet';
-import { circled, pct, qty, wareki, yen, yenMark } from '../format';
+import { pct, qty, wareki, yen, yenMark } from '../format';
 
 export type ReportKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J';
 /** GT⇔ES見積形式の帳票（この順に出力する） */
@@ -138,8 +138,6 @@ table.detail.fixed15 tr { height: 8mm; }
 .project { margin: 0 0 3mm; position: relative; }
 .project .page { position: absolute; right: 0; top: 0; background: #fff; padding-left: 3mm; }
 ol.cond { list-style: none; padding: 0; margin: 0; line-height: 1.8; }
-ol.cond li { display: flex; gap: 2mm; }
-ol.cond .n { flex: 0 0 7mm; }
 table.qty { font-size: 8.5pt; }
 table.qty th { padding: 1mm 1mm; }
 table.qty td { padding: 1mm 1.2mm; }
@@ -419,10 +417,11 @@ ${k === pages.length - 1 ? total : ''}
     .join('\n');
 }
 
+/** 見積条件（G）。番号は画面だけに出し、帳票には出さない */
 function conditions(d: ReportData) {
   const items = d.input.conditions
     .filter((t) => t.trim())
-    .map((t, i) => `<li><span class="n">${circled(i + 1)}</span><span>${esc(t)}</span></li>`)
+    .map((t) => `<li>${esc(t)}</li>`)
     .join('');
   return `<section class="sheet">
 <h1 class="title g">御　見　積　条　件</h1>

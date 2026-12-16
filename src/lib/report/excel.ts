@@ -3,7 +3,7 @@ import ExcelJS from 'exceljs';
 import { COST_SHEET_ROWS, calcCostSheet } from '../calc/costSheet';
 import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import type { EstimateLine } from '../calc/types';
-import { circled, wareki } from '../format';
+import { wareki } from '../format';
 import { personCaption, type PersonRole } from '../calc/defaults';
 import { GENKA_LABEL, ISSUERS, REPORT_NAMES, company, genkaTotal, kindsOf, manualSummaryName, method1Name, methodName, pageText, type ReportData, type ReportKind } from './templates';
 
@@ -435,15 +435,14 @@ function quantitySheet(ws: Ws, d: ReportData) {
 // ---- 見積条件（G） ----
 
 function conditions(ws: Ws, d: ReportData) {
-  setupSheet(ws, [5, 140]);
+  setupSheet(ws, [140, 5]);
   title(ws, 'A2:B2', '御　見　積　条　件');
   put(ws, 'A3', projectText(d, true));
   let r = 5;
   d.input.conditions
     .filter((t) => t.trim())
-    .forEach((t, i) => {
-      put(ws, `A${r}`, circled(i + 1), { alignment: { vertical: 'top', horizontal: 'center' } });
-      put(ws, `B${r}`, t, { alignment: { vertical: 'top', wrapText: true } });
+    .forEach((t) => {
+      put(ws, `A${r}`, t, { alignment: { vertical: 'top', wrapText: true } });
       r++;
     });
 }
