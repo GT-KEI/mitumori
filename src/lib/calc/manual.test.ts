@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from './index';
-import { calcManual, defaultManual, emptyManualLine, isBlankManual, printedLines, sameManualLines } from './manual';
+import { calcManual, defaultManual, emptyManualLine, isBlankManual, manualPages, printedLines, sameManualLines } from './manual';
 import { DEFAULT_MASTER, OPTIONS, defaultInput } from './defaults';
 import { validateInput } from '../estimate/validate';
 import type { ManualInput, ManualLineInput } from './types';
@@ -110,5 +110,20 @@ describe('マスタ「内訳明細書」', () => {
     const reordered = template.map((l) => Object.fromEntries(Object.entries(l).reverse()) as unknown as ManualLineInput);
     expect(sameManualLines(template, reordered)).toBe(true);
     expect(sameManualLines(template, [...template, emptyManualLine()])).toBe(false);
+  });
+});
+
+describe('帳票のページ分け', () => {
+  const pages = (n: number) => manualPages({ lines: Array.from({ length: n }, (_, i) => item(String(i), 1, '式', 1)), discount: 0 });
+  it('どのページも必ず15行。最大45行で3ページ', () => {
+    expect([0, 1, 15, 16, 30, 31, 45].map((n) => pages(n).length)).toEqual([1, 1, 1, 2, 2, 3, 3]);
+    expect(pages(31).every((p) => p.length === 15)).toBe(true);
+    expect(pages(31)[2][0].name).toBe('30');
+    expect(manualPages(undefined)).toHaveLength(1);
+  });
+  it('46行は入力エラー', () => {
+    const e = (n: number) => validateInput({ ...defaultInput(DEFAULT_MASTER, '2026-12-16', 'manual'), manual: { lines: pages(45).flat().concat(pages(1)[0]).slice(0, n), discount: 0 } }, DEFAULT_MASTER)['manual.lines'];
+    expect(e(45)).toBeUndefined();
+    expect(e(46)).toContain('45行');
   });
 });

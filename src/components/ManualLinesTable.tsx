@@ -1,5 +1,5 @@
 'use client';
-import { MANUAL_KINDS, MAX_MANUAL_LINES, emptyManualLine } from '@/lib/calc/manual';
+import { MANUAL_KINDS, MANUAL_PAGE_LINES, MAX_MANUAL_LINES, emptyManualLine } from '@/lib/calc/manual';
 import type { ManualLineInput, ManualLineKind, ManualResult } from '@/lib/calc/types';
 import { yen } from '@/lib/format';
 import { NumInput, Select, TextInput } from './fields';
@@ -124,6 +124,9 @@ export function ManualLinesTable({ lines, result: res, readOnly, error, edit }: 
               ＋ {MANUAL_KINDS[k]}
             </button>
           ))}
+          <span className="muted" style={{ fontSize: 12 }}>
+            {lines.length}行／最大{MAX_MANUAL_LINES}行（帳票は{MANUAL_PAGE_LINES}行ごとに1ページ）
+          </span>
         </div>
       )}
     </>

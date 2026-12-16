@@ -1,7 +1,7 @@
 // EXCEL出力：帳票 A〜J を1つずつシートにした .xlsx を作る（PDF の帳票と同じ内容。値と書式のみで計算式は入れない）
 import ExcelJS from 'exceljs';
 import { COST_SHEET_ROWS, calcCostSheet } from '../calc/costSheet';
-import { printedLines } from '../calc/manual';
+import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import type { EstimateLine } from '../calc/types';
 import { circled, wareki } from '../format';
 import { REPORT_NAMES, company, kindsOf, manualSummaryName, method1Name, methodName, type ReportData, type ReportKind } from './templates';
@@ -281,15 +281,20 @@ function manualSummary(ws: Ws, d: ReportData, start: number): number {
   return r;
 }
 
+/** 1ページ15行（manualPages）。15行ごとに改ページし、合計の行は最後のページの15行の下に付ける */
 function manualDetail(ws: Ws, d: ReportData) {
   const m = d.result.manual!;
   setupSheet(ws, [26, 38, 7, 10, 14, 16, 16]);
   title(ws, 'A2:G2', '内　訳　明　細　書');
   put(ws, 'A3', projectText(d, true));
   ['名　称', '仕　様', '単位', '数　量', '単　価', '金　額', '備　考'].forEach((h, i) => put(ws, `${String.fromCharCode(65 + i)}5`, h, headStyle));
-  ws.pageSetup.printTitlesRow = '5:5'; // 2ページ目以降にも見出し行
+  ws.pageSetup.printTitlesRow = '1:5'; // 2ページ目以降にもタイトルから見出し行まで
+  // 「幅に合わせる」だと改ページの指定が効かないので、用紙幅になる倍率を直接指定する
+  ws.pageSetup.fitToPage = false;
+  ws.pageSetup.scale = 88;
   let r = 6;
-  printedLines(d.input.manual).forEach((l, i) => {
+  const lines = manualPages(d.input.manual).flat();
+  lines.forEach((l, i) => {
     const isItem = l.kind === 'item';
     const font = l.kind === 'subtotal' || l.kind === 'running' ? { bold: true } : {};
     const fit = { shrinkToFit: true };
@@ -302,12 +307,18 @@ function manualDetail(ws: Ws, d: ReportData) {
     put(ws, `E${r}`, isItem ? l.unitPrice : null, { border: box, numFmt: YEN });
     put(ws, `F${r}`, m.lines[i]?.amount ?? null, { border: box, numFmt: YEN, font });
     put(ws, `G${r}`, l.remark, { border: box, alignment: fit });
+    if ((i + 1) % MANUAL_PAGE_LINES === 0 && i + 1 < lines.length) ws.getRow(r).addPageBreak();
     r++;
   });
   ws.mergeCells(`A${r}:E${r}`);
   put(ws, `A${r}`, '合　　計', { border: box, alignment: { horizontal: 'center' }, font: { bold: true } });
   put(ws, `F${r}`, m.detailTotal, { border: box, numFmt: YEN, font: { name: GOTHIC, bold: true } });
   put(ws, `G${r}`, '', { border: box });
+  // 見出し行から合計まで、同じ高さ・上下中央にそろえる
+  for (let k = 5; k <= r; k++) {
+    ws.getRow(k).height = 24;
+    ws.getRow(k).eachCell((c) => void (c.alignment = { ...c.alignment, vertical: 'middle' }));
+  }
 }
 
 // ---- 数量算定表（F） ----

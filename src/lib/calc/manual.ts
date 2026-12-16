@@ -2,7 +2,9 @@
 import { D, floor, num, type Dec } from './decimal';
 import type { CalcResult, ManualInput, ManualLineInput, ManualLineKind, ManualResult } from './types';
 
-export const MAX_MANUAL_LINES = 100;
+/** 内訳明細書は1ページ15行、最大3ページ */
+export const MANUAL_PAGE_LINES = 15;
+export const MAX_MANUAL_LINES = 45;
 
 export const MANUAL_KINDS: Record<ManualLineKind, string> = {
   heading: '見出し',
@@ -23,7 +25,7 @@ export const emptyManualLine = (kind: ManualLineKind = 'item', name = '', unit =
 });
 
 /** 新規作成時の内訳の行数 */
-export const DEFAULT_MANUAL_LINES = 15;
+export const DEFAULT_MANUAL_LINES = MANUAL_PAGE_LINES;
 
 export const blankManualLines = (): ManualLineInput[] => Array.from({ length: DEFAULT_MANUAL_LINES }, () => emptyManualLine());
 
@@ -50,6 +52,18 @@ export function printedLines(m: ManualInput | undefined): ManualLineInput[] {
   let end = lines.length;
   while (end > 0 && isBlankLine(lines[end - 1])) end--;
   return lines.slice(0, end);
+}
+
+/**
+ * 帳票のページごとの行。どのページも必ず15行にする（足りない分は空欄の明細。内訳が空でも1ページ）。
+ * k ページ目の i 行目は、入力の k×15＋i 行目
+ */
+export function manualPages(m: ManualInput | undefined): ManualLineInput[][] {
+  const lines = printedLines(m);
+  const pages = Math.max(1, Math.ceil(lines.length / MANUAL_PAGE_LINES));
+  return Array.from({ length: pages }, (_, k) =>
+    Array.from({ length: MANUAL_PAGE_LINES }, (_, i) => lines[k * MANUAL_PAGE_LINES + i] ?? emptyManualLine()),
+  );
 }
 
 /** 明細の金額＝INT(数量×単価)。単価が空なら直接入力の金額。どちらも無ければ null */

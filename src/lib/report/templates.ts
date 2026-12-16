@@ -1,7 +1,7 @@
 // 帳票 A〜J の HTML（F＝数量算定表、G＝見積条件、H＝原価計算、I・J＝手入力用の表紙・内訳明細書）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
-import type { CalcResult, EstimateFormat, EstimateInput, EstimateLine, MasterSnapshot } from '../calc/types';
+import type { CalcResult, EstimateFormat, EstimateInput, EstimateLine, ManualLineInput, MasterSnapshot } from '../calc/types';
 import { METHOD1_NAMES } from '../calc/defaults';
-import { printedLines } from '../calc/manual';
+import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import { companyOf } from '../calc/master';
 import { COST_SHEET_ROWS, calcCostSheet, type CostSheetRowDef, type CostSheetValues } from '../calc/costSheet';
 import { circled, pct, qty, wareki, yen, yenMark } from '../format';
@@ -128,8 +128,8 @@ table.detail.lines th, table.detail.lines td { white-space: nowrap; overflow: hi
 .summary .cap { margin: 0 0 1mm; }
 .summary table.detail th, .summary table.detail td { padding: 1mm 1.5mm; }
 table.detail tr.em td { font-weight: bold; }
-/* 手入力用の内訳が19〜22行のときは行間だけ詰めて1ページに収める（23〜26行は .dense） */
-.snug table.detail th, .snug table.detail td { padding-top: .7mm; padding-bottom: .7mm; }
+/* 手入力用の内訳：1ページ15行＋合計。空欄の行も同じ高さにする */
+table.detail.fixed15 tr { height: 8mm; }
 .project { margin: 0 0 3mm; }
 ol.cond { list-style: none; padding: 0; margin: 0; line-height: 1.8; }
 ol.cond li { display: flex; gap: 2mm; }
@@ -361,31 +361,32 @@ ${discount}
 }
 
 /** 手入力用の内訳明細書。見出し・途中の空行も入力どおりに出す（末尾の空欄の行は省く） */
+/** 1ページ15行（manualPages）。合計の行は最後のページの15行の下に付ける */
 function manualDetail(d: ReportData) {
   const m = d.result.manual!;
-  const lines = printedLines(d.input.manual);
-  const body = lines
-    .map((l, i) => {
-      const amount = esc(yen(m.lines[i]?.amount));
-      if (l.kind === 'item') {
-        return `<tr><td>${esc(l.name)}</td><td>${esc(l.spec)}</td><td class="c">${esc(l.unit)}</td><td class="r">${esc(qty(l.qty, 3))}</td>
+  const row = (l: ManualLineInput, i: number) => {
+    const amount = esc(yen(m.lines[i]?.amount));
+    if (l.kind === 'item') {
+      return `<tr><td>${esc(l.name)}</td><td>${esc(l.spec)}</td><td class="c">${esc(l.unit)}</td><td class="r">${esc(qty(l.qty, 3))}</td>
 <td class="r">${esc(yen(l.unitPrice))}</td><td class="r">${amount}</td><td>${esc(l.remark)}</td></tr>`;
-      }
-      const text = l.spec ? `${l.name}　${l.spec}` : l.name;
-      return `<tr class="${l.kind === 'heading' ? '' : 'em'}"><td colspan="2">${esc(text) || '&nbsp;'}</td><td></td><td></td><td></td><td class="r">${amount}</td><td>${esc(l.remark)}</td></tr>`;
-    })
-    .join('');
-  const n = lines.length;
-  const cls = n > 18 && n <= 22 ? ' snug' : n > 22 && n <= 26 ? ' dense' : '';
-  return `<section class="sheet${cls}">
+    }
+    const text = l.spec ? `${l.name}　${l.spec}` : l.name;
+    return `<tr class="${l.kind === 'heading' ? '' : 'em'}"><td colspan="2">${esc(text)}</td><td></td><td></td><td></td><td class="r">${amount}</td><td>${esc(l.remark)}</td></tr>`;
+  };
+  const total = `<tr class="total"><td class="c" colspan="5">合　　計</td><td class="r g">${esc(yen(m.detailTotal))}</td><td></td></tr>`;
+  return manualPages(d.input.manual)
+    .map(
+      (lines, k, pages) => `<section class="sheet">
 <h1 class="title g">内　訳　明　細　書</h1>
 ${projectLine(d, true)}
-<table class="detail lines">
+<table class="detail lines fixed15">
 ${DETAIL_HEAD}
-<tbody>${body}
-<tr class="total"><td class="c" colspan="5">合　　計</td><td class="r g">${esc(yen(m.detailTotal))}</td><td></td></tr>
+<tbody>${lines.map((l, i) => row(l, k * MANUAL_PAGE_LINES + i)).join('')}
+${k === pages.length - 1 ? total : ''}
 </tbody></table>
-</section>`;
+</section>`,
+    )
+    .join('\n');
 }
 
 function conditions(d: ReportData) {
