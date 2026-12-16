@@ -279,8 +279,10 @@ function issuerBlock(d: ReportData, code: string, withBranch: boolean, below = '
 
 export type PersonRole = 'cost' | 'submit';
 const PERSON_CAPTION: Record<PersonRole, string> = { cost: '現場担当', submit: '営業担当' };
-/** 担当者印欄の見出し。手入力用はどちらも「担当印」 */
-export const personCaption = (d: ReportData, role: PersonRole) => (d.input.format === 'manual' ? '担当印' : PERSON_CAPTION[role]);
+/** 手入力用の表紙での見出し */
+const MANUAL_PERSON_CAPTION: Record<PersonRole, string> = { cost: '積算担当', submit: '見積担当' };
+/** 担当者印欄の見出し */
+export const personCaption = (d: ReportData, role: PersonRole) => (d.input.format === 'manual' ? MANUAL_PERSON_CAPTION : PERSON_CAPTION)[role];
 
 /** 担当者印欄。枠は常に出し、押印時に担当者印があれば枠の中に入れる */
 function personsHtml(d: ReportData, roles: PersonRole[]) {
