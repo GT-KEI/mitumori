@@ -4,7 +4,7 @@ import { HttpError, canSeeInternal } from '../server/auth';
 import { loadMasterSnapshot } from '../server/masters';
 import { calculate } from '../calc';
 import type { CalcResult, CostSheetColumn, EstimateFormat, EstimateInput, EstimateParams, ManualInput, MasterSnapshot } from '../calc/types';
-import { DEFAULT_PARAMS, OPTIONS, STANDARD_METHOD1 } from '../calc/defaults';
+import { DEFAULT_PARAMS, OPTIONS, QUANTITY_PARAMS, STANDARD_METHOD1 } from '../calc/defaults';
 import { validateInput } from './validate';
 import { redactInput, redactResult, type EstimateDto } from './view';
 import type { SessionPayload } from '../session';
@@ -24,7 +24,8 @@ const formatOf = (e: { format: string }): EstimateFormat => (e.format === 'manua
 /** 見積の形式は作成時に決まり、以後は変えない。手入力用では使わない項目を既定値にそろえる */
 function withFormat(input: EstimateInput, format: EstimateFormat): EstimateInput {
   if (format === 'standard') return { ...input, format, manual: undefined };
-  return { ...input, format, rows: [], params: { ...DEFAULT_PARAMS } };
+  const quantityParams = Object.fromEntries(QUANTITY_PARAMS.map((k) => [k, input.params[k]]));
+  return { ...input, format, params: { ...DEFAULT_PARAMS, ...quantityParams } };
 }
 
 /** METHOD_1 を持つ前に作った手入力用の下書き・版には、見積の METHOD_1 を補う */

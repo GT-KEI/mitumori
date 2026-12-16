@@ -5,7 +5,7 @@ import { NumInput, TextInput } from '../fields';
 import type { TabProps } from './types';
 import type { EstimateParams, QuantityRowInput } from '@/lib/calc/types';
 
-/** ② 数量算定（数量算定表） */
+/** ② 数量算定（数量算定表）。手入力用では任意の入力で、見積内訳の金額には使わない */
 export function QuantityTab({ input, set, result, master, readOnly, errors }: TabProps) {
   const q = result.quantity;
   const p = input.params;
@@ -30,6 +30,11 @@ export function QuantityTab({ input, set, result, master, readOnly, errors }: Ta
     <>
       <div className="card">
         <h2 style={{ marginTop: 0 }}>数量算定明細（最大{MAX_ROWS}行）</h2>
+        {input.format === 'manual' && (
+          <p className="muted" style={{ fontSize: 12 }}>
+            数量の計算用です。見積内訳の数量・金額には反映されません。使わないときは空欄のままで保存できます。
+          </p>
+        )}
         {errors.rows && <div className="notice error">{errors.rows}</div>}
         <table className="grid">
           <thead>

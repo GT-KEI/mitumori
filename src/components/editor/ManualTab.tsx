@@ -9,7 +9,7 @@ import { ErrorText, IntInput } from '../fields';
 import { ManualLinesTable } from '../ManualLinesTable';
 import type { TabProps } from './types';
 
-/** 手入力用 ② 見積内訳（一般見積書ひな形の「見積明細書」と「見積書」の値引き・合計） */
+/** 手入力用 ③ 見積内訳（一般見積書ひな形の「見積明細書」と「見積書」の値引き・合計） */
 export function ManualTab({ input, set, result, readOnly, errors }: TabProps) {
   const m = input.manual ?? { lines: [], discount: 0 };
   const res = result.manual;

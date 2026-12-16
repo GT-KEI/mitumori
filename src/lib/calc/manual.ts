@@ -1,6 +1,6 @@
 // 手入力用の見積（一般見積書ひな形.xlsx）の計算
 import { D, floor, num, type Dec } from './decimal';
-import type { CalcResult, ManualInput, ManualLineInput, ManualLineKind, ManualResult } from './types';
+import type { CalcResult, ManualInput, ManualLineInput, ManualLineKind, ManualResult, QuantityResult } from './types';
 
 /** 内訳明細書は1ページ15行、最大3ページ */
 export const MANUAL_PAGE_LINES = 15;
@@ -91,8 +91,8 @@ export function calcManual(m: ManualInput): ManualResult {
   return { lines, detailTotal: num(all), discount: m.discount, total: num(all.plus(D(m.discount))) };
 }
 
-/** calculate() の結果の形にする（一覧・版履歴は submit.total を御見積金額として使う） */
-export function manualCalcResult(input: ManualInput | undefined): CalcResult {
+/** calculate() の結果の形にする（版履歴は submit.total を御見積金額として使う）。数量算定は参考で、内訳の金額には使わない */
+export function manualCalcResult(input: ManualInput | undefined, quantity: QuantityResult): CalcResult {
   const src = input ?? { lines: [], discount: 0 };
   const manual = calcManual(src);
   const warnings: string[] = [];
@@ -101,17 +101,7 @@ export function manualCalcResult(input: ManualInput | undefined): CalcResult {
   if (manual.total < 0) warnings.push('値引きが内訳合計を超えています');
   return {
     manual,
-    quantity: {
-      rows: [],
-      soilVolumeTotal: 0,
-      cementKgTotal: 0,
-      residualSoil: 0,
-      cementTon: 0,
-      waterTotal: 0,
-      waterPerDay: null,
-      workDays: 0,
-      byDiameter: [],
-    },
+    quantity,
     cost: { workDays: 0, lines: [], subtotal: 0, overhead: 0, adjustment: 0, total: 0 },
     submit: {
       coefficient: 0,

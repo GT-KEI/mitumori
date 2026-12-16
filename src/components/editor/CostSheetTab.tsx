@@ -21,7 +21,7 @@ function show(v: CostSheetValues, r: CostSheetRowDef) {
   return r.digits ? qty(x, r.digits) : yen(Math.round(x));
 }
 
-/** ③ 原価計算（報国⇔GT 原価）。社内用。1列＝1回の取決め、右端が合計 */
+/** 原価計算（GT⇔ES見積形式は③、手入力用は④。報国⇔GT 原価）。社内用。1列＝1回の取決め、右端が合計 */
 export function CostSheetTab({ input, set, readOnly, errors }: TabProps) {
   const cols = useMemo(() => input.costSheet ?? [], [input.costSheet]);
   const res = useMemo(() => calcCostSheet(cols), [cols]);

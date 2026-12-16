@@ -12,7 +12,7 @@ export * from './types';
  * 画面とサーバーで同じ関数を使い、保存時はサーバー側の結果を正とする。
  */
 export function calculate(input: Pick<EstimateInput, 'rows' | 'params' | 'format' | 'manual'>, m: MasterSnapshot): CalcResult {
-  if (input.format === 'manual') return manualCalcResult(input.manual);
+  if (input.format === 'manual') return manualCalcResult(input.manual, quantityToResult(calcQuantityDec(input.rows, input.params)));
   const { rows, params: p } = input;
   const warnings: string[] = [];
 

@@ -101,6 +101,9 @@ export const DEFAULT_PARAMS: EstimateParams = {
   cementSubmitPrice: 23000,
 };
 
+/** 数量算定タブの集計条件。手入力用の見積では、params のうちこれだけを使う */
+export const QUANTITY_PARAMS = ['soilRatio', 'lossRatio', 'wcRatio', 'improveDays', 'setupDays', 'testPileDays', 'removalDays'] as const;
+
 export const emptyRow = (): QuantityRowInput => ({
   location: '',
   diameterMm: null,
@@ -139,7 +142,7 @@ function defaultManualInput(master: MasterSnapshot, today: string): EstimateInpu
       validity: '発行後30日',
       ...pair,
     },
-    rows: [],
+    rows: [emptyRow()],
     params: { ...DEFAULT_PARAMS },
     conditions: [...conditionsOf(master, pair)],
     costSheet: [emptyCostColumn()],

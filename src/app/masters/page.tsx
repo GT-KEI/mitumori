@@ -84,7 +84,7 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
     cols: [{ key: 'text', label: '条件文（番号は自動採番）', kind: 'textarea' }],
     blank: { text: '' },
   },
-  // 内訳明細書は見積の「② 見積内訳」と同じ表で入力する（cols は使わない）
+  // 内訳明細書は見積の「③ 見積内訳」と同じ表で入力する（cols は使わない）
   { type: 'manual-line', name: '内訳明細書', cols: [], blank: {} },
 ];
 

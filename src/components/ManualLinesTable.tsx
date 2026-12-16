@@ -16,7 +16,7 @@ interface Props {
   edit: (fn: (lines: ManualLineInput[]) => void) => void;
 }
 
-/** 内訳明細書の入力表（見積の「② 見積内訳」とマスタ「内訳明細書」で共用） */
+/** 内訳明細書の入力表（見積の「③ 見積内訳」とマスタ「内訳明細書」で共用） */
 export function ManualLinesTable({ lines, result: res, readOnly, error, edit }: Props) {
   const setLine = <K extends keyof ManualLineInput>(i: number, k: K, v: ManualLineInput[K]) => edit((x) => void (x[i][k] = v));
   const move = (i: number, dir: -1 | 1) =>

@@ -9,8 +9,8 @@ import { circled, pct, qty, wareki, yen, yenMark } from '../format';
 export type ReportKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J';
 /** GT⇔ES見積形式の帳票（この順に出力する） */
 export const ALL_KINDS: ReportKind[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
-/** 手入力用の帳票（この順に出力する。見積条件 G・原価 H は共通） */
-export const MANUAL_REPORT_KINDS: ReportKind[] = ['I', 'J', 'G', 'H'];
+/** 手入力用の帳票（この順に出力する。数量算定表 F・見積条件 G・原価 H は共通） */
+export const MANUAL_REPORT_KINDS: ReportKind[] = ['I', 'J', 'F', 'G', 'H'];
 /** 見積の形式で出力できる帳票 */
 export const kindsOf = (format: EstimateFormat | undefined) => (format === 'manual' ? MANUAL_REPORT_KINDS : ALL_KINDS);
 /** 閲覧者が出力できる帳票（数量算定表は単価・金額を含まないので可） */
@@ -27,6 +27,7 @@ export const REPORT_SETS = [
 /** 御見積書は客先に渡すので、社内用の原価 H は入れない */
 export const MANUAL_REPORT_SETS = [
   { id: 'manual', name: '御見積書', kinds: ['I', 'J', 'G'] as ReportKind[] },
+  { id: 'manual-quantity', name: '御見積書 数量算定表付き', kinds: ['I', 'J', 'F', 'G'] as ReportKind[] },
   { id: 'genka', name: 'グランドテック原価', kinds: ['H'] as ReportKind[] },
 ];
 export const setsOf = (format: EstimateFormat | undefined) => (format === 'manual' ? MANUAL_REPORT_SETS : REPORT_SETS);

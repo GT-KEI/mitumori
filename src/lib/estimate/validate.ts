@@ -134,6 +134,17 @@ const manualSchema = z.object({
       .max(MAX_MANUAL_LINES, `内訳は最大${MAX_MANUAL_LINES}行です`),
     discount: z.number().int('円の整数で入力してください').max(0, '値引きはマイナスで入力してください'),
   }),
+  // 数量算定は任意。params は集計条件だけを使う
+  rows: inputSchema.shape.rows,
+  params: inputSchema.shape.params.pick({
+    soilRatio: true,
+    lossRatio: true,
+    wcRatio: true,
+    improveDays: true,
+    setupDays: true,
+    testPileDays: true,
+    removalDays: true,
+  }),
   conditions: z.array(z.string()),
   costSheet: inputSchema.shape.costSheet,
 });
@@ -155,8 +166,9 @@ function schemaErrors(schema: z.ZodTypeAny, input: EstimateInput): FieldErrors {
   return errors;
 }
 
-function validateManual(input: EstimateInput): FieldErrors {
+function validateManual(input: EstimateInput, master: MasterSnapshot): FieldErrors {
   const errors = schemaErrors(manualSchema, input);
+  checkRows(errors, input, master);
   const lines = input.manual?.lines ?? [];
   lines.forEach((l, i) => {
     if (l.kind === 'item' && l.unitPrice !== null && l.qty === null) errors[`manual.lines.${i}.qty`] ??= '数量を入力してください';
@@ -166,10 +178,8 @@ function validateManual(input: EstimateInput): FieldErrors {
   return errors;
 }
 
-export function validateInput(input: EstimateInput, master: MasterSnapshot): FieldErrors {
-  if (input.format === 'manual') return validateManual(input);
-  const errors = schemaErrors(inputSchema, input);
-
+/** 数量算定明細（φ を選んだ行だけ） */
+function checkRows(errors: FieldErrors, input: EstimateInput, master: MasterSnapshot) {
   const diameters = new Set(master.unitPrices.map((u) => u.diameterMm));
   input.rows.forEach((r, idx) => {
     const k = (f: string) => `rows.${idx}.${f}`;
@@ -184,6 +194,12 @@ export function validateInput(input: EstimateInput, master: MasterSnapshot): Fie
     if (r.additiveKgM3 === null || !Number.isInteger(r.additiveKgM3) || r.additiveKgM3 < 0)
       errors[k('additiveKgM3')] = '添加量は0以上の整数';
   });
+}
+
+export function validateInput(input: EstimateInput, master: MasterSnapshot): FieldErrors {
+  if (input.format === 'manual') return validateManual(input, master);
+  const errors = schemaErrors(inputSchema, input);
+  checkRows(errors, input, master);
   if (!input.rows.some((r) => r.diameterMm !== null)) errors['rows'] = '数量算定明細を1行以上入力してください';
   return errors;
 }

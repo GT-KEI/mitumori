@@ -86,6 +86,26 @@ describe('手入力用の見積（一般見積書ひな形）', () => {
   });
 });
 
+describe('手入力用の数量算定', () => {
+  it('GT⇔ES見積形式と同じ計算で、御見積金額は変わらない', () => {
+    const row = { location: 'a', diameterMm: 600, piles: 10, drillLenM: 5, improveLenM: 4, additiveKgM3: 300, note: '' };
+    const manual = { ...defaultInput(DEFAULT_MASTER, '2026-12-16', 'manual'), manual: hinagata, rows: [row] };
+    const standard = { ...defaultInput(DEFAULT_MASTER, '2026-12-16'), rows: [row] };
+    const r = calculate(manual, DEFAULT_MASTER);
+    expect(r.quantity).toEqual(calculate(standard, DEFAULT_MASTER).quantity);
+    expect(r.quantity.cementTon).toBeGreaterThan(0);
+    expect(r.submit.total).toBe(29000000);
+  });
+
+  it('空欄でも保存でき、φ を選んだ行は入力チェックする', () => {
+    const input = { ...defaultInput(DEFAULT_MASTER, '2026-12-16', 'manual'), manual: structuredClone(hinagata) };
+    Object.assign(input.basic, { customerName: '客先', projectName: '工事', projectSite: '場所' });
+    expect(validateInput(input, DEFAULT_MASTER)).toEqual({});
+    input.rows[0].diameterMm = 600;
+    expect(validateInput(input, DEFAULT_MASTER)['rows.0.piles']).toBeTruthy();
+  });
+});
+
 describe('マスタ「内訳明細書」', () => {
   const [m1, , m3] = OPTIONS.methodName;
   const template = [emptyManualLine('heading', '【施工費】'), item('改良工', null, 'm', 5000), emptyManualLine('subtotal', '小計')];
