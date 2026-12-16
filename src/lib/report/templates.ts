@@ -134,7 +134,8 @@ table.detail.lines th, table.detail.lines td { white-space: nowrap; overflow: hi
 table.detail tr.em td { font-weight: bold; }
 /* 手入力用の内訳：1ページ15行＋合計。空欄の行も同じ高さにする */
 table.detail.fixed15 tr { height: 8mm; }
-.project { margin: 0 0 3mm; }
+.project { margin: 0 0 3mm; position: relative; }
+.project .page { position: absolute; right: 0; top: 0; background: #fff; padding-left: 3mm; }
 ol.cond { list-style: none; padding: 0; margin: 0; line-height: 1.8; }
 ol.cond li { display: flex; gap: 2mm; }
 ol.cond .n { flex: 0 0 7mm; }
@@ -317,10 +318,10 @@ function netTable(rows: [string, string][]) {
 }
 
 /** 数量0の行は帳票から省く（画面の内訳には残す） */
-/** 工事名の行（帳票 B・E・F・G は後ろに工法名も出す） */
-function projectLine(d: ReportData, withMethod: boolean) {
+/** 工事名の行（帳票 B・E・F・G は後ろに工法名も出す）。page は右端に出すページ数 */
+function projectLine(d: ReportData, withMethod: boolean, page = '') {
   const method = withMethod && methodName(d) ? `　　工法：${esc(methodName(d))}` : '';
-  return `<div class="project">工事名：${esc(d.input.basic.projectName)}${method}</div>`;
+  return `<div class="project">工事名：${esc(d.input.basic.projectName)}${method}${page ? `<span class="page">${esc(page)}</span>` : ''}</div>`;
 }
 
 function detail(d: ReportData, lines: EstimateLine[], total: number, showNo: boolean, showMethod = false, titleSuffix = '') {
@@ -376,6 +377,9 @@ ${discount}
   });
 }
 
+/** 内訳明細書のページ表記（1 / 3）。1ページだけなら出さない */
+export const pageText = (k: number, pages: number) => (pages > 1 ? `${k + 1} / ${pages}` : '');
+
 /** 手入力用の内訳明細書。見出し・途中の空行も入力どおりに出す。1ページ15行（manualPages）。合計の行は最後のページの15行の下に付ける */
 function manualDetail(d: ReportData) {
   const m = d.result.manual!;
@@ -393,7 +397,7 @@ function manualDetail(d: ReportData) {
     .map(
       (lines, k, pages) => `<section class="sheet">
 <h1 class="title g">内　訳　明　細　書</h1>
-${projectLine(d, true)}
+${projectLine(d, true, pageText(k, pages.length))}
 <table class="detail lines fixed15">
 ${DETAIL_HEAD}
 <tbody>${lines.map((l, i) => row(l, k * MANUAL_PAGE_LINES + i)).join('')}
