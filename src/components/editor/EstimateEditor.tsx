@@ -291,7 +291,7 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
               disabled={saving || conflict}
               onClick={() => {
                 const msg = manual
-                  ? '現在のマスタの会社情報と、見積条件・内訳明細書の初期内容を取り直して保存しますか？（入力済みの内訳と見積条件は変わりません）'
+                  ? '現在のマスタの会社情報と、見積条件・内訳明細書の初期内容を取り直して保存しますか？（入力済みの内訳と見積条件は変わりません。見積条件が空のときは初期文を入れます）'
                   : '現在のマスタ単価を取り直して保存しますか？（金額が変わる場合があります）';
                 if (confirm(msg)) save(true);
               }}

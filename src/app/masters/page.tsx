@@ -305,6 +305,11 @@ export default function MastersPage() {
         <span className="muted">適用中：{current ?? '未登録'}</span>
         <span className="muted">登録済みの適用開始日：{revisions.join('、') || 'なし'}</span>
       </div>
+      {type === 'condition-template' && group === 'manual' && !current && (
+        <p className="muted" style={{ fontSize: 12 }}>
+          この工法の条件文は未登録です。登録するまで、手入力用の見積には GT⇔ES見積形式の同じ工法の条件文を初期表示します（同じ工法が無いときは空欄）。
+        </p>
+      )}
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
       {type === 'test-price' && (
         <p className="muted" style={{ fontSize: 12 }}>

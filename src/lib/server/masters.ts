@@ -91,6 +91,13 @@ const toManualLine = (r: Record<string, unknown>): ManualLineInput => ({
   remark: String(r.remark),
 });
 
+/** 見積条件文。手入力用で未登録の工法は、GT⇔ES見積形式の同じ工法（METHOD_2）の条件文を使う */
+async function conditionTexts(date: string, key: ConditionKey): Promise<string[]> {
+  const texts = async (k: ConditionKey) => (await rowsAt('condition-template', date, k)).rows.map((r) => String(r.text));
+  const own = await texts(key);
+  return own.length || key.format !== 'manual' ? own : texts({ format: 'standard', method1Name: '', methodName: key.methodName });
+}
+
 /** 見積に使うマスタ一式。見積条件文は見積の形式に合わせて取り、内訳明細書は手入力用のときだけ付ける */
 export async function loadMasterSnapshot(format: EstimateFormat = 'standard', date = todayIso()): Promise<MasterSnapshot> {
   const [u, m, b, tp, c] = await Promise.all(MASTER_TYPES.filter((t) => !isSorted(t)).map((t) => rowsAt(t, date)));
@@ -102,7 +109,7 @@ export async function loadMasterSnapshot(format: EstimateFormat = 'standard', da
         )
       : methods.standard.map((m) => ({ id: m, key: { format, method1Name: '', methodName: m } }));
   const sets = await Promise.all(
-    keys.map(async ({ id, key }) => [id, (await rowsAt('condition-template', date, key)).rows.map((r) => String(r.text))] as const),
+    keys.map(async ({ id, key }) => [id, await conditionTexts(date, key)] as const),
   );
   const conditions = {
     conditionTemplates: [],

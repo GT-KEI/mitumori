@@ -3,6 +3,7 @@ import { prisma } from '../server/db';
 import { HttpError, canSeeInternal } from '../server/auth';
 import { loadMasterSnapshot } from '../server/masters';
 import { calculate } from '../calc';
+import { conditionsOf } from '../calc/master';
 import type { CalcResult, CostSheetColumn, EstimateFormat, EstimateInput, EstimateParams, ManualInput, MasterSnapshot } from '../calc/types';
 import { DEFAULT_PARAMS, OPTIONS, QUANTITY_PARAMS, STANDARD_METHOD1 } from '../calc/defaults';
 import { validateInput } from './validate';
@@ -294,6 +295,9 @@ export async function saveEstimate(
   const input = withFormat(fillMethod1(raw, cur), formatOf(cur));
   const master =
     opts.master ?? (opts.refreshMaster ? await loadMasterSnapshot(formatOf(cur)) : (cur.snapshot!.masterJson as unknown as MasterSnapshot));
+  // 手入力用で見積条件が空のまま「最新のマスタで保存」したときは、初期文を入れる
+  if (opts.refreshMaster && input.format === 'manual' && !input.conditions.some((t) => t.trim()))
+    input.conditions = [...conditionsOf(master, input.basic)];
   const result = validateAndCalc(input, master);
   const version = baseVersion + 1;
   await prisma.$transaction(async (tx) => {
