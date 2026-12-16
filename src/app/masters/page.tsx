@@ -90,7 +90,8 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
 type CondSet = { key: string; format: EstimateFormat; method: string; label: string };
 const COND_SETS: CondSet[] = [
   ...OPTIONS.methodName.map((m) => ({ key: `standard:${m}`, format: 'standard' as const, method: m, label: m })),
-  { key: 'manual', format: 'manual', method: '', label: METHOD1_NAMES.manual },
+  { key: 'manual', format: 'manual', method: '', label: `${METHOD1_NAMES.manual}：自由入力` },
+  ...OPTIONS.methodName.map((m) => ({ key: `manual:${m}`, format: 'manual' as const, method: m, label: `${METHOD1_NAMES.manual}：${m}` })),
 ];
 const queryOf = (c: CondSet) => `&format=${c.format}&method=${encodeURIComponent(c.method)}`;
 
@@ -101,7 +102,7 @@ export default function MastersPage() {
   /** 社印・担当者印タブは単価系と作りが違う（適用開始日なし・画像）ので別コンポーネント */
   const isStamp = type === 'stamp' || type === 'person_stamp';
   const def = DEFS.find((d) => d.type === type) ?? DEFS[0];
-  /** 見積条件文は METHOD_1（見積の形式）と METHOD_2（工法）ごとに別々に登録する。手入力は工法が自由入力なので1つ */
+  /** 見積条件文は METHOD_1（見積の形式）と METHOD_2（工法）ごとに別々に登録する */
   const [condKey, setCondKey] = useState(COND_SETS[0].key);
   const cond = COND_SETS.find((c) => c.key === condKey)!;
   const isCondition = type === 'condition-template';
@@ -216,14 +217,14 @@ export default function MastersPage() {
             ))}
           </select>
           <label htmlFor="cond-method">METHOD_2</label>
-          <select id="cond-method" value={condKey} disabled={cond.format === 'manual'} onChange={(e) => setCondKey(e.target.value)}>
+          <select id="cond-method" value={condKey} onChange={(e) => setCondKey(e.target.value)}>
             {COND_SETS.filter((c) => c.format === cond.format).map((c) => (
               <option key={c.key} value={c.key}>
-                {c.method || '（自由入力のため共通）'}
+                {c.method || '自由入力（リストに無い工法）'}
               </option>
             ))}
           </select>
-          <span className="muted">条件文は METHOD_1・METHOD_2 ごとに別々に保存します。</span>
+          <span className="muted">条件文は METHOD_1・METHOD_2 ごとに別々に保存します。{cond.format === 'manual' && '手入力で未登録の工法には「自由入力」の条件文を使います。'}</span>
         </div>
       )}
       <div className="toolbar">

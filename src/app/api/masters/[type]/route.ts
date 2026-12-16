@@ -15,11 +15,11 @@ function typeOf(params: Ctx['params']) {
   return params.type;
 }
 
-/** 見積条件文の区分：METHOD_1（format＝standard / manual）と METHOD_2（method＝工法名。manual では使わない）。省略時は先頭 */
+/** 見積条件文の区分：METHOD_1（format＝standard / manual）と METHOD_2（method＝工法名。manual は空＝自由入力も可）。standard の省略時は先頭 */
 function conditionKey(format: unknown, method: unknown): ConditionKey {
   const f = format || 'standard';
   if (!isFormat(f)) throw new HttpError(400, '見積の形式が不正です');
-  if (f === 'manual') return { format: f, methodName: '' };
+  if (f === 'manual' && !method) return { format: f, methodName: '' };
   const m = method || OPTIONS.methodName[0];
   if (!(OPTIONS.methodName as readonly unknown[]).includes(m)) throw new HttpError(400, '工法が不正です');
   return { format: f, methodName: m as string };

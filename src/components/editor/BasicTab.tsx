@@ -41,6 +41,7 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
   };
   const e = (k: string) => errors[`basic.${k}`];
 
+  const listed = (OPTIONS.methodName as readonly string[]).includes(b.methodName ?? '');
   /** 工法を変えたら見積条件もその工法の初期文に替える。編集済みのときは確認する */
   const changeMethod = (name: string) => {
     const same = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
@@ -104,8 +105,18 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
         </div>
         {manual ? (
           <>
-            <label>工法（自由入力）</label>
-            {text('methodName', 100)}
+            <label>工法</label>
+            <div>
+              {/* リストの工法を選ぶとその工法の見積条件文が入る。「自由入力」は下の欄に書く */}
+              <Select
+                value={listed ? b.methodName! : ''}
+                options={['', ...OPTIONS.methodName]}
+                labels={{ '': '自由入力' }}
+                disabled={readOnly}
+                onChange={changeMethod}
+              />
+              {!listed && <div style={{ marginTop: 6 }}>{text('methodName', 100)}</div>}
+            </div>
           </>
         ) : (
           <>

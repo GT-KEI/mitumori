@@ -6,7 +6,6 @@ import type { TabProps } from './types';
 /** ⑥ 見積条件（番号は自動採番） */
 export function ConditionsTab({ input, set, master, readOnly }: TabProps) {
   const c = input.conditions;
-  const manual = input.format === 'manual';
   const move = (i: number, dir: -1 | 1) =>
     set((d) => {
       const j = i + dir;
@@ -22,7 +21,7 @@ export function ConditionsTab({ input, set, master, readOnly }: TabProps) {
           <button
             disabled={!master}
             onClick={() => {
-              if (confirm(`見積条件をマスタの初期文${manual ? '' : `（${input.basic.methodName}）`}に戻しますか？（編集内容は失われます）`))
+              if (confirm(`見積条件をマスタの初期文${input.basic.methodName ? `（${input.basic.methodName}）` : ''}に戻しますか？（編集内容は失われます）`))
                 set((d) => void (d.conditions = master ? [...conditionsOf(master, d.basic.methodName)] : []));
             }}
           >

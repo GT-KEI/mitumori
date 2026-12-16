@@ -3,7 +3,7 @@ import type { MasterSnapshot } from './types';
 /** 提出見積の残額のうち技術管理費に回す割合（試験・諸単価マスタで管理） */
 export const SUBMIT_TECH_RATIO_CODE = 'SUBMIT_TECH_RATIO';
 
-/** 工法（METHOD_2）の見積条件文の初期文 */
+/** 工法（METHOD_2）の見積条件文の初期文。手入力用で工法が自由入力・条件文が未登録のときは「自由入力」の分 */
 export function conditionsOf(m: MasterSnapshot, methodName: string | undefined): string[] {
   return m.conditionSets?.[methodName ?? ''] ?? m.conditionTemplates;
 }
