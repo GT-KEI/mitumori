@@ -103,7 +103,7 @@ type GroupId = 'common' | EstimateFormat;
 const GROUPS: { id: GroupId; name: string; types: string[] }[] = [
   { id: 'common', name: '共通', types: ['company', 'stamp', 'person_stamp'] },
   { id: 'standard', name: FORMAT_NAMES.standard, types: ['unit-price', 'machine', 'backhoe', 'test-price', 'condition-template'] },
-  { id: 'manual', name: FORMAT_NAMES.manual, types: ['condition-template', 'manual-line'] },
+  { id: 'manual', name: FORMAT_NAMES.manual, types: ['manual-line', 'condition-template'] },
 ];
 const tabName = (type: string) => (type === 'stamp' ? '社印' : type === 'person_stamp' ? '担当者印' : DEFS.find((d) => d.type === type)!.name);
 
