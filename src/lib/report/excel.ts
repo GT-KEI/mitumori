@@ -75,6 +75,9 @@ function setupSheet(ws: Ws, widths: number[], stretch: boolean | 'filler' = true
   ws.properties.defaultRowHeight = 18;
 }
 
+/** 全角で何文字分の幅か（半角は0.5文字） */
+const zenWidth = (s: string) => [...s].reduce((n, c) => n + (c.charCodeAt(0) < 0x100 ? 0.5 : 1), 0);
+
 function put(ws: Ws, addr: string, value: ExcelJS.CellValue, style: Partial<ExcelJS.Style> = {}) {
   const c = ws.getCell(addr);
   c.value = value;
@@ -265,6 +268,7 @@ const headStyle: Partial<ExcelJS.Style> = { alignment: { horizontal: 'center' },
 
 /** 表紙の下の工事仕様の表（列は表紙の A〜L に合わせて結合する） */
 function manualSummary(ws: Ws, d: ReportData, start: number): number {
+  ws.pageSetup.fitToHeight = 1; // 工法の名称が長くても表紙は1ページに収める
   const m = d.result.manual!;
   let r = start;
   put(ws, `A${r++}`, '【工事仕様】');
@@ -280,7 +284,10 @@ function manualSummary(ws: Ws, d: ReportData, start: number): number {
   const cell = (i: number): Partial<ExcelJS.Style> =>
     i === 2 ? { alignment: { horizontal: 'center' } } : i === 1 || i === 4 ? { numFmt: YEN } : i === 0 ? { alignment: { shrinkToFit: true } } : {};
   row(['名称・規格', '数　量', '単位', '単　価', '金　額', '備　考'], () => headStyle);
-  row([manualSummaryName(d), 1, '式', null, m.detailTotal, '別紙内訳明細書参照'], cell);
+  // 工法説明1・2 は改行して1つのセルに入れる（A〜D 列の幅は全角で約28文字。長い名称は折り返す）
+  const names = manualSummaryName(d);
+  ws.getRow(r).height = 16 * names.reduce((n, s) => n + Math.max(1, Math.ceil(zenWidth(s) / 28)), 0) + 2;
+  row([names.join('\n'), 1, '式', null, m.detailTotal, '別紙内訳明細書参照'], (i) => ({ ...cell(i), alignment: { ...(i === 0 ? { wrapText: true } : cell(i).alignment), vertical: 'middle' } }));
   if (m.discount) row(['値引き', null, null, null, m.discount, null], cell);
   row(['合　　計', null, null, null, m.total, null], (i) => ({ ...cell(i), font: { bold: true }, ...(i === 0 ? { alignment: { horizontal: 'center' } } : {}) }));
   return r;

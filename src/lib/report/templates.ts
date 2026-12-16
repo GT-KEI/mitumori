@@ -350,9 +350,10 @@ ${DETAIL_HEAD}
 const DETAIL_HEAD = `<colgroup><col style="width:20%"><col style="width:29%"><col style="width:6%"><col style="width:8%"><col style="width:11%"><col style="width:14%"><col style="width:12%"></colgroup>
 <thead><tr><th>名　称</th><th>仕　様</th><th>単位</th><th>数　量</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>`;
 
-/** 手入力用の表紙の工事仕様に出す名称：工法名（無ければ工事名） */
-export function manualSummaryName(d: ReportData) {
-  return methodName(d) || d.input.basic.projectName;
+/** 手入力用の表紙の工事仕様に出す名称：工法説明1 と 工法説明2 を1行ずつ（どちらも無ければ工事名） */
+export function manualSummaryName(d: ReportData): string[] {
+  const names = [d.input.basic.method1Name, methodName(d)].filter((x): x is string => !!x);
+  return names.length ? names : [d.input.basic.projectName];
 }
 
 /** 手入力用の表紙。下に工事仕様の表（ひな形「見積書」の C19:Q27）を置く。値引きの行は値引きがあるときだけ */
@@ -365,7 +366,7 @@ function manualCover(d: ReportData) {
 <table class="detail lines">
 <colgroup><col style="width:40%"><col style="width:8%"><col style="width:6%"><col style="width:13%"><col style="width:15%"><col style="width:18%"></colgroup>
 <thead><tr><th>名称・規格</th><th>数　量</th><th>単位</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>
-<tbody><tr><td>${esc(manualSummaryName(d))}</td><td class="r">1</td><td class="c">式</td><td></td><td class="r">${esc(yen(m.detailTotal))}</td><td>別紙内訳明細書参照</td></tr>
+<tbody><tr><td>${manualSummaryName(d).map(esc).join('<br>')}</td><td class="r">1</td><td class="c">式</td><td></td><td class="r">${esc(yen(m.detailTotal))}</td><td>別紙内訳明細書参照</td></tr>
 ${discount}
 <tr class="total"><td class="c" colspan="4">合　　計</td><td class="r g">${esc(yen(m.total))}</td><td></td></tr>
 </tbody></table></div>`;
