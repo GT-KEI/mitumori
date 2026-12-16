@@ -185,8 +185,8 @@ function cover(wb: Wb, ws: Ws, d: ReportData, o: CoverOpts) {
       put(ws, `${col}${y}`, PERSON_CAPTION[role], { font: { size: 8 }, alignment: { horizontal: 'center' }, border: box });
       ws.mergeCells(`${col}${y + 1}:${col}${y + 4}`);
       for (let k = 1; k <= 4; k++) ws.getCell(`${col}${y + k}`).border = box;
-      const name = (role === 'cost' ? d.input.basic.costPerson : d.input.basic.submitPerson) ?? '';
-      const id = d.personStamps && name ? imageId(wb, d.personStamps[name]) : null;
+      const src = d.personStamps?.[role];
+      const id = src ? imageId(wb, src) : null;
       if (id !== null) personImages.push([id, 10 + i, y + 1]);
     });
     y += 5;
@@ -534,7 +534,7 @@ export async function renderExcel(kinds: ReportKind[], d: ReportData): Promise<B
         costSheet(ws, d);
         break;
       case 'I':
-        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: 'GT', withBranch: true, net: d.genka ? [[GENKA_LABEL, genkaTotal(d)]] : undefined, persons: ['cost'], bottom: (row) => manualSummary(ws, d, row) });
+        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: 'GT', withBranch: true, net: d.genka ? [[GENKA_LABEL, genkaTotal(d)]] : undefined, persons: ['submit', 'cost'], bottom: (row) => manualSummary(ws, d, row) });
         break;
       case 'J':
         manualDetail(ws, d);

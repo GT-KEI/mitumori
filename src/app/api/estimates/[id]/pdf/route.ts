@@ -6,7 +6,7 @@ import { parseKinds } from '@/lib/report/templates';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-/** PDF生成（?kinds=A,B,D,E,G&stamp=0|1&pstamp=0|1&gtnet=0|1&endonet=0|1&genka=0|1）。生成したPDFは保存して記録し、そのまま返す */
+/** PDF生成（?kinds=A,B,D,E,G&stamp=0|1&pstamp=0|1&sstamp=0|1&gtnet=0|1&endonet=0|1&genka=0|1）。生成したPDFは保存して記録し、そのまま返す */
 export const POST = handle(async (req: Request, { params }: { params: { id: string } }) => {
   const user = await requireUser();
   const sp = new URL(req.url).searchParams;

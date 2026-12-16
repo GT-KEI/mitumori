@@ -161,13 +161,8 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
         {text('validity')}
         <label>現場担当</label>
         {person('costPerson')}
-        {/* 手入力用の表紙は現場担当の印欄だけ */}
-        {!manual && (
-          <>
-            <label>営業担当</label>
-            {person('submitPerson')}
-          </>
-        )}
+        <label>営業担当</label>
+        {person('submitPerson')}
       </div>
       {!readOnly && !persons.length && (
         <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>

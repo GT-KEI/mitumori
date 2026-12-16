@@ -21,19 +21,22 @@ export function netOption(sp: URLSearchParams): NetOption {
   return { gt: sp.get('gtnet') !== '0', endo: sp.get('endonet') !== '0', genka: sp.get('genka') === '1' };
 }
 
-/** 表紙の押印。company＝社印、person＝担当者印（現場担当・営業担当） */
-export type StampOption = { company: boolean; person: boolean };
+/** 表紙の押印。company＝社印、cost＝現場担当印、submit＝営業担当印 */
+export type StampOption = { company: boolean; cost: boolean; submit: boolean };
 
-/** ?stamp=0|1（社印。省略時は押す）&pstamp=0|1（担当者印。省略時は stamp と同じ） */
+/** ?stamp=0|1（社印。省略時は押す）&pstamp=0|1（現場担当印。省略時は stamp と同じ）&sstamp=0|1（営業担当印。省略時は pstamp と同じ） */
 export function stampOption(sp: URLSearchParams): StampOption {
   const company = sp.get('stamp') !== '0';
-  const p = sp.get('pstamp');
-  return { company, person: p === null ? company : p !== '0' };
+  const flag = (key: string, otherwise: boolean) => (sp.get(key) === null ? otherwise : sp.get(key) !== '0');
+  const cost = flag('pstamp', company);
+  return { company, cost, submit: flag('sstamp', cost) };
 }
 
 export async function reportData(id: number, user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET): Promise<ReportData> {
   const e = await loadFull(id);
   const input = toInput(e);
+  const names = { cost: (stamp.cost && input.basic.costPerson) || '', submit: (stamp.submit && input.basic.submitPerson) || '' };
+  const persons = await personStampDataUris([names.cost, names.submit]);
   return {
     estimateNo: e.estimateNo,
     version: e.version,
@@ -42,10 +45,8 @@ export async function reportData(id: number, user: SessionPayload, stamp: StampO
     result: e.result!.resultJson as unknown as CalcResult,
     // 社印マスタ（DB）。登録が無い会社は社名から角印を自動生成
     stamps: stamp.company ? await stampDataUris(['GT', 'ENDO']) : undefined,
-    // 担当者印（現場担当・営業担当）。押印時だけ
-    personStamps: stamp.person
-      ? await personStampDataUris([input.basic.costPerson ?? '', input.basic.submitPerson ?? ''])
-      : undefined,
+    // 担当者印。押印する担当だけ
+    personStamps: { cost: persons[names.cost], submit: persons[names.submit] },
     net,
     genka: net.genka && canSeeInternal(user.role), // 原価計算は閲覧者に見せない
   };

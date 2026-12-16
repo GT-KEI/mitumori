@@ -6,7 +6,7 @@ import { parseKinds } from '@/lib/report/templates';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-/** EXCEL出力（?kinds=A,B,F,G&stamp=0|1&pstamp=0|1&gtnet=0|1&endonet=0|1&genka=0|1）。帳票ごとに1シートの .xlsx を返す */
+/** EXCEL出力（?kinds=A,B,F,G&stamp=0|1&pstamp=0|1&sstamp=0|1&gtnet=0|1&endonet=0|1&genka=0|1）。帳票ごとに1シートの .xlsx を返す */
 export const POST = handle(async (req: Request, { params }: { params: { id: string } }) => {
   const user = await requireUser();
   const sp = new URL(req.url).searchParams;
