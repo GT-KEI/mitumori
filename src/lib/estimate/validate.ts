@@ -31,7 +31,7 @@ export const inputSchema = z.object({
     paymentTerms: reqStr('支払条件'),
     validity: reqStr('見積有効期限'),
     // 工法の選択肢はマスタで変わる。一覧から消えた工法の見積も保存できるよう、一覧との照合はしない
-    methodName: z.string().min(1, '工法を選んでください').max(METHOD_NAME_MAX).optional(),
+    methodName: z.string().min(1, '工法説明2を選んでください').max(METHOD_NAME_MAX).optional(),
     costPerson: z.string().trim().max(50, '現場担当は50文字以内').optional(),
     submitPerson: z.string().trim().max(50, '営業担当は50文字以内').optional(),
   }),
@@ -119,14 +119,14 @@ export const manualLineSchema = z.object({
 });
 
 const reqMethod = (label: string) =>
-  z.string({ required_error: `${label} を選んでください` }).min(1, `${label} を選んでください`).max(METHOD_NAME_MAX);
+  z.string({ required_error: `${label}を選んでください` }).min(1, `${label}を選んでください`).max(METHOD_NAME_MAX);
 
 /** 手入力用（一般見積書ひな形）の入力 */
 const manualSchema = z.object({
   basic: inputSchema.shape.basic.extend({
     costAddressee: str, // 手入力用では使わない
-    method1Name: reqMethod('METHOD_1'),
-    methodName: reqMethod('METHOD_2'),
+    method1Name: reqMethod('工法説明1'),
+    methodName: reqMethod('工法説明2'),
   }),
   manual: z.object({
     lines: z

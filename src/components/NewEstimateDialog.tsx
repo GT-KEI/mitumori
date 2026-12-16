@@ -41,7 +41,7 @@ export function NewEstimateDialog({ onCreate, onClose }: { onCreate: (f: Estimat
             />
             <span>
               <strong>{FORMAT_NAMES[f]}</strong>
-              <span className="muted">METHOD_0：{METHOD0_NAMES[f]}</span>
+              <span className="muted">見積分類：{METHOD0_NAMES[f]}</span>
               <span>{NOTES[f]}</span>
             </span>
           </label>

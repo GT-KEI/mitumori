@@ -55,14 +55,14 @@ const rowSchema = z.object({ orig: z.string().nullable(), name: nameSchema });
 const saveSchema = z.object({
   base: z.unknown(),
   method0: z.enum(OPTIONS.method0),
-  standard: z.array(rowSchema).min(1, 'GT⇔ES見積形式の METHOD_2 を1つ以上登録してください'),
+  standard: z.array(rowSchema).min(1, 'GT⇔ES見積形式の工法説明2を1つ以上登録してください'),
   manual: z
     .array(
       rowSchema.extend({
-        methods: z.array(rowSchema).min(1, 'METHOD_1 の下に METHOD_2 を1つ以上登録してください'),
+        methods: z.array(rowSchema).min(1, '工法説明1の下に工法説明2を1つ以上登録してください'),
       }),
     )
-    .min(1, '手入力の METHOD_1 を1つ以上登録してください'),
+    .min(1, '手入力の工法説明1を1つ以上登録してください'),
 });
 
 const hasDup = (xs: string[]) => new Set(xs).size !== xs.length;
@@ -75,10 +75,10 @@ export async function saveMethods(raw: unknown) {
   const parsed = saveSchema.safeParse(raw);
   if (!parsed.success) throw new HttpError(400, parsed.error.issues[0].message, { issues: parsed.error.issues });
   const { base, method0, standard, manual } = parsed.data;
-  if (hasDup(standard.map((m) => m.name))) throw new HttpError(400, `${METHOD0_NAMES.standard}の METHOD_2 の名称が重複しています`);
-  if (hasDup(manual.map((g) => g.name))) throw new HttpError(400, 'METHOD_1 の名称が重複しています');
+  if (hasDup(standard.map((m) => m.name))) throw new HttpError(400, `${METHOD0_NAMES.standard}の工法説明2の名称が重複しています`);
+  if (hasDup(manual.map((g) => g.name))) throw new HttpError(400, '工法説明1の名称が重複しています');
   for (const g of manual)
-    if (hasDup(g.methods.map((m) => m.name))) throw new HttpError(400, `「${g.name}」の METHOD_2 の名称が重複しています`);
+    if (hasDup(g.methods.map((m) => m.name))) throw new HttpError(400, `「${g.name}」の工法説明2の名称が重複しています`);
 
   if (JSON.stringify(base) !== JSON.stringify(await getMethods()))
     throw new HttpError(409, '他の人が工法表記を更新しました。画面を開き直してください');

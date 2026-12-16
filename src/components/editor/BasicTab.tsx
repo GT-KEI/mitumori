@@ -127,7 +127,7 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
         </div>
         {manual && (
           <>
-            <label className="req">工法（METHOD_1）</label>
+            <label className="req">工法説明1</label>
             <div>
               <Select
                 value={method1}
@@ -140,7 +140,7 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
             </div>
           </>
         )}
-        <label className="req">{manual ? '工法（METHOD_2）' : '工法（鑑の2行目）'}</label>
+        <label className="req">{manual ? '工法説明2' : '工法説明2（鑑の2行目）'}</label>
         <div>
           <Select
             value={method}

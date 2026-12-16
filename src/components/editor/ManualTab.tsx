@@ -28,7 +28,7 @@ export function ManualTab({ input, set, result, readOnly, errors }: TabProps) {
   /** 画面の内訳を、今日の適用でマスタ「内訳明細書」（この見積の工法）に登録する */
   const saveToMaster = async () => {
     if (!method1 || !method) {
-      setMsg({ kind: 'error', text: '①基本情報で工法を選んでください' });
+      setMsg({ kind: 'error', text: '①基本情報で工法説明1・工法説明2を選んでください' });
       return;
     }
     if (isBlankManual(m.lines)) {

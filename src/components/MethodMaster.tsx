@@ -58,7 +58,7 @@ export function MethodMaster({ isAdmin, data, onSaved }: { isAdmin: boolean; dat
   const save = async () => {
     const deletedManual = data.manual.flatMap((g) => {
       const now = groups.find((x) => x.orig === g.name);
-      if (!now) return [`・${g.name}（下の METHOD_2 もすべて）`];
+      if (!now) return [`・${g.name}（下の工法説明2もすべて）`];
       return g.methods.filter((m) => !now.methods.some((x) => x.orig === m)).map((m) => `・${g.name}／${m}`);
     });
     const deleted = [...data.standard.filter((m) => !standard.some((x) => x.orig === m)).map((m) => `・${METHOD0_NAMES.standard}：${m}`), ...deletedManual];
@@ -104,7 +104,7 @@ export function MethodMaster({ isAdmin, data, onSaved }: { isAdmin: boolean; dat
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
       <div className="card">
         <div className="form">
-          <label htmlFor="method0">METHOD_0（見積の形式）</label>
+          <label htmlFor="method0">見積分類</label>
           <div>
             <select id="method0" value={method0} disabled={!isAdmin} onChange={(e) => setMethod0(e.target.value)}>
               {OPTIONS.method0.map((o) => (
@@ -117,21 +117,21 @@ export function MethodMaster({ isAdmin, data, onSaved }: { isAdmin: boolean; dat
       </div>
 
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>METHOD_0 が「{METHOD0_NAMES.standard}」の工法</h2>
+        <h2 style={{ marginTop: 0 }}>見積分類が「{METHOD0_NAMES.standard}」の工法</h2>
         <p className="muted" style={{ fontSize: 12 }}>
-          表紙の工法表記は、1行目が METHOD_1、2行目が見積で選んだ METHOD_2 です。いちばん上の METHOD_2 が新規作成の既定です。
+          表紙の工法表記は、1行目が工法説明1、2行目が見積で選んだ工法説明2です。いちばん上の工法説明2が新規作成の既定です。
           名称を修正すると、登録済みの見積条件文も新しい名称に引き継ぎます。
         </p>
         <div className="method-group">
           <div className="method-row">
-            <span className="muted" style={{ fontSize: 12 }}>METHOD_1</span>
+            <span className="muted" style={{ fontSize: 12 }}>工法説明1</span>
             <span>{STANDARD_METHOD1}（固定）</span>
           </div>
           {standard.map((m, j) => (
             <div key={j} className="method-row child">
-              <label htmlFor={`s2-${j}`}>METHOD_2</label>
+              <label htmlFor={`s2-${j}`}>工法説明2</label>
               <input id={`s2-${j}`} value={m.name} maxLength={100} readOnly={!isAdmin} onChange={(e) => editStandard((xs) => void (xs[j].name = e.target.value))} />
-              {buttons('METHOD_2 ', j, standard.length, (d) => editStandard((xs) => move(xs, j, d)), () => editStandard((xs) => void xs.splice(j, 1)))}
+              {buttons('工法説明2', j, standard.length, (d) => editStandard((xs) => move(xs, j, d)), () => editStandard((xs) => void xs.splice(j, 1)))}
             </div>
           ))}
           {isAdmin && (
@@ -139,7 +139,7 @@ export function MethodMaster({ isAdmin, data, onSaved }: { isAdmin: boolean; dat
               <span />
               <span>
                 <button className="small" onClick={() => editStandard((xs) => void xs.push(blankRow()))}>
-                  ＋ METHOD_2 を追加
+                  ＋ 工法説明2を追加
                 </button>
               </span>
             </div>
@@ -148,21 +148,21 @@ export function MethodMaster({ isAdmin, data, onSaved }: { isAdmin: boolean; dat
       </div>
 
       <div className="card">
-        <h2 style={{ marginTop: 0 }}>METHOD_0 が「{METHOD0_NAMES.manual}」の工法</h2>
+        <h2 style={{ marginTop: 0 }}>見積分類が「{METHOD0_NAMES.manual}」の工法</h2>
         <p className="muted" style={{ fontSize: 12 }}>
-          {FORMAT_NAMES.manual}の見積では、METHOD_1 を選ぶと、その下の METHOD_2 を選べます。いちばん上が新規作成の既定です。
+          {FORMAT_NAMES.manual}の見積では、工法説明1を選ぶと、その下の工法説明2を選べます。いちばん上が新規作成の既定です。
           名称を修正すると、登録済みの見積条件文・内訳明細書も新しい名称に引き継ぎます。
         </p>
         {groups.map((g, i) => (
           <div key={i} className="method-group">
             <div className="method-row">
-              <label htmlFor={`m1-${i}`}>METHOD_1</label>
+              <label htmlFor={`m1-${i}`}>工法説明1</label>
               <input id={`m1-${i}`} value={g.name} maxLength={100} readOnly={!isAdmin} onChange={(e) => edit((gs) => void (gs[i].name = e.target.value))} />
-              {buttons('METHOD_1 ', i, groups.length, (d) => edit((gs) => move(gs, i, d)), () => edit((gs) => void gs.splice(i, 1)))}
+              {buttons('工法説明1', i, groups.length, (d) => edit((gs) => move(gs, i, d)), () => edit((gs) => void gs.splice(i, 1)))}
             </div>
             {g.methods.map((m, j) => (
               <div key={j} className="method-row child">
-                <label htmlFor={`m2-${i}-${j}`}>METHOD_2</label>
+                <label htmlFor={`m2-${i}-${j}`}>工法説明2</label>
                 <input
                   id={`m2-${i}-${j}`}
                   value={m.name}
@@ -170,7 +170,7 @@ export function MethodMaster({ isAdmin, data, onSaved }: { isAdmin: boolean; dat
                   readOnly={!isAdmin}
                   onChange={(e) => edit((gs) => void (gs[i].methods[j].name = e.target.value))}
                 />
-                {buttons('METHOD_2 ', j, g.methods.length, (d) => edit((gs) => move(gs[i].methods, j, d)), () => edit((gs) => void gs[i].methods.splice(j, 1)))}
+                {buttons('工法説明2', j, g.methods.length, (d) => edit((gs) => move(gs[i].methods, j, d)), () => edit((gs) => void gs[i].methods.splice(j, 1)))}
               </div>
             ))}
             {isAdmin && (
@@ -178,14 +178,14 @@ export function MethodMaster({ isAdmin, data, onSaved }: { isAdmin: boolean; dat
                 <span />
                 <span>
                   <button className="small" onClick={() => edit((gs) => void gs[i].methods.push(blankRow()))}>
-                    ＋ METHOD_2 を追加
+                    ＋ 工法説明2を追加
                   </button>
                 </span>
               </div>
             )}
           </div>
         ))}
-        {isAdmin && <button onClick={() => edit((gs) => void gs.push({ ...blankRow(), methods: [blankRow()] }))}>＋ METHOD_1 を追加</button>}
+        {isAdmin && <button onClick={() => edit((gs) => void gs.push({ ...blankRow(), methods: [blankRow()] }))}>＋ 工法説明1を追加</button>}
       </div>
 
       {isAdmin ? (
