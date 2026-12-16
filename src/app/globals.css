@@ -115,6 +115,8 @@ table.grid td.strong, .strong { color: var(--strong); font-weight: 600; }
 table.grid tr.total td { font-weight: 600; background: var(--subtle); }
 table.grid tr.highlight td { background: var(--accent-bg); font-weight: 600; }
 table.grid input, table.grid select { width: 100%; }
+.nobreak { white-space: nowrap; }
+.chunk { display: inline-block; } /* なるべく途中で折り返さない。長い名称は折り返す */
 table.grid tr.clickable:hover td { background: #f5f9fd; cursor: pointer; }
 
 .form { display: grid; grid-template-columns: 180px 1fr; gap: 8px 12px; align-items: center; max-width: 760px; }

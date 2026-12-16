@@ -4,7 +4,7 @@ import { HttpError, canSeeInternal } from '../server/auth';
 import { loadMasterSnapshot } from '../server/masters';
 import { calculate } from '../calc';
 import type { CalcResult, CostSheetColumn, EstimateFormat, EstimateInput, EstimateParams, ManualInput, MasterSnapshot } from '../calc/types';
-import { DEFAULT_PARAMS, OPTIONS } from '../calc/defaults';
+import { DEFAULT_PARAMS, OPTIONS, STANDARD_METHOD1 } from '../calc/defaults';
 import { validateInput } from './validate';
 import { redactInput, redactResult, type EstimateDto } from './view';
 import type { SessionPayload } from '../session';
@@ -381,6 +381,9 @@ export async function listEstimates(f: ListFilter) {
       { customerName: { contains: f.q, mode: 'insensitive' } },
       { estimateNo: { contains: f.q, mode: 'insensitive' } },
       { methodName: { contains: f.q, mode: 'insensitive' } },
+      { method1Name: { contains: f.q, mode: 'insensitive' } },
+      // GT⇔ES見積形式の工法説明1は固定で DB に持たないので、一覧の表示に合わせて探す
+      ...(STANDARD_METHOD1.includes(f.q) ? [{ format: 'standard' }] : []),
     ];
   }
   if (f.status) where.status = f.status;
@@ -403,6 +406,7 @@ export async function listEstimates(f: ListFilter) {
     estimateNo: r.estimateNo,
     format: formatOf(r),
     projectName: r.projectName,
+    method1Name: formatOf(r) === 'manual' ? r.method1Name : STANDARD_METHOD1,
     methodName: r.methodName,
     customerName: r.customerName,
     submitDate: isoOf(r.submitDate),

@@ -12,6 +12,7 @@ interface Row {
   estimateNo: string;
   format: EstimateFormat;
   projectName: string;
+  method1Name: string;
   methodName: string;
   customerName: string;
   submitDate: string;
@@ -21,7 +22,7 @@ interface Row {
   updatedAt: string;
 }
 
-/** 一覧では工法名だけ（括弧内の性能証明番号は省く。全文はマウスを重ねると表示） */
+/** 一覧の工法は「工法説明1/工法説明2」。幅が足りなければ / の後で折り返す（括弧内の性能証明番号は省く。全文はマウスを重ねると表示） */
 const shortMethod = (s: string) => s.replace(/[(（].*$/, '');
 
 export default function EstimateListPage() {
@@ -148,16 +149,17 @@ export default function EstimateListPage() {
         <tbody>
           {rows.map((r) => (
             <tr key={r.id} className="clickable" onClick={() => router.push(`/estimates/${r.id}`)}>
-              <td>{r.estimateNo}</td>
+              <td className="nobreak">{r.estimateNo}</td>
               <td>{r.projectName}</td>
-              <td title={r.methodName} style={{ whiteSpace: 'nowrap' }}>
-                {shortMethod(r.methodName)} {r.format === 'manual' && <span className="status">手入力</span>}
+              <td style={{ minWidth: 270 }} title={[r.method1Name, r.methodName].filter(Boolean).join('/')}>
+                {r.method1Name && <span className="chunk">{r.method1Name}{r.methodName && '/'}</span>}
+                <span className="chunk">{shortMethod(r.methodName)}</span> {r.format === 'manual' && <span className="status">手入力</span>}
               </td>
               <td>{r.customerName}</td>
-              <td className="c">{r.submitDate}</td>
+              <td className="c nobreak">{r.submitDate}</td>
               <td className="r">{yen(r.submitTotal)}</td>
               <td className="c">
-                <span className={`status s-${r.status}`}>{r.status}</span>
+                <span className={`status nobreak s-${r.status}`}>{r.status}</span>
               </td>
               <td>{r.updatedBy}</td>
               <td className="c">{new Date(r.updatedAt).toLocaleString('ja-JP')}</td>
