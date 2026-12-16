@@ -1,4 +1,4 @@
-import type { MasterSnapshot } from './types';
+import type { ManualLineInput, MasterSnapshot } from './types';
 
 /** 提出見積の残額のうち技術管理費に回す割合（試験・諸単価マスタで管理） */
 export const SUBMIT_TECH_RATIO_CODE = 'SUBMIT_TECH_RATIO';
@@ -6,6 +6,11 @@ export const SUBMIT_TECH_RATIO_CODE = 'SUBMIT_TECH_RATIO';
 /** 工法（METHOD_2）の見積条件文の初期文 */
 export function conditionsOf(m: MasterSnapshot, methodName: string | undefined): string[] {
   return m.conditionSets?.[methodName ?? ''] ?? m.conditionTemplates;
+}
+
+/** 工法（METHOD_2）の内訳明細書の初期表示（手入力用）。マスタに未登録なら空 */
+export function manualLinesOf(m: MasterSnapshot, methodName: string | undefined): ManualLineInput[] {
+  return m.manualLineSets?.[methodName ?? ''] ?? [];
 }
 
 export const TEST_NAMES: Record<string, string> = {

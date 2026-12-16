@@ -165,6 +165,8 @@ export interface MasterSnapshot {
   conditionTemplates: string[];
   /** 工法（METHOD_2）→ 見積条件文の初期文 */
   conditionSets?: Record<string, string[]>;
+  /** 工法（METHOD_2）→ 内訳明細書の初期表示（手入力用だけ。未登録の工法は空） */
+  manualLineSets?: Record<string, ManualLineInput[]>;
 }
 
 // ---- 計算結果 ----

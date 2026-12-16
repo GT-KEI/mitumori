@@ -249,6 +249,25 @@ model MConditionTemplate {
   @@map("m_condition_template")
 }
 
+/// 内訳明細書（手入力用）の初期表示。METHOD_2（工法）ごとに持つ
+model MManualLineTemplate {
+  id         Int      @id @default(autoincrement())
+  methodName String   @map("method_name")
+  sortNo     Int      @map("sort_no")
+  /// heading / item / subtotal / running
+  kind       String
+  name       String
+  spec       String
+  unit       String
+  qty        Decimal? @db.Decimal(14, 3)
+  unitPrice  Decimal? @map("unit_price") @db.Decimal(14, 0)
+  amount     Decimal? @db.Decimal(14, 0)
+  remark     String
+  validFrom  DateTime @map("valid_from") @db.Date
+
+  @@map("m_manual_line_template")
+}
+
 model AuditLog {
   id        Int      @id @default(autoincrement())
   userId    Int?     @map("user_id")

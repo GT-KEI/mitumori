@@ -1,16 +1,20 @@
 import { z } from 'zod';
 import { prisma } from './db';
 import { HttpError } from './auth';
-import type { EstimateFormat, MasterSnapshot } from '../calc/types';
+import type { EstimateFormat, ManualLineInput, MasterSnapshot } from '../calc/types';
 import { todayIso } from '../format';
 import { OPTIONS } from '../calc/defaults';
+import { MAX_MANUAL_LINES } from '../calc/manual';
+import { manualLineSchema } from '../estimate/validate';
 
 /**
  * マスタは「適用開始日（valid_from）ごとの全件セット」で持つ。
  * ある日付に有効なのは、その日以前で最も新しい valid_from のセット。
  */
-export const MASTER_TYPES = ['unit-price', 'machine', 'backhoe', 'test-price', 'company', 'condition-template'] as const;
+export const MASTER_TYPES = ['unit-price', 'machine', 'backhoe', 'test-price', 'company', 'condition-template', 'manual-line'] as const;
 export type MasterType = (typeof MASTER_TYPES)[number];
+/** 工法などの区分ごとに別のセットを持ち、行の順番があるマスタ */
+const isSorted = (t: MasterType) => t === 'condition-template' || t === 'manual-line';
 
 const dateOnly = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const isoOf = (d: Date) => d.toISOString().slice(0, 10);
@@ -22,6 +26,7 @@ const tables = {
   'test-price': () => prisma.mTestPrice,
   company: () => prisma.mCompany,
   'condition-template': () => prisma.mConditionTemplate,
+  'manual-line': () => prisma.mManualLineTemplate,
 };
 
 // どのテーブルも validFrom を持つので、共通の最小インターフェースで扱う
@@ -38,8 +43,9 @@ export interface ConditionKey {
 }
 const DEFAULT_KEY: ConditionKey = { format: 'standard', methodName: OPTIONS.methodName[0] };
 
-/** 見積条件文だけは区分ごとに別のセットとして持つ */
-const scope = (t: MasterType, key: ConditionKey) => (t === 'condition-template' ? { format: key.format, methodName: key.methodName } : {});
+/** 見積条件文は METHOD_1×METHOD_2 ごと、内訳明細書（METHOD_1 は手入力だけ）は METHOD_2 ごとに別のセットとして持つ */
+const scope = (t: MasterType, key: ConditionKey) =>
+  t === 'condition-template' ? { format: key.format, methodName: key.methodName } : t === 'manual-line' ? { methodName: key.methodName } : {};
 
 async function effectiveDate(t: MasterType, date: string, key: ConditionKey): Promise<Date | null> {
   const r = await table(t).findFirst({
@@ -54,16 +60,28 @@ async function rowsAt(t: MasterType, date: string, key: ConditionKey = DEFAULT_K
   const vf = await effectiveDate(t, date, key);
   if (!vf) return { validFrom: null as string | null, rows: [] as Record<string, unknown>[] };
   const orderBy =
-    t === 'unit-price' ? { diameterMm: 'desc' } : t === 'condition-template' ? { sortNo: 'asc' } : { id: 'asc' };
+    t === 'unit-price' ? { diameterMm: 'desc' } : isSorted(t) ? { sortNo: 'asc' } : { id: 'asc' };
   const rows = await table(t).findMany({ where: { validFrom: vf, ...scope(t, key) }, orderBy });
   return { validFrom: isoOf(vf), rows };
 }
 
 const n = (v: unknown) => Number(v);
 
-/** 見積に使うマスタ一式。見積条件文は見積の形式に合わせて取る */
+const nOrNull = (v: unknown) => (v === null ? null : Number(v));
+const toManualLine = (r: Record<string, unknown>): ManualLineInput => ({
+  kind: r.kind as ManualLineInput['kind'],
+  name: String(r.name),
+  spec: String(r.spec),
+  unit: String(r.unit),
+  qty: nOrNull(r.qty),
+  unitPrice: nOrNull(r.unitPrice),
+  amount: nOrNull(r.amount),
+  remark: String(r.remark),
+});
+
+/** 見積に使うマスタ一式。見積条件文は見積の形式に合わせて取り、内訳明細書は手入力用のときだけ付ける */
 export async function loadMasterSnapshot(format: EstimateFormat = 'standard', date = todayIso()): Promise<MasterSnapshot> {
-  const [u, m, b, tp, c] = await Promise.all(MASTER_TYPES.filter((t) => t !== 'condition-template').map((t) => rowsAt(t, date)));
+  const [u, m, b, tp, c] = await Promise.all(MASTER_TYPES.filter((t) => !isSorted(t)).map((t) => rowsAt(t, date)));
   const texts = async (methodName: string) =>
     (await rowsAt('condition-template', date, { format, methodName })).rows.map((r) => String(r.text));
   const sets = await Promise.all(OPTIONS.methodName.map(async (m) => [m, await texts(m)] as const));
@@ -71,6 +89,12 @@ export async function loadMasterSnapshot(format: EstimateFormat = 'standard', da
     conditionTemplates: [],
     conditionSets: Object.fromEntries(sets),
   };
+  const lineSets =
+    format === 'manual'
+      ? await Promise.all(
+          OPTIONS.methodName.map(async (m) => [m, (await rowsAt('manual-line', date, { format, methodName: m })).rows.map(toManualLine)] as const),
+        )
+      : null;
   return {
     unitPrices: u.rows.map((r) => ({
       diameterMm: n(r.diameterMm),
@@ -98,6 +122,7 @@ export async function loadMasterSnapshot(format: EstimateFormat = 'standard', da
       fax: String(r.fax),
     })),
     ...conditions,
+    ...(lineSets ? { manualLineSets: Object.fromEntries(lineSets) } : {}),
   };
 }
 
@@ -157,17 +182,23 @@ const schemas = {
     }),
   ),
   'condition-template': z.array(z.object({ text: z.string().min(1) })),
+  'manual-line': z.array(manualLineSchema).max(MAX_MANUAL_LINES),
 };
 
 /** 指定の適用開始日のセットを丸ごと置き換える */
 export async function saveMaster(t: MasterType, validFromIso: string, rawItems: unknown, key: ConditionKey = DEFAULT_KEY) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(validFromIso)) throw new HttpError(400, '適用開始日が不正です');
   const parsed = schemas[t].safeParse(rawItems);
-  if (!parsed.success) throw new HttpError(400, '入力内容に誤りがあります', { issues: parsed.error.issues });
+  if (!parsed.success) {
+    // 内訳明細書は行が多いので、最初の誤りの場所と理由も出す
+    const i = parsed.error.issues[0];
+    const detail = t !== 'manual-line' ? '' : typeof i.path[0] === 'number' ? `（${i.path[0] + 1}行目：${i.message}）` : `（行数は最大${MAX_MANUAL_LINES}行です）`;
+    throw new HttpError(400, `入力内容に誤りがあります${detail}`, { issues: parsed.error.issues });
+  }
   const validFrom = dateOnly(validFromIso);
   const items = parsed.data as Record<string, unknown>[];
   const keyOf = (it: Record<string, unknown>) => String(it.diameterMm ?? it.code ?? '');
-  if (t !== 'condition-template') {
+  if (!isSorted(t)) {
     const keys = items.map(keyOf);
     if (new Set(keys).size !== keys.length) throw new HttpError(400, 'キー（径・コード）が重複しています');
   }
@@ -198,6 +229,12 @@ export async function saveMaster(t: MasterType, validFromIso: string, rawItems: 
         await tx.mConditionTemplate.deleteMany({ where: { validFrom, ...scope(t, key) } });
         await tx.mConditionTemplate.createMany({
           data: (items as { text: string }[]).map((i, idx) => ({ sortNo: idx + 1, text: i.text, validFrom, ...scope(t, key) })),
+        });
+        break;
+      case 'manual-line':
+        await tx.mManualLineTemplate.deleteMany({ where: { validFrom, methodName: key.methodName } });
+        await tx.mManualLineTemplate.createMany({
+          data: (items as unknown as ManualLineInput[]).map((i, idx) => ({ ...i, sortNo: idx + 1, validFrom, methodName: key.methodName })),
         });
         break;
     }

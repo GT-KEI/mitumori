@@ -1,5 +1,5 @@
 import { emptyCostColumn } from './costSheet';
-import { conditionsOf, defaultCementSubmitPrice } from './master';
+import { conditionsOf, defaultCementSubmitPrice, manualLinesOf } from './master';
 import { defaultManual } from './manual';
 import type { EstimateFormat, EstimateInput, EstimateParams, MasterSnapshot, QuantityRowInput } from './types';
 
@@ -121,7 +121,7 @@ export function defaultFormat(companies: { code: string; name: string }[]): Esti
   return companies.find((c) => c.code === 'METHOD_1')?.name === METHOD1_NAMES.manual ? 'manual' : 'standard';
 }
 
-/** 手入力用の新規見積（内訳は空欄の明細15行） */
+/** 手入力用の新規見積（内訳はマスタ「内訳明細書」の行。未登録なら空欄の明細15行） */
 function defaultManualInput(master: MasterSnapshot, today: string): EstimateInput {
   return {
     format: 'manual',
@@ -140,7 +140,7 @@ function defaultManualInput(master: MasterSnapshot, today: string): EstimateInpu
     params: { ...DEFAULT_PARAMS },
     conditions: [...conditionsOf(master, defaultMethod(master))],
     costSheet: [],
-    manual: defaultManual(),
+    manual: defaultManual(manualLinesOf(master, defaultMethod(master))),
   };
 }
 

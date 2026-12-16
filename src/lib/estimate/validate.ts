@@ -99,6 +99,21 @@ export const inputSchema = z.object({
     .optional(),
 });
 
+/** 手入力用の内訳1行（見積とマスタ「内訳明細書」で共用） */
+export const manualLineSchema = z.object({
+  kind: z.enum(['heading', 'item', 'subtotal', 'running']),
+  name: z.string().max(100, '名称は100文字以内'),
+  spec: z.string().max(100, '仕様は100文字以内'),
+  unit: z.string().max(10, '単位は10文字以内'),
+  qty: z
+    .number()
+    .refine((v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, '小数3桁まで')
+    .nullable(),
+  unitPrice: yenOrNull,
+  amount: yenOrNull,
+  remark: z.string().max(100, '備考は100文字以内'),
+});
+
 /** 手入力用（一般見積書ひな形）の入力 */
 const manualSchema = z.object({
   basic: inputSchema.shape.basic.extend({
@@ -106,21 +121,7 @@ const manualSchema = z.object({
   }),
   manual: z.object({
     lines: z
-      .array(
-        z.object({
-          kind: z.enum(['heading', 'item', 'subtotal', 'running']),
-          name: z.string().max(100, '名称は100文字以内'),
-          spec: z.string().max(100, '仕様は100文字以内'),
-          unit: z.string().max(10, '単位は10文字以内'),
-          qty: z
-            .number()
-            .refine((v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, '小数3桁まで')
-            .nullable(),
-          unitPrice: yenOrNull,
-          amount: yenOrNull,
-          remark: z.string().max(100, '備考は100文字以内'),
-        }),
-      )
+      .array(manualLineSchema)
       .max(MAX_MANUAL_LINES, `内訳は最大${MAX_MANUAL_LINES}行です`),
     discount: z.number().int('円の整数で入力してください').max(0, '値引きはマイナスで入力してください'),
   }),

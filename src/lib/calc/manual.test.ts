@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from './index';
-import { calcManual, defaultManual, emptyManualLine, printedLines } from './manual';
-import { DEFAULT_MASTER, defaultInput } from './defaults';
+import { calcManual, defaultManual, emptyManualLine, isBlankManual, printedLines, sameManualLines } from './manual';
+import { DEFAULT_MASTER, OPTIONS, defaultInput } from './defaults';
 import { validateInput } from '../estimate/validate';
 import type { ManualInput, ManualLineInput } from './types';
 
@@ -82,5 +82,33 @@ describe('手入力用の見積（一般見積書ひな形）', () => {
     expect(Object.keys(validateInput(input, DEFAULT_MASTER)).sort()).toEqual(['manual.discount', 'manual.lines.3.qty']);
     // 金額が1つも無い内訳は保存できない
     expect(validateInput({ ...input, manual: defaultManual() }, DEFAULT_MASTER)['manual.lines']).toBeTruthy();
+  });
+});
+
+describe('マスタ「内訳明細書」', () => {
+  const [m1, , m3] = OPTIONS.methodName;
+  const template = [emptyManualLine('heading', '【施工費】'), item('改良工', null, 'm', 5000), emptyManualLine('subtotal', '小計')];
+  const master = { ...DEFAULT_MASTER, manualLineSets: { [m1]: template, [m3]: [] } };
+
+  it('既定の工法の行を新規見積に写し、元のマスタは変わらない', () => {
+    const input = defaultInput(master, '2026-12-16', 'manual');
+    expect(input.manual!.lines).toEqual(template);
+    input.manual!.lines[1].qty = 10;
+    expect(template[1].qty).toBeNull();
+    expect(calcManual(input.manual!).total).toBe(50000);
+  });
+
+  it('未登録の工法は空欄の明細15行', () => {
+    const companies = DEFAULT_MASTER.companies.map((c) => (c.code === 'METHOD_2' ? { ...c, name: m3 } : c));
+    const lines = defaultInput({ ...master, companies }, '2026-12-16', 'manual').manual!.lines;
+    expect(lines).toHaveLength(15);
+    expect(isBlankManual(lines)).toBe(true);
+    expect(isBlankManual(template)).toBe(false);
+  });
+
+  it('項目の順が違っても中身が同じなら同じとみなす', () => {
+    const reordered = template.map((l) => Object.fromEntries(Object.entries(l).reverse()) as unknown as ManualLineInput);
+    expect(sameManualLines(template, reordered)).toBe(true);
+    expect(sameManualLines(template, [...template, emptyManualLine()])).toBe(false);
   });
 });

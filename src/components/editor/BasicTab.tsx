@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { OPTIONS } from '@/lib/calc/defaults';
-import { conditionsOf } from '@/lib/calc/master';
+import { isBlankManual, sameManualLines } from '@/lib/calc/manual';
+import { conditionsOf, manualLinesOf } from '@/lib/calc/master';
 import { wareki } from '@/lib/format';
 import { api } from '@/lib/client/api';
 import { ErrorText, Select, TextInput } from '../fields';
@@ -43,8 +44,8 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
 
   const method: string = b.methodName ?? OPTIONS.methodName[0];
   /**
-   * 工法を変えたら見積条件もその工法の初期文に替える。編集済みのときは確認する。
-   * 新しい工法の条件文がマスタに無い（未登録の）ときは、今の見積条件を残す
+   * 工法を変えたら見積条件（手入力用は見積内訳も）をその工法の初期内容に替える。編集済みのときは確認する。
+   * 新しい工法の内容がマスタに無い（未登録の）ときは、今の内容を残す
    */
   const changeMethod = (name: string) => {
     const same = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
@@ -57,9 +58,18 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
       (same(input.conditions, cur) ||
         !input.conditions.length ||
         confirm('見積条件が編集されています。新しい工法の初期文に置き換えますか？\n\n［OK］置き換える（編集内容は失われます）\n［キャンセル］今の見積条件のままにする'));
+    const lines = input.manual?.lines ?? [];
+    const nextLines = manual && master ? manualLinesOf(master, name) : [];
+    const replaceLines =
+      nextLines.length > 0 &&
+      !sameManualLines(lines, nextLines) &&
+      (isBlankManual(lines) ||
+        sameManualLines(lines, manualLinesOf(master!, b.methodName)) ||
+        confirm('見積内訳が入力されています。新しい工法の内訳明細書（マスタ）に置き換えますか？\n\n［OK］置き換える（入力内容は失われます。値引きは残ります）\n［キャンセル］今の見積内訳のままにする'));
     set((d) => {
       d.basic.methodName = name;
       if (replace) d.conditions = [...next];
+      if (replaceLines) d.manual = { lines: nextLines.map((l) => ({ ...l })), discount: d.manual?.discount ?? 0 };
     });
   };
 

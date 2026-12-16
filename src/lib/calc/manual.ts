@@ -25,18 +25,30 @@ export const emptyManualLine = (kind: ManualLineKind = 'item', name = '', unit =
 /** 新規作成時の内訳の行数 */
 export const DEFAULT_MANUAL_LINES = 15;
 
-/** 新規作成時の内訳：空欄の明細行を並べる */
-export function defaultManual(): ManualInput {
-  return { lines: Array.from({ length: DEFAULT_MANUAL_LINES }, () => emptyManualLine()), discount: 0 };
+export const blankManualLines = (): ManualLineInput[] => Array.from({ length: DEFAULT_MANUAL_LINES }, () => emptyManualLine());
+
+/** 新規作成時の内訳：マスタ「内訳明細書」の行。未登録なら空欄の明細行を並べる */
+export function defaultManual(template: ManualLineInput[] = []): ManualInput {
+  return { lines: template.length ? template.map((l) => ({ ...l })) : blankManualLines(), discount: 0 };
+}
+
+const isBlankLine = (l: ManualLineInput) =>
+  l.kind === 'item' && ![l.name, l.spec, l.unit, l.remark].some((t) => t.trim()) && l.qty === null && l.unitPrice === null && l.amount === null;
+
+/** 何も入力されていない内訳か */
+export const isBlankManual = (lines: ManualLineInput[]) => lines.every(isBlankLine);
+
+/** 内訳の中身が同じか（DBのJSONは項目の順が変わるので項目ごとに比べる） */
+export function sameManualLines(a: ManualLineInput[], b: ManualLineInput[]): boolean {
+  const keys = ['kind', 'name', 'spec', 'unit', 'qty', 'unitPrice', 'amount', 'remark'] as const;
+  return a.length === b.length && a.every((l, i) => keys.every((k) => l[k] === b[i][k]));
 }
 
 /** 帳票に出す行：末尾に残った空欄の明細は省く（途中の空行は入力どおりに出す） */
 export function printedLines(m: ManualInput | undefined): ManualLineInput[] {
   const lines = m?.lines ?? [];
-  const blank = (l: ManualLineInput) =>
-    l.kind === 'item' && ![l.name, l.spec, l.unit, l.remark].some((t) => t.trim()) && l.qty === null && l.unitPrice === null && l.amount === null;
   let end = lines.length;
-  while (end > 0 && blank(lines[end - 1])) end--;
+  while (end > 0 && isBlankLine(lines[end - 1])) end--;
   return lines.slice(0, end);
 }
 
