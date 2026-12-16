@@ -4,7 +4,7 @@ import { COST_SHEET_ROWS, calcCostSheet } from '../calc/costSheet';
 import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import type { EstimateLine } from '../calc/types';
 import { circled, wareki } from '../format';
-import { GENKA_LABEL, ISSUERS, REPORT_NAMES, company, genkaTotal, kindsOf, manualSummaryName, method1Name, methodName, pageText, type ReportData, type ReportKind } from './templates';
+import { GENKA_LABEL, ISSUERS, REPORT_NAMES, company, genkaTotal, kindsOf, manualSummaryName, method1Name, methodName, pageText, personCaption, type PersonRole, type ReportData, type ReportKind } from './templates';
 
 type Ws = ExcelJS.Worksheet;
 type Wb = ExcelJS.Workbook;
@@ -108,8 +108,6 @@ const projectText = (d: ReportData, withMethod: boolean) =>
 
 // ---- 表紙（A・C・D） ----
 
-type PersonRole = 'cost' | 'submit';
-const PERSON_CAPTION: Record<PersonRole, string> = { cost: '現場担当', submit: '営業担当' };
 
 interface CoverOpts {
   addressee: string;
@@ -185,7 +183,7 @@ function cover(wb: Wb, ws: Ws, d: ReportData, o: CoverOpts) {
     const cols = ['J', 'K', 'L'];
     o.persons.forEach((role, i) => {
       const col = cols[i];
-      put(ws, `${col}${y}`, PERSON_CAPTION[role], { font: { size: 8 }, alignment: { horizontal: 'center' }, border: box });
+      put(ws, `${col}${y}`, personCaption(d, role), { font: { size: 8 }, alignment: { horizontal: 'center' }, border: box });
       ws.mergeCells(`${col}${y + 1}:${col}${y + 4}`);
       for (let k = 1; k <= 4; k++) ws.getCell(`${col}${y + k}`).border = box;
       const src = d.personStamps?.[role];

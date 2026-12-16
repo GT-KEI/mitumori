@@ -279,6 +279,8 @@ function issuerBlock(d: ReportData, code: string, withBranch: boolean, below = '
 
 export type PersonRole = 'cost' | 'submit';
 const PERSON_CAPTION: Record<PersonRole, string> = { cost: '現場担当', submit: '営業担当' };
+/** 担当者印欄の見出し。手入力用はどちらも「担当印」 */
+export const personCaption = (d: ReportData, role: PersonRole) => (d.input.format === 'manual' ? '担当印' : PERSON_CAPTION[role]);
 
 /** 担当者印欄。枠は常に出し、押印時に担当者印があれば枠の中に入れる */
 function personsHtml(d: ReportData, roles: PersonRole[]) {
@@ -287,7 +289,7 @@ function personsHtml(d: ReportData, roles: PersonRole[]) {
     .map((r) => {
       const src = d.personStamps?.[r];
       const img = src ? `<img src="${esc(src)}" alt="">` : '';
-      return `<div class="p"><div class="cap">${PERSON_CAPTION[r]}</div><div class="box">${img}</div></div>`;
+      return `<div class="p"><div class="cap">${personCaption(d, r)}</div><div class="box">${img}</div></div>`;
     })
     .join('');
   return `<div class="persons">${cells}</div>`;
