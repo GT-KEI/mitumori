@@ -15,6 +15,7 @@ export interface EstimateDto {
 }
 
 export interface ViewerResult {
+  manual?: CalcResult['manual']; // 手入力用（客先に出す金額だけなので渡す）
   quantity: CalcResult['quantity'];
   submit: Pick<CalcResult['submit'], 'listPrice' | 'lines' | 'detailTotal' | 'techFee' | 'overhead' | 'total'>;
 }
@@ -32,5 +33,5 @@ export function redactInput(input: EstimateInput): EstimateInput {
 
 export function redactResult(r: CalcResult): ViewerResult {
   const { listPrice, lines, detailTotal, techFee, overhead, total } = r.submit;
-  return { quantity: r.quantity, submit: { listPrice, lines, detailTotal, techFee, overhead, total } };
+  return { manual: r.manual, quantity: r.quantity, submit: { listPrice, lines, detailTotal, techFee, overhead, total } };
 }

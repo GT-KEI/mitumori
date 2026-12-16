@@ -13,6 +13,7 @@ import { CostSheetTab } from './CostSheetTab';
 import { CostTab } from './CostTab';
 import { RateTab } from './RateTab';
 import { ConditionsTab } from './ConditionsTab';
+import { ManualTab } from './ManualTab';
 import type { TabProps } from './types';
 
 const TABS = [
@@ -23,6 +24,13 @@ const TABS = [
   { id: 'rate', name: '⑤ 見積内訳（客先用）', internal: true, C: RateTab },
   { id: 'conditions', name: '⑥ 見積条件', internal: false, C: ConditionsTab },
 ] as const;
+/** 手入力用の見積のタブ */
+const MANUAL_TABS = [
+  { id: 'basic', name: '① 基本情報', internal: false, C: BasicTab },
+  { id: 'manual', name: '② 見積内訳', internal: false, C: ManualTab },
+  { id: 'conditions', name: '③ 見積条件', internal: false, C: ConditionsTab },
+] as const;
+type TabId = (typeof TABS)[number]['id'] | (typeof MANUAL_TABS)[number]['id'];
 
 const AUTOSAVE_MS = 30_000;
 
@@ -39,7 +47,7 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
   const [input, setInput] = useState<EstimateInput>(dto.input);
   const [master] = useState<MasterSnapshot | null>(dto.master);
   const [version, setVersion] = useState(dto.version ?? 0);
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('basic');
+  const [tab, setTab] = useState<TabId>('basic');
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: 'info' | 'error' | 'warn'; text: string } | null>(null);
@@ -140,10 +148,12 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
     return () => window.removeEventListener('beforeunload', h);
   }, [dirty]);
 
-  const tabs = TABS.filter((t) => dto.internal || !t.internal);
+  const manual = input.format === 'manual' ? result.manual : undefined;
+  const tabs = (input.format === 'manual' ? MANUAL_TABS : TABS).filter((t) => dto.internal || !t.internal);
   const Current = (tabs.find((t) => t.id === tab) ?? tabs[0]).C as (p: TabProps) => JSX.Element | null;
   const errorCount = Object.keys(errors).length;
   const full = isFullResult(result) ? result : null;
+  const std = manual ? null : full; // 現在の見積書形式の集計
 
   return (
     <main className="page">
@@ -220,34 +230,42 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
 
         <aside className="sidebar">
           <dl>
-            {full && (
+            {manual && (
               <>
-                <dt>施工日数</dt>
-                <dd className="big">{full.cost.workDays} 日</dd>
-                <dt>グランドテックNET</dt>
-                <dd className="big">{yen(full.cost.total)} 円</dd>
-                <dt>端数調整</dt>
-                <dd style={{ color: full.cost.adjustment > 0 ? 'var(--danger)' : undefined }}>{yen(full.cost.adjustment)} 円</dd>
-                <dt>遠藤ソイルNET</dt>
-                <dd className="big">{yen(full.profit.endoNet)} 円</dd>
+                <dt>内訳合計</dt>
+                <dd>{yen(manual.detailTotal)} 円</dd>
+                <dt>値引き</dt>
+                <dd>{yen(-manual.discount || 0)} 円</dd>
               </>
             )}
-            <dt>上代価格</dt>
+            {std && (
+              <>
+                <dt>施工日数</dt>
+                <dd className="big">{std.cost.workDays} 日</dd>
+                <dt>グランドテックNET</dt>
+                <dd className="big">{yen(std.cost.total)} 円</dd>
+                <dt>端数調整</dt>
+                <dd style={{ color: std.cost.adjustment > 0 ? 'var(--danger)' : undefined }}>{yen(std.cost.adjustment)} 円</dd>
+                <dt>遠藤ソイルNET</dt>
+                <dd className="big">{yen(std.profit.endoNet)} 円</dd>
+              </>
+            )}
+            <dt>{manual ? '御見積金額' : '上代価格'}</dt>
             <dd className="big">{yen(result.submit.total)} 円</dd>
-            {full && (
+            {std && (
               <>
                 <dt>遠藤ソイル利益</dt>
                 <dd>
-                  {yen(full.profit.profit)} 円
+                  {yen(std.profit.profit)} 円
                   <div className="muted" style={{ fontWeight: 'normal' }}>
-                    {pct(full.profit.profitRate)}
+                    {pct(std.profit.profitRate)}
                   </div>
                 </dd>
                 <dt>取決予想利益</dt>
                 <dd>
-                  {yen(full.profit.finalProfit)} 円
+                  {yen(std.profit.finalProfit)} 円
                   <div className="muted" style={{ fontWeight: 'normal' }}>
-                    {pct(full.profit.finalProfitRate)}
+                    {pct(std.profit.finalProfitRate)}
                   </div>
                 </dd>
               </>
@@ -270,10 +288,13 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
               style={{ marginTop: 12, width: '100%' }}
               disabled={saving || conflict}
               onClick={() => {
-                if (confirm('現在のマスタ単価を取り直して保存しますか？（金額が変わる場合があります）')) save(true);
+                const msg = manual
+                  ? '現在のマスタの会社情報・見積条件の初期文を取り直して保存しますか？（入力済みの内訳と見積条件は変わりません）'
+                  : '現在のマスタ単価を取り直して保存しますか？（金額が変わる場合があります）';
+                if (confirm(msg)) save(true);
               }}
             >
-              最新の単価で保存
+              {manual ? '最新のマスタで保存' : '最新の単価で保存'}
             </button>
           )}
           {dto.updatedByName && (

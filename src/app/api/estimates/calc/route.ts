@@ -12,7 +12,7 @@ export const runtime = 'nodejs';
 export const POST = handle(async (req: Request) => {
   await requireUser(['admin', 'editor']);
   const body = await jsonBody<{ input: EstimateInput; master?: MasterSnapshot }>(req);
-  const master = body.master ?? (await loadMasterSnapshot());
+  const master = body.master ?? (await loadMasterSnapshot(body.input.format));
   return NextResponse.json({
     result: calculate(body.input, master),
     fieldErrors: validateInput(body.input, master),

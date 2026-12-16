@@ -2,7 +2,10 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useMe } from '@/lib/client/useMe';
-import { ALL_KINDS, REPORT_NAMES, REPORT_SETS, VIEWER_KINDS, type ReportKind } from '@/lib/report/templates';
+import { api } from '@/lib/client/api';
+import type { EstimateFormat } from '@/lib/calc/types';
+import type { EstimateDto } from '@/lib/estimate/view';
+import { REPORT_NAMES, VIEWER_KINDS, kindsOf, setsOf, type ReportKind } from '@/lib/report/templates';
 
 const MODES = {
   pdf: { title: 'PDF出力', api: 'pdf', ext: 'pdf', button: 'PDFダウンロード', fail: 'PDFを作成できませんでした' },
@@ -15,13 +18,21 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
   const params = { id };
   const me = useMe();
   const internal = me?.role === 'admin' || me?.role === 'editor';
-  const allowed = internal ? ALL_KINDS : VIEWER_KINDS;
-  const sets = REPORT_SETS.filter((s) => s.kinds.every((k) => allowed.includes(k)));
+  // 見積の形式（現在の見積書形式／手入力用）で出せる帳票が違う
+  const [format, setFormat] = useState<EstimateFormat | null>(null);
+  const manual = format === 'manual';
+  const allowed = kindsOf(format ?? undefined).filter((k) => internal || VIEWER_KINDS.includes(k));
+  const sets = setsOf(format ?? undefined).filter((s) => s.kinds.every((k) => allowed.includes(k)));
   // 既定は先頭のセット（グランドテックNET提出）。閲覧者は出力できる最初のセット
-  const [kinds, setKinds] = useState<ReportKind[]>(REPORT_SETS[0].kinds);
+  const [kinds, setKinds] = useState<ReportKind[]>([]);
   useEffect(() => {
-    if (me && !internal) setKinds(sets[0]?.kinds ?? VIEWER_KINDS);
-  }, [me?.role]);
+    api<EstimateDto>(`/api/estimates/${id}`)
+      .then((d) => setFormat(d.input.format ?? 'standard'))
+      .catch((e) => setError((e as Error).message));
+  }, [id]);
+  useEffect(() => {
+    if (me && format) setKinds(sets[0]?.kinds ?? allowed);
+  }, [me?.role, format]);
   const [previewUrl, setPreviewUrl] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -89,19 +100,23 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
         <div className="toolbar">
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
             <input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} />
-            表紙（A・C・D）に押印
+            {manual ? '表紙に押印' : '表紙（A・C・D）に押印'}
           </label>
-          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-            <input type="checkbox" checked={gtNet} onChange={(e) => setGtNet(e.target.checked)} />
-            原価(税抜) : グランドテックNETを記載 (C・D)
-          </label>
-          <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-            <input type="checkbox" checked={endoNet} onChange={(e) => setEndoNet(e.target.checked)} />
-            NET(税抜) : 遠藤ソイルNET を記載（C・D）
-          </label>
+          {!manual && (
+            <>
+              <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                <input type="checkbox" checked={gtNet} onChange={(e) => setGtNet(e.target.checked)} />
+                原価(税抜) : グランドテックNETを記載 (C・D)
+              </label>
+              <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                <input type="checkbox" checked={endoNet} onChange={(e) => setEndoNet(e.target.checked)} />
+                NET(税抜) : 遠藤ソイルNET を記載（C・D）
+              </label>
+            </>
+          )}
         </div>
         <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
-          帳票は最後に保存した版の内容で作成されます。{mode === 'excel' && 'EXCELは帳票ごとに1シートで、値と書式だけが入ります（計算式は入りません。社印は登録した画像があるときだけ入ります）。'}客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載ります）。
+          帳票は最後に保存した版の内容で作成されます。{mode === 'excel' && 'EXCELは帳票ごとに1シートで、値と書式だけが入ります（計算式は入りません。社印は登録した画像があるときだけ入ります）。'}{!manual && '客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載ります）。'}
         </p>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <button disabled={!kinds.length} onClick={() => setPreviewUrl(`/api/estimates/${params.id}/report?kinds=${q}&t=${Date.now()}`)}>

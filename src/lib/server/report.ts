@@ -7,8 +7,8 @@ import { putFile } from './storage';
 import { loadFull, toInput } from '../estimate/service';
 import { personStampDataUris, stampDataUris } from './stamps';
 import { renderExcel } from '../report/excel';
-import { REPORT_SETS, VIEWER_KINDS, renderReport, type ReportData, type ReportKind } from '../report/templates';
-import type { CalcResult, MasterSnapshot } from '../calc/types';
+import { VIEWER_KINDS, kindsOf, renderReport, setsOf, type ReportData, type ReportKind } from '../report/templates';
+import type { CalcResult, EstimateFormat, MasterSnapshot } from '../calc/types';
 import { safeFileName } from '../format';
 import type { SessionPayload } from '../session';
 
@@ -39,7 +39,7 @@ export async function reportData(id: number, stamp = false, net: NetOption = ALL
   };
 }
 
-/** viewer は D・E・F・G のみ */
+/** viewer は D・E・F・G と手入力用の I・J のみ */
 export function checkKinds(kinds: ReportKind[], user: SessionPayload) {
   if (!kinds.length) throw new HttpError(400, '帳票を選択してください');
   if (!canSeeInternal(user.role) && kinds.some((k) => !VIEWER_KINDS.includes(k))) {
@@ -47,22 +47,30 @@ export function checkKinds(kinds: ReportKind[], user: SessionPayload) {
   }
 }
 
-export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: boolean, net: NetOption = ALL_NET) {
-  checkKinds(kinds, user);
-  return renderReport(kinds, await reportData(id, stamp, net), { screen });
+/** 見積の形式に無い帳票（手入力用の見積に A など）は出さない */
+function checkFormat(kinds: ReportKind[], d: ReportData) {
+  if (kinds.some((k) => !kindsOf(d.input.format).includes(k))) throw new HttpError(400, 'この見積の形式では出力できない帳票です');
 }
 
-function setName(kinds: ReportKind[]) {
+export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: boolean, net: NetOption = ALL_NET) {
+  checkKinds(kinds, user);
+  const d = await reportData(id, stamp, net);
+  checkFormat(kinds, d);
+  return renderReport(kinds, d, { screen });
+}
+
+function setName(kinds: ReportKind[], format: EstimateFormat | undefined) {
   const key = [...kinds].sort().join(',');
-  const s = REPORT_SETS.find((x) => [...x.kinds].sort().join(',') === key);
+  const s = setsOf(format).find((x) => [...x.kinds].sort().join(',') === key);
   return s?.name ?? `帳票${[...kinds].sort().join('')}`;
 }
 
 export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
   const d = await reportData(id, stamp, net);
+  checkFormat(kinds, d);
   const pdf = await htmlToPdf(renderReport(kinds, d));
-  const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds)}`)}_v${d.version}.pdf`;
+  const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds, d.input.format)}`)}_v${d.version}.pdf`;
   const stored = await putFile(`pdfs/${id}/${Date.now()}_${fileName}`, pdf, 'application/pdf');
   await prisma.estimatePdf.create({
     data: { estimateId: id, version: d.version, kind: kinds.join(','), fileName, filePath: stored, createdBy: user.uid },
@@ -75,8 +83,9 @@ export async function generatePdf(id: number, kinds: ReportKind[], user: Session
 export async function generateExcel(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
   const d = await reportData(id, stamp, net);
+  checkFormat(kinds, d);
   const xlsx = await renderExcel(kinds, d);
-  const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds)}`)}_v${d.version}.xlsx`;
+  const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds, d.input.format)}`)}_v${d.version}.xlsx`;
   await audit(user.uid, 'excel', `estimate:${id}`, { version: d.version, kinds, stamp, net });
   return { xlsx, fileName };
 }

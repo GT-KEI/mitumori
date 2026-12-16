@@ -3,8 +3,8 @@ import { prisma } from '../server/db';
 import { HttpError, canSeeInternal } from '../server/auth';
 import { loadMasterSnapshot } from '../server/masters';
 import { calculate } from '../calc';
-import type { CalcResult, CostSheetColumn, EstimateInput, EstimateParams, MasterSnapshot } from '../calc/types';
-import { OPTIONS } from '../calc/defaults';
+import type { CalcResult, CostSheetColumn, EstimateFormat, EstimateInput, EstimateParams, ManualInput, MasterSnapshot } from '../calc/types';
+import { DEFAULT_PARAMS, OPTIONS } from '../calc/defaults';
 import { validateInput } from './validate';
 import { redactInput, redactResult, type EstimateDto } from './view';
 import type { SessionPayload } from '../session';
@@ -18,6 +18,14 @@ const fullInclude = {
 } satisfies Prisma.EstimateInclude;
 
 type FullEstimate = Prisma.EstimateGetPayload<{ include: typeof fullInclude }>;
+
+const formatOf = (e: { format: string }): EstimateFormat => (e.format === 'manual' ? 'manual' : 'standard');
+
+/** 見積の形式は作成時に決まり、以後は変えない。手入力用では使わない項目を既定値にそろえる */
+function withFormat(input: EstimateInput, format: EstimateFormat): EstimateInput {
+  if (format === 'standard') return { ...input, format, manual: undefined };
+  return { ...input, format, rows: [], params: { ...DEFAULT_PARAMS }, costSheet: [] };
+}
 
 const dateOnly = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const isoOf = (d: Date) => d.toISOString().slice(0, 10);
@@ -57,7 +65,10 @@ export function toInput(e: FullEstimate): EstimateInput {
     agreedRate: Number(p.agreedRate),
     cementSubmitPrice: Number(p.cementSubmitPrice),
   };
+  const format = formatOf(e);
   return {
+    format,
+    ...(format === 'manual' ? { manual: (e.manualJson as unknown as ManualInput | null) ?? { lines: [], discount: 0 } } : {}),
     basic: {
       status: e.status as EstimateInput['basic']['status'],
       costAddressee: e.costAddressee,
@@ -97,7 +108,8 @@ function basicData(input: EstimateInput) {
     projectSite: b.projectSite,
     paymentTerms: b.paymentTerms,
     validity: b.validity,
-    methodName: b.methodName || OPTIONS.methodName[0],
+    methodName: input.format === 'manual' ? (b.methodName ?? '').trim() : b.methodName || OPTIONS.methodName[0],
+    manualJson: input.manual ? (input.manual as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     costPerson: b.costPerson ?? '',
     submitPerson: b.submitPerson ?? '',
     costSheet: (input.costSheet ?? []) as unknown as Prisma.InputJsonValue,
@@ -207,14 +219,16 @@ async function nextEstimateNo(tx: Prisma.TransactionClient): Promise<string> {
 }
 
 /** 新規作成（入力チェックは保存時に行う。新規時は空欄が多いため） */
-export async function createEstimate(user: SessionPayload, input: EstimateInput, master?: MasterSnapshot): Promise<number> {
-  const m = master ?? (await loadMasterSnapshot());
+export async function createEstimate(user: SessionPayload, raw: EstimateInput, master?: MasterSnapshot): Promise<number> {
+  const format: EstimateFormat = raw.format ?? 'standard';
+  const input = withFormat(raw, format);
+  const m = master ?? (await loadMasterSnapshot(format));
   const result = syncCementSubmit(input, calculate(input, m));
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       return await prisma.$transaction(async (tx) => {
         const e = await tx.estimate.create({
-          data: { ...basicData(input), estimateNo: await nextEstimateNo(tx), version: 1, createdBy: user.uid, updatedBy: user.uid },
+          data: { ...basicData(input), format, estimateNo: await nextEstimateNo(tx), version: 1, createdBy: user.uid, updatedBy: user.uid },
         });
         await writeChildren(tx, e.id, 1, input, m, result, user.uid);
         return e.id;
@@ -262,7 +276,7 @@ export async function getEstimateDto(id: number, user: SessionPayload): Promise<
 export async function saveEstimate(
   id: number,
   user: SessionPayload,
-  input: EstimateInput,
+  raw: EstimateInput,
   baseVersion: number,
   opts: { refreshMaster?: boolean; master?: MasterSnapshot } = {},
 ): Promise<{ version: number; result: CalcResult }> {
@@ -270,8 +284,9 @@ export async function saveEstimate(
   if (cur.version !== baseVersion) {
     throw new HttpError(409, '他の人が更新しました。最新の内容を読み込み直してください', { currentVersion: cur.version });
   }
+  const input = withFormat(raw, formatOf(cur));
   const master =
-    opts.master ?? (opts.refreshMaster ? await loadMasterSnapshot() : (cur.snapshot!.masterJson as unknown as MasterSnapshot));
+    opts.master ?? (opts.refreshMaster ? await loadMasterSnapshot(formatOf(cur)) : (cur.snapshot!.masterJson as unknown as MasterSnapshot));
   const result = validateAndCalc(input, master);
   const version = baseVersion + 1;
   await prisma.$transaction(async (tx) => {
@@ -380,6 +395,7 @@ export async function listEstimates(f: ListFilter) {
   return rows.map((r) => ({
     id: r.id,
     estimateNo: r.estimateNo,
+    format: formatOf(r),
     projectName: r.projectName,
     methodName: r.methodName,
     customerName: r.customerName,

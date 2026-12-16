@@ -9,6 +9,7 @@ import type { TabProps } from './types';
 /** ① 基本情報（見積 N2:O11） */
 export function BasicTab({ input, set, readOnly, errors }: TabProps) {
   const b = input.basic;
+  const manual = input.format === 'manual';
   const [sugg, setSugg] = useState<{ customerNames: string[]; projectNames: string[] }>({ customerNames: [], projectNames: [] });
   useEffect(() => {
     if (!readOnly) api<typeof sugg>('/api/suggestions').then(setSugg).catch(() => undefined);
@@ -39,10 +40,10 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
   };
   const e = (k: string) => errors[`basic.${k}`];
 
-  const text = (k: 'costAddressee' | 'customerName' | 'projectName' | 'projectSite' | 'paymentTerms' | 'validity', max?: number, list?: string) => (
+  const text = (k: 'costAddressee' | 'methodName' | 'customerName' | 'projectName' | 'projectSite' | 'paymentTerms' | 'validity', max?: number, list?: string) => (
     <div>
       <TextInput
-        value={b[k]}
+        value={b[k] ?? ''}
         readOnly={readOnly}
         error={e(k)}
         list={list}
@@ -61,8 +62,14 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
         <div>
           <Select value={b.status} options={OPTIONS.status} disabled={readOnly} onChange={(v) => set((d) => void (d.basic.status = v))} />
         </div>
-        <label className="req">原価宛先（GT見積の宛先）</label>
-        {text('costAddressee')}
+        <label>見積の形式</label>
+        <div>{manual ? '手入力用' : '現在の見積書形式'}</div>
+        {!manual && (
+          <>
+            <label className="req">原価宛先（GT見積の宛先）</label>
+            {text('costAddressee')}
+          </>
+        )}
         <label className="req">客先名</label>
         {text('customerName', 200, 'customer-names')}
         <label className="req">提出日</label>
@@ -77,16 +84,25 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
           <span className="muted">帳票表示：{wareki(b.submitDate)}</span>
           <ErrorText error={e('submitDate')} />
         </div>
-        <label className="req">工法（鑑の2行目）</label>
-        <div>
-          <Select
-            value={b.methodName ?? OPTIONS.methodName[0]}
-            options={OPTIONS.methodName}
-            disabled={readOnly}
-            onChange={(v) => set((d) => void (d.basic.methodName = v))}
-          />
-          <ErrorText error={e('methodName')} />
-        </div>
+        {manual ? (
+          <>
+            <label>工法（自由入力）</label>
+            {text('methodName', 100)}
+          </>
+        ) : (
+          <>
+            <label className="req">工法（鑑の2行目）</label>
+            <div>
+              <Select
+                value={b.methodName ?? OPTIONS.methodName[0]}
+                options={OPTIONS.methodName}
+                disabled={readOnly}
+                onChange={(v) => set((d) => void (d.basic.methodName = v))}
+              />
+              <ErrorText error={e('methodName')} />
+            </div>
+          </>
+        )}
         <label className="req">工事名</label>
         {text('projectName', 100, 'project-names')}
         <label className="req">工事場所</label>
@@ -97,8 +113,13 @@ export function BasicTab({ input, set, readOnly, errors }: TabProps) {
         {text('validity')}
         <label>現場担当</label>
         {person('costPerson')}
-        <label>営業担当</label>
-        {person('submitPerson')}
+        {/* 手入力用の表紙は現場担当の印欄だけ */}
+        {!manual && (
+          <>
+            <label>営業担当</label>
+            {person('submitPerson')}
+          </>
+        )}
       </div>
       {!readOnly && !persons.length && (
         <p className="muted" style={{ fontSize: 12, margin: '8px 0 0' }}>

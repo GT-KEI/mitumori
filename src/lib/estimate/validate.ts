@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { MAX_ROWS, OPTIONS } from '../calc/defaults';
 import type { EstimateInput, MasterSnapshot } from '../calc/types';
 import { MAX_COST_COLUMNS } from '../calc/costSheet';
+import { MAX_MANUAL_LINES } from '../calc/manual';
 
 const str = z.string();
 const reqStr = (label: string, max = 200) => z.string().trim().min(1, `${label}を入力してください`).max(max, `${label}は${max}文字以内`);
@@ -98,20 +99,66 @@ export const inputSchema = z.object({
     .optional(),
 });
 
+/** 手入力用（一般見積書ひな形）の入力 */
+const manualSchema = z.object({
+  basic: inputSchema.shape.basic.extend({
+    costAddressee: str, // 手入力用では使わない
+    methodName: z.string().trim().max(100, '工法は100文字以内').optional(),
+  }),
+  manual: z.object({
+    lines: z
+      .array(
+        z.object({
+          kind: z.enum(['heading', 'item', 'subtotal', 'running']),
+          name: z.string().max(100, '名称は100文字以内'),
+          spec: z.string().max(100, '仕様は100文字以内'),
+          unit: z.string().max(10, '単位は10文字以内'),
+          qty: z
+            .number()
+            .refine((v) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6, '小数3桁まで')
+            .nullable(),
+          unitPrice: yenOrNull,
+          amount: yenOrNull,
+          remark: z.string().max(100, '備考は100文字以内'),
+        }),
+      )
+      .max(MAX_MANUAL_LINES, `内訳は最大${MAX_MANUAL_LINES}行です`),
+    discount: z.number().int('円の整数で入力してください').min(0, '値引きは0以上で入力してください'),
+  }),
+  conditions: z.array(z.string()),
+});
+
 /** エラーの場所（例 "rows.2.piles"）→ メッセージ */
 export type FieldErrors = Record<string, string>;
 
 const dec3 = (v: number) => Math.abs(v * 1000 - Math.round(v * 1000)) < 1e-6;
 
-export function validateInput(input: EstimateInput, master: MasterSnapshot): FieldErrors {
+function schemaErrors(schema: z.ZodTypeAny, input: EstimateInput): FieldErrors {
   const errors: FieldErrors = {};
-  const parsed = inputSchema.safeParse(input);
+  const parsed = schema.safeParse(input);
   if (!parsed.success) {
     for (const i of parsed.error.issues) {
       const key = i.path.join('.');
       if (!errors[key]) errors[key] = i.message;
     }
   }
+  return errors;
+}
+
+function validateManual(input: EstimateInput): FieldErrors {
+  const errors = schemaErrors(manualSchema, input);
+  const lines = input.manual?.lines ?? [];
+  lines.forEach((l, i) => {
+    if (l.kind === 'item' && l.unitPrice !== null && l.qty === null) errors[`manual.lines.${i}.qty`] ??= '数量を入力してください';
+  });
+  if (!lines.some((l) => l.kind === 'item' && (l.unitPrice !== null || l.amount !== null)))
+    errors['manual.lines'] ??= '内訳に金額のある明細を1行以上入力してください';
+  return errors;
+}
+
+export function validateInput(input: EstimateInput, master: MasterSnapshot): FieldErrors {
+  if (input.format === 'manual') return validateManual(input);
+  const errors = schemaErrors(inputSchema, input);
 
   const diameters = new Set(master.unitPrices.map((u) => u.diameterMm));
   input.rows.forEach((r, idx) => {

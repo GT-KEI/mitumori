@@ -1,9 +1,9 @@
-// EXCEL出力：帳票 A〜H を1つずつシートにした .xlsx を作る（PDF の帳票と同じ内容。値と書式のみで計算式は入れない）
+// EXCEL出力：帳票 A〜J を1つずつシートにした .xlsx を作る（PDF の帳票と同じ内容。値と書式のみで計算式は入れない）
 import ExcelJS from 'exceljs';
 import { COST_SHEET_ROWS, calcCostSheet } from '../calc/costSheet';
 import type { EstimateLine } from '../calc/types';
 import { circled, wareki } from '../format';
-import { ALL_KINDS, REPORT_NAMES, company, methodName, type ReportData, type ReportKind } from './templates';
+import { REPORT_NAMES, company, kindsOf, manualSummaryName, method1Name, methodName, type ReportData, type ReportKind } from './templates';
 
 type Ws = ExcelJS.Worksheet;
 type Wb = ExcelJS.Workbook;
@@ -100,7 +100,7 @@ function imageId(wb: Wb, uri: string | undefined): number | null {
 }
 
 const projectText = (d: ReportData, withMethod: boolean) =>
-  `工事名：${d.input.basic.projectName}${withMethod ? `　　工法：${methodName(d)}` : ''}`;
+  `工事名：${d.input.basic.projectName}${withMethod && methodName(d) ? `　　工法：${methodName(d)}` : ''}`;
 
 // ---- 表紙（A・C・D） ----
 
@@ -116,6 +116,8 @@ interface CoverOpts {
   withBranch: boolean;
   net?: [string, number][];
   persons: PersonRole[];
+  /** 工事名などの表の下に続けて置く表（開始行を受け取り、次の空き行を返す） */
+  bottom?: (row: number) => number;
 }
 
 function cover(wb: Wb, ws: Ws, d: ReportData, o: CoverOpts) {
@@ -143,9 +145,9 @@ function cover(wb: Wb, ws: Ws, d: ReportData, o: CoverOpts) {
     r++;
   }
   if (o.net?.length) r++;
-  put(ws, `A${r}`, company(d.master, 'METHOD_1').name);
-  put(ws, `A${r + 1}`, methodName(d));
-  const leftEnd = r + 1;
+  if (d.input.format !== 'manual') put(ws, `A${r++}`, method1Name(d));
+  put(ws, `A${r}`, methodName(d));
+  const leftEnd = r;
 
   // 発行元（H列から）。TEL は H、FAX は J に置き、担当者印欄は FAX の列（J）からそろえる
   let y = 4;
@@ -201,6 +203,8 @@ function cover(wb: Wb, ws: Ws, d: ReportData, o: CoverOpts) {
     s++;
   }
 
+  if (o.bottom) s = o.bottom(s + 1);
+
   // 画像は行の高さが決まってから置く（高さ未指定の行は 18pt にそろえる）
   for (let r = 1; r < s; r++) if (!ws.getRow(r).height) ws.getRow(r).height = 18;
   // 社印：社名の最後の1文字に重ねる（24mm。上下は社名の中央）。登録画像があるときだけ
@@ -246,6 +250,62 @@ function detail(ws: Ws, d: ReportData, lines: EstimateLine[], total: number, sho
   ws.mergeCells(`A${r}:E${r}`);
   put(ws, `A${r}`, '合　　計', { border: box, alignment: { horizontal: 'center' }, font: { bold: true } });
   put(ws, `F${r}`, total, { border: box, numFmt: YEN, font: { name: GOTHIC, bold: true } });
+  put(ws, `G${r}`, '', { border: box });
+}
+
+// ---- 手入力用（I・J） ----
+
+const headStyle: Partial<ExcelJS.Style> = { alignment: { horizontal: 'center' }, border: box, fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEEEEE' } } };
+
+/** 表紙の下の工事仕様の表（列は表紙の A〜L に合わせて結合する） */
+function manualSummary(ws: Ws, d: ReportData, start: number): number {
+  const m = d.result.manual!;
+  let r = start;
+  put(ws, `A${r++}`, '【工事仕様】');
+  const spans = [['A', 'D'], ['E', 'E'], ['F', 'F'], ['G', 'H'], ['I', 'J'], ['K', 'L']];
+  const row = (vals: ExcelJS.CellValue[], style: (i: number) => Partial<ExcelJS.Style>) => {
+    spans.forEach(([a, b], i) => {
+      if (a !== b) ws.mergeCells(`${a}${r}:${b}${r}`);
+      put(ws, `${a}${r}`, vals[i], { ...style(i), border: box });
+      ws.getCell(`${b}${r}`).border = box;
+    });
+    r++;
+  };
+  const cell = (i: number): Partial<ExcelJS.Style> =>
+    i === 2 ? { alignment: { horizontal: 'center' } } : i === 1 || i === 4 ? { numFmt: YEN } : i === 0 ? { alignment: { shrinkToFit: true } } : {};
+  row(['名称・規格', '数　量', '単位', '単　価', '金　額', '備　考'], () => headStyle);
+  row([manualSummaryName(d), 1, '式', null, m.detailTotal, '別紙内訳明細書参照'], cell);
+  if (m.discount) row(['値引き', null, null, null, -m.discount, null], cell);
+  row(['合　　計', null, null, null, m.total, null], (i) => ({ ...cell(i), font: { bold: true }, ...(i === 0 ? { alignment: { horizontal: 'center' } } : {}) }));
+  return r;
+}
+
+function manualDetail(ws: Ws, d: ReportData) {
+  const m = d.result.manual!;
+  setupSheet(ws, [26, 38, 7, 10, 14, 16, 16]);
+  title(ws, 'A2:G2', '内　訳　明　細　書');
+  put(ws, 'A3', projectText(d, true));
+  ['名　称', '仕　様', '単位', '数　量', '単　価', '金　額', '備　考'].forEach((h, i) => put(ws, `${String.fromCharCode(65 + i)}5`, h, headStyle));
+  ws.pageSetup.printTitlesRow = '5:5'; // 2ページ目以降にも見出し行
+  let r = 6;
+  (d.input.manual?.lines ?? []).forEach((l, i) => {
+    const isItem = l.kind === 'item';
+    const font = l.kind === 'subtotal' || l.kind === 'running' ? { bold: true } : {};
+    const fit = { shrinkToFit: true };
+    if (!isItem) ws.mergeCells(`A${r}:B${r}`);
+    put(ws, `A${r}`, isItem || !l.spec ? l.name : `${l.name}　${l.spec}`, { border: box, font, alignment: fit });
+    if (isItem) put(ws, `B${r}`, l.spec, { border: box, alignment: fit });
+    else ws.getCell(`B${r}`).border = box;
+    put(ws, `C${r}`, isItem ? l.unit : null, { border: box, alignment: { horizontal: 'center' } });
+    put(ws, `D${r}`, isItem ? l.qty : null, { border: box, numFmt: numFmt(3, l.qty) });
+    put(ws, `E${r}`, isItem ? l.unitPrice : null, { border: box, numFmt: YEN });
+    put(ws, `F${r}`, m.lines[i]?.amount ?? null, { border: box, numFmt: YEN, font });
+    put(ws, `G${r}`, l.remark, { border: box, alignment: fit });
+    r++;
+  });
+  ws.mergeCells(`A${r}:E${r}`);
+  put(ws, `A${r}`, '合　　計', { border: box, alignment: { horizontal: 'center' }, font: { bold: true } });
+  put(ws, `F${r}`, m.detailTotal, { border: box, numFmt: YEN, font: { name: GOTHIC, bold: true } });
   put(ws, `G${r}`, '', { border: box });
 }
 
@@ -405,7 +465,7 @@ function costSheet(ws: Ws, d: ReportData) {
   }
 }
 
-/** 選んだ帳票を ALL_KINDS の順に1シートずつ作る */
+/** 選んだ帳票を出力順に1シートずつ作る */
 export async function renderExcel(kinds: ReportKind[], d: ReportData): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   wb.creator = '山形営業所 見積管理';
@@ -415,7 +475,7 @@ export async function renderExcel(kinds: ReportKind[], d: ReportData): Promise<B
     ...(net.endo ? [['NET(税抜)', r.profit.endoNet] as [string, number]] : []),
     ...(net.gt ? [['原価(税抜)', r.cost.total] as [string, number]] : []),
   ];
-  for (const k of ALL_KINDS.filter((x) => kinds.includes(x))) {
+  for (const k of kindsOf(i.format).filter((x) => kinds.includes(x))) {
     // シート名は31文字まで・記号 []:*?/\ 不可
     const ws = wb.addWorksheet(`${k} ${REPORT_NAMES[k]}`.replace(/[[\]:*?/\\]/g, '').slice(0, 31));
     switch (k) {
@@ -442,6 +502,12 @@ export async function renderExcel(kinds: ReportKind[], d: ReportData): Promise<B
         break;
       case 'H':
         costSheet(ws, d);
+        break;
+      case 'I':
+        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: 'GT', withBranch: true, persons: ['cost'], bottom: (row) => manualSummary(ws, d, row) });
+        break;
+      case 'J':
+        manualDetail(ws, d);
         break;
     }
   }

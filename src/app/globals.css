@@ -176,3 +176,19 @@ iframe.preview { width: 100%; height: 75vh; border: 1px solid var(--border); bor
 ::-webkit-scrollbar-thumb { background: #c2c2c2; border-radius: 6px; border: 4px solid transparent; background-clip: content-box; }
 ::-webkit-scrollbar-thumb:hover { background: #8a8a8a; background-clip: content-box; border: 3px solid transparent; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* 新規作成の形式選択（Windows 11 のダイアログ風） */
+.dialog {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; width: min(560px, calc(100vw - 32px));
+  box-shadow: 0 32px 64px rgba(0, 0, 0, .19), 0 2px 21px rgba(0, 0, 0, .15); color: inherit; background: var(--surface);
+}
+.dialog::backdrop { background: rgba(0, 0, 0, .3); }
+.choices { display: grid; gap: 8px; }
+.choice {
+  display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 6px; background: #fbfbfb;
+}
+.choice:hover { background: #f6f6f6; }
+.choice.active { border-color: var(--accent); background: var(--accent-bg); }
+.choice input { margin-top: 3px; }
+.choice > span { display: grid; gap: 2px; }

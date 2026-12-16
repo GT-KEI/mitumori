@@ -6,6 +6,9 @@ export type Test1Code = 'HEAD_CORE' | 'HEAD_MOLD';
 export type Test2Code = 'DEEP_MOLD' | 'FULL_CORE';
 export type EstimateStatus = '下書き' | '提出済' | '受注' | '失注';
 
+/** 見積の形式（＝METHOD_1 の選択肢）。standard：現在の見積書形式、manual：手入力用 */
+export type EstimateFormat = 'standard' | 'manual';
+
 /** 4-1 基本情報 */
 export interface BasicInfo {
   status: EstimateStatus;
@@ -16,7 +19,7 @@ export interface BasicInfo {
   projectSite: string;
   paymentTerms: string;
   validity: string;
-  /** 鑑に印字する工法表記（2行目）。未設定の古いデータはマスタ METHOD_2 を使う */
+  /** 鑑に印字する工法表記（2行目）。未設定の古いデータはマスタ METHOD_2 を使う。手入力用は自由入力（空可） */
   methodName?: string;
   /** 現場担当・営業担当（担当者印マスタの担当者名。未選択は空） */
   costPerson?: string;
@@ -81,8 +84,37 @@ export interface CostSheetColumn {
   gtAdjust: number | null; // GT調整
 }
 
+/**
+ * 手入力用の内訳の行の種別
+ * heading：見出し・文字だけの行（空行も可）、item：明細、
+ * subtotal：小計（直前の小計より後の明細の合計）、running：累計（先頭からの明細の合計）
+ */
+export type ManualLineKind = 'heading' | 'item' | 'subtotal' | 'running';
+
+export interface ManualLineInput {
+  kind: ManualLineKind;
+  name: string;
+  spec: string;
+  unit: string;
+  qty: number | null;
+  unitPrice: number | null;
+  /** 単価が空のときだけ使う、直接入力の金額 */
+  amount: number | null;
+  remark: string;
+}
+
+/** 手入力用の見積（一般見積書ひな形.xlsx 相当） */
+export interface ManualInput {
+  lines: ManualLineInput[];
+  discount: number; // 値引き（正の数）
+}
+
 /** 見積1件の入力値一式 */
 export interface EstimateInput {
+  /** 見積の形式。無い古いデータは standard */
+  format?: EstimateFormat;
+  /** 手入力用の内訳（format が manual のときだけ） */
+  manual?: ManualInput;
   basic: BasicInfo;
   rows: QuantityRowInput[];
   params: EstimateParams;
@@ -199,7 +231,22 @@ export interface ProfitResult {
   finalProfitRate: number;
 }
 
+export interface ManualLineResult {
+  kind: ManualLineKind;
+  amount: number | null; // 金額が決まらない行は null（帳票では空欄）
+}
+
+/** 手入力用の計算結果 */
+export interface ManualResult {
+  lines: ManualLineResult[];
+  detailTotal: number; // 内訳合計
+  discount: number;
+  total: number; // 御見積金額＝内訳合計−値引き
+}
+
 export interface CalcResult {
+  /** 手入力用のときだけ。他の項目は 0（submit.total・listPrice には御見積金額が入る） */
+  manual?: ManualResult;
   quantity: QuantityResult;
   cost: CostResult;
   submit: SubmitResult;

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { prisma } from './db';
 import { HttpError } from './auth';
-import type { MasterSnapshot } from '../calc/types';
+import type { EstimateFormat, MasterSnapshot } from '../calc/types';
 import { todayIso } from '../format';
 import { OPTIONS } from '../calc/defaults';
 
@@ -31,28 +31,32 @@ type AnyDelegate = {
 };
 const table = (t: MasterType) => tables[t]() as unknown as AnyDelegate;
 
-async function effectiveDate(t: MasterType, date: string): Promise<Date | null> {
+/** 見積条件文だけは METHOD_1（見積の形式）ごとに別のセットとして持つ */
+const scope = (t: MasterType, format: EstimateFormat) => (t === 'condition-template' ? { format } : {});
+
+async function effectiveDate(t: MasterType, date: string, format: EstimateFormat): Promise<Date | null> {
   const r = await table(t).findFirst({
-    where: { validFrom: { lte: dateOnly(date) } },
+    where: { validFrom: { lte: dateOnly(date) }, ...scope(t, format) },
     orderBy: { validFrom: 'desc' },
     select: { validFrom: true },
   });
   return r?.validFrom ?? null;
 }
 
-async function rowsAt(t: MasterType, date: string) {
-  const vf = await effectiveDate(t, date);
+async function rowsAt(t: MasterType, date: string, format: EstimateFormat) {
+  const vf = await effectiveDate(t, date, format);
   if (!vf) return { validFrom: null as string | null, rows: [] as Record<string, unknown>[] };
   const orderBy =
     t === 'unit-price' ? { diameterMm: 'desc' } : t === 'condition-template' ? { sortNo: 'asc' } : { id: 'asc' };
-  const rows = await table(t).findMany({ where: { validFrom: vf }, orderBy });
+  const rows = await table(t).findMany({ where: { validFrom: vf, ...scope(t, format) }, orderBy });
   return { validFrom: isoOf(vf), rows };
 }
 
 const n = (v: unknown) => Number(v);
 
-export async function loadMasterSnapshot(date = todayIso()): Promise<MasterSnapshot> {
-  const [u, m, b, tp, c, ct] = await Promise.all(MASTER_TYPES.map((t) => rowsAt(t, date)));
+/** 見積に使うマスタ一式。見積条件文は見積の形式に合わせて取る */
+export async function loadMasterSnapshot(format: EstimateFormat = 'standard', date = todayIso()): Promise<MasterSnapshot> {
+  const [u, m, b, tp, c, ct] = await Promise.all(MASTER_TYPES.map((t) => rowsAt(t, date, format)));
   return {
     unitPrices: u.rows.map((r) => ({
       diameterMm: n(r.diameterMm),
@@ -84,9 +88,10 @@ export async function loadMasterSnapshot(date = todayIso()): Promise<MasterSnaps
 }
 
 /** マスタ画面用：指定日に有効なセットと、登録済みの適用開始日の一覧 */
-export async function getMaster(t: MasterType, date = todayIso()) {
-  const cur = await rowsAt(t, date);
+export async function getMaster(t: MasterType, date = todayIso(), format: EstimateFormat = 'standard') {
+  const cur = await rowsAt(t, date, format);
   const revs = (await table(t).findMany({
+    where: scope(t, format),
     distinct: ['validFrom'],
     select: { validFrom: true },
     orderBy: { validFrom: 'desc' },
@@ -132,13 +137,16 @@ const schemas = {
     }).refine((c) => c.code !== 'METHOD_2' || (OPTIONS.methodName as readonly string[]).includes(c.name), {
       message: 'METHOD_2 の名称は工法の選択肢から選んでください',
       path: ['name'],
+    }).refine((c) => c.code !== 'METHOD_1' || (OPTIONS.method1 as readonly string[]).includes(c.name), {
+      message: 'METHOD_1 の名称は選択肢から選んでください',
+      path: ['name'],
     }),
   ),
   'condition-template': z.array(z.object({ text: z.string().min(1) })),
 };
 
 /** 指定の適用開始日のセットを丸ごと置き換える */
-export async function saveMaster(t: MasterType, validFromIso: string, rawItems: unknown) {
+export async function saveMaster(t: MasterType, validFromIso: string, rawItems: unknown, format: EstimateFormat = 'standard') {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(validFromIso)) throw new HttpError(400, '適用開始日が不正です');
   const parsed = schemas[t].safeParse(rawItems);
   if (!parsed.success) throw new HttpError(400, '入力内容に誤りがあります', { issues: parsed.error.issues });
@@ -173,9 +181,9 @@ export async function saveMaster(t: MasterType, validFromIso: string, rawItems: 
         await tx.mCompany.createMany({ data: (items as z.infer<(typeof schemas)['company']>).map((i) => ({ ...i, validFrom })) });
         break;
       case 'condition-template':
-        await tx.mConditionTemplate.deleteMany({ where: { validFrom } });
+        await tx.mConditionTemplate.deleteMany({ where: { validFrom, format } });
         await tx.mConditionTemplate.createMany({
-          data: (items as { text: string }[]).map((i, idx) => ({ sortNo: idx + 1, text: i.text, validFrom })),
+          data: (items as { text: string }[]).map((i, idx) => ({ sortNo: idx + 1, text: i.text, validFrom, format })),
         });
         break;
     }

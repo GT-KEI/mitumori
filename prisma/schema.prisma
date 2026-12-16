@@ -39,6 +39,10 @@ model Estimate {
   submitPerson  String    @default("") @map("submit_person")
   /// 原価計算タブ（報国⇔GT 原価）の列の配列。社内用
   costSheet     Json      @default("[]") @map("cost_sheet")
+  /// 見積の形式：standard＝現在の見積書形式 / manual＝手入力用（作成後は変えない）
+  format        String    @default("standard")
+  /// 手入力用の内訳・値引き（manual のときだけ）
+  manualJson    Json?     @map("manual_json")
   version       Int       @default(1)
   draftJson     Json?     @map("draft_json")
   draftSavedAt  DateTime? @map("draft_saved_at")
@@ -234,6 +238,8 @@ model MCompany {
 
 model MConditionTemplate {
   id        Int      @id @default(autoincrement())
+  /// METHOD_1（見積の形式）ごとに持つ：standard / manual
+  format    String   @default("standard")
   sortNo    Int      @map("sort_no")
   text      String
   validFrom DateTime @map("valid_from") @db.Date

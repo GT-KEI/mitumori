@@ -4,10 +4,13 @@ import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client/api';
 import { OPTIONS } from '@/lib/calc/defaults';
 import { yen } from '@/lib/format';
+import type { EstimateFormat } from '@/lib/calc/types';
+import { NewEstimateDialog } from '@/components/NewEstimateDialog';
 
 interface Row {
   id: number;
   estimateNo: string;
+  format: EstimateFormat;
   projectName: string;
   methodName: string;
   customerName: string;
@@ -62,9 +65,11 @@ export default function EstimateListPage() {
     }
   };
 
-  const create = () =>
+  const [choosing, setChoosing] = useState(false);
+  const create = (format: EstimateFormat) =>
     run(async () => {
-      const r = await api<{ id: number }>('/api/estimates', { method: 'POST' });
+      setChoosing(false);
+      const r = await api<{ id: number }>(`/api/estimates?format=${format}`, { method: 'POST' });
       router.push(`/estimates/${r.id}`);
     });
   const copy = (id: number) =>
@@ -117,12 +122,13 @@ export default function EstimateListPage() {
                 if (f) importExcel(f);
               }}
             />
-            <button className="primary" onClick={create} disabled={busy}>
+            <button className="primary" onClick={() => setChoosing(true)} disabled={busy}>
               新規作成
             </button>
           </>
         )}
       </div>
+      {choosing && <NewEstimateDialog onCreate={create} onClose={() => setChoosing(false)} />}
       {error && <div className="notice error">{error}</div>}
       <table className="grid">
         <thead>
@@ -145,7 +151,7 @@ export default function EstimateListPage() {
               <td>{r.estimateNo}</td>
               <td>{r.projectName}</td>
               <td title={r.methodName} style={{ whiteSpace: 'nowrap' }}>
-                {shortMethod(r.methodName)}
+                {shortMethod(r.methodName)} {r.format === 'manual' && <span className="status">手入力</span>}
               </td>
               <td>{r.customerName}</td>
               <td className="c">{r.submitDate}</td>

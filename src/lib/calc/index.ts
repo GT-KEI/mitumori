@@ -1,6 +1,7 @@
 import { D, ceil, floor, num, sum, type Dec } from './decimal';
 import { amountOf, calcCostDec, techRatioOf, toLine, type LineDec } from './cost';
 import { CEMENT_SUBMIT_MARKUP, cementPriceCode, priceOf } from './master';
+import { manualCalcResult } from './manual';
 import { calcQuantityDec, quantityToResult } from './quantity';
 import type { CalcResult, EstimateInput, MasterSnapshot } from './types';
 
@@ -10,7 +11,8 @@ export * from './types';
  * 見積の全計算（数量算定 → 原価見積 → 提出見積 → 利益管理）。
  * 画面とサーバーで同じ関数を使い、保存時はサーバー側の結果を正とする。
  */
-export function calculate(input: Pick<EstimateInput, 'rows' | 'params'>, m: MasterSnapshot): CalcResult {
+export function calculate(input: Pick<EstimateInput, 'rows' | 'params' | 'format' | 'manual'>, m: MasterSnapshot): CalcResult {
+  if (input.format === 'manual') return manualCalcResult(input.manual);
   const { rows, params: p } = input;
   const warnings: string[] = [];
 

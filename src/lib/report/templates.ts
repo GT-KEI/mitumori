@@ -1,13 +1,19 @@
-// 帳票 A〜H の HTML（F＝数量算定表、G＝見積条件、H＝原価計算）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
-import type { CalcResult, EstimateInput, EstimateLine, MasterSnapshot } from '../calc/types';
+// 帳票 A〜J の HTML（F＝数量算定表、G＝見積条件、H＝原価計算、I・J＝手入力用の表紙・内訳明細書）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
+import type { CalcResult, EstimateFormat, EstimateInput, EstimateLine, MasterSnapshot } from '../calc/types';
+import { METHOD1_NAMES } from '../calc/defaults';
 import { companyOf } from '../calc/master';
 import { COST_SHEET_ROWS, calcCostSheet, type CostSheetRowDef, type CostSheetValues } from '../calc/costSheet';
 import { circled, pct, qty, wareki, yen, yenMark } from '../format';
 
-export type ReportKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H';
+export type ReportKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J';
+/** 現在の見積書形式の帳票（この順に出力する） */
 export const ALL_KINDS: ReportKind[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+/** 手入力用の帳票（この順に出力する。見積条件 G は共通） */
+export const MANUAL_REPORT_KINDS: ReportKind[] = ['I', 'J', 'G'];
+/** 見積の形式で出力できる帳票 */
+export const kindsOf = (format: EstimateFormat | undefined) => (format === 'manual' ? MANUAL_REPORT_KINDS : ALL_KINDS);
 /** 閲覧者が出力できる帳票（数量算定表は単価・金額を含まないので可） */
-export const VIEWER_KINDS: ReportKind[] = ['D', 'E', 'F', 'G'];
+export const VIEWER_KINDS: ReportKind[] = ['D', 'E', 'F', 'G', 'I', 'J'];
 
 export const REPORT_SETS = [
   { id: 'gtnet', name: 'グランドテックNET提出', kinds: ['A', 'B', 'F', 'G'] as ReportKind[] },
@@ -16,6 +22,9 @@ export const REPORT_SETS = [
   { id: 'internal', name: '社内確認用', kinds: ALL_KINDS },
   { id: 'genka', name: 'グランドテック原価', kinds: ['H'] as ReportKind[] },
 ];
+
+export const MANUAL_REPORT_SETS = [{ id: 'manual', name: '御見積書', kinds: MANUAL_REPORT_KINDS }];
+export const setsOf = (format: EstimateFormat | undefined) => (format === 'manual' ? MANUAL_REPORT_SETS : REPORT_SETS);
 
 export const REPORT_NAMES: Record<ReportKind, string> = {
   A: '見積表紙(グランドテックNET)',
@@ -26,6 +35,8 @@ export const REPORT_NAMES: Record<ReportKind, string> = {
   F: '数量算定表',
   G: '見積条件',
   H: '原価(グランドテック用)',
+  I: '見積表紙(手入力用)',
+  J: '内訳明細書(手入力用)',
 };
 
 const esc = (s: string | number | null | undefined) =>
@@ -108,6 +119,16 @@ table.detail tr.total td { font-weight: bold; }
 /* 内訳明細書：各行を1行に収める（折り返さない。はみ出すセルは fitCells で文字を縮める） */
 table.detail.lines { table-layout: fixed; }
 table.detail.lines th, table.detail.lines td { white-space: nowrap; overflow: hidden; }
+/* 手入力用：表紙の工事仕様の表と、内訳の見出し・小計の行 */
+.manual-cover .title { margin-bottom: 5mm; }
+.manual-cover .cover .right { padding-top: 5mm; }
+.manual-cover table.spec th, .manual-cover table.spec td { padding: 1.3mm 2mm; }
+.summary { margin-top: 4mm; }
+.summary .cap { margin: 0 0 1mm; }
+.summary table.detail th, .summary table.detail td { padding: 1mm 1.5mm; }
+table.detail tr.em td { font-weight: bold; }
+/* 手入力用の内訳が19〜22行のときは行間だけ詰めて1ページに収める（23〜26行は .dense） */
+.snug table.detail th, .snug table.detail td { padding-top: .7mm; padding-bottom: .7mm; }
 .project { margin: 0 0 3mm; }
 ol.cond { list-style: none; padding: 0; margin: 0; line-height: 1.8; }
 ol.cond li { display: flex; gap: 2mm; }
@@ -181,12 +202,19 @@ export function company(m: MasterSnapshot, code: string) {
 /** 工法表記：1行目はマスタ METHOD_1、2行目は見積ごとに選んだ工法（未設定ならマスタ METHOD_2） */
 /** 鑑の2行目・帳票Bに出す工法名（見積で選んだもの。無ければマスタ METHOD_2） */
 export function methodName(d: ReportData) {
+  if (d.input.format === 'manual') return d.input.basic.methodName ?? ''; // 手入力用は自由入力（空なら出さない）
   return d.input.basic.methodName || company(d.master, 'METHOD_2').name;
 }
 
+/** 鑑の1行目の工法表記。マスタ METHOD_1 が「手入力」（新規作成の既定）のときは標準の表記にする */
+export function method1Name(d: ReportData) {
+  const name = company(d.master, 'METHOD_1').name;
+  return name === METHOD1_NAMES.manual ? METHOD1_NAMES.standard : name;
+}
+
 function methodBlock(d: ReportData) {
-  const m = d.master;
-  const a = company(m, 'METHOD_1').name;
+  if (d.input.format === 'manual') return methodName(d) ? `<div class="method">${esc(methodName(d))}</div>` : '';
+  const a = method1Name(d);
   const b = methodName(d);
   return `<div class="method">${esc(a)}<br>${esc(b)}</div>`;
 }
@@ -248,9 +276,9 @@ function cover(
   issuerCode: string,
   withBranch: boolean,
   extra = '',
-  opts: { titleSuffix?: string; amountLabel?: string; afterTax?: string; persons?: PersonRole[] } = {},
+  opts: { titleSuffix?: string; amountLabel?: string; afterTax?: string; persons?: PersonRole[]; bottom?: string; cls?: string } = {},
 ) {
-  return `<section class="sheet">
+  return `<section class="sheet ${opts.cls ?? ''}">
 <div class="date">${esc(wareki(d.input.basic.submitDate))}</div>
 <h1 class="title g">御　見　積　書${opts.titleSuffix ? `<span style="letter-spacing:0">${esc(opts.titleSuffix)}</span>` : ''}</h1>
 <div class="cover">
@@ -268,6 +296,7 @@ function cover(
   </div>
 </div>
 ${specTable(d)}
+${opts.bottom ?? ''}
 </section>`;
 }
 
@@ -278,7 +307,7 @@ function netTable(rows: [string, string][]) {
 /** 数量0の行は帳票から省く（画面の内訳には残す） */
 /** 工事名の行（帳票 B・E・F・G は後ろに工法名も出す） */
 function projectLine(d: ReportData, withMethod: boolean) {
-  const method = withMethod ? `　　工法：${esc(methodName(d))}` : '';
+  const method = withMethod && methodName(d) ? `　　工法：${esc(methodName(d))}` : '';
   return `<div class="project">工事名：${esc(d.input.basic.projectName)}${method}</div>`;
 }
 
@@ -298,10 +327,61 @@ ${showNo ? '<div class="no">№１</div>' : ''}
 <h1 class="title g">内　訳　明　細　書${titleSuffix ? `<span style="letter-spacing:0">${esc(titleSuffix)}</span>` : ''}</h1>
 ${projectLine(d, showMethod)}
 <table class="detail lines">
-<colgroup><col style="width:20%"><col style="width:29%"><col style="width:6%"><col style="width:8%"><col style="width:11%"><col style="width:14%"><col style="width:12%"></colgroup>
-<thead><tr><th>名　称</th><th>仕　様</th><th>単位</th><th>数　量</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>
+${DETAIL_HEAD}
 <tbody>${body}
 <tr class="total"><td class="c" colspan="5">合　　計</td><td class="r g">${esc(yen(total))}</td><td></td></tr>
+</tbody></table>
+</section>`;
+}
+
+const DETAIL_HEAD = `<colgroup><col style="width:20%"><col style="width:29%"><col style="width:6%"><col style="width:8%"><col style="width:11%"><col style="width:14%"><col style="width:12%"></colgroup>
+<thead><tr><th>名　称</th><th>仕　様</th><th>単位</th><th>数　量</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>`;
+
+/** 手入力用の表紙の工事仕様に出す名称：工法名（無ければ工事名） */
+export function manualSummaryName(d: ReportData) {
+  return methodName(d) || d.input.basic.projectName;
+}
+
+/** 手入力用の表紙。下に工事仕様の表（ひな形「見積書」の C19:Q27）を置く。値引きの行は値引きがあるときだけ */
+function manualCover(d: ReportData) {
+  const m = d.result.manual!;
+  const discount = m.discount
+    ? `<tr><td>値引き</td><td></td><td></td><td></td><td class="r">${esc(yen(-m.discount))}</td><td></td></tr>`
+    : '';
+  const bottom = `<div class="summary"><div class="cap">【工事仕様】</div>
+<table class="detail lines">
+<colgroup><col style="width:40%"><col style="width:8%"><col style="width:6%"><col style="width:13%"><col style="width:15%"><col style="width:18%"></colgroup>
+<thead><tr><th>名称・規格</th><th>数　量</th><th>単位</th><th>単　価</th><th>金　額</th><th>備　考</th></tr></thead>
+<tbody><tr><td>${esc(manualSummaryName(d))}</td><td class="r">1</td><td class="c">式</td><td></td><td class="r">${esc(yen(m.detailTotal))}</td><td>別紙内訳明細書参照</td></tr>
+${discount}
+<tr class="total"><td class="c" colspan="4">合　　計</td><td class="r g">${esc(yen(m.total))}</td><td></td></tr>
+</tbody></table></div>`;
+  return cover(d, d.input.basic.customerName, m.total, 'GT', true, '', { persons: ['cost'], bottom, cls: 'manual-cover' });
+}
+
+/** 手入力用の内訳明細書。見出し・空行も入力どおりに出す */
+function manualDetail(d: ReportData) {
+  const m = d.result.manual!;
+  const body = (d.input.manual?.lines ?? [])
+    .map((l, i) => {
+      const amount = esc(yen(m.lines[i]?.amount));
+      if (l.kind === 'item') {
+        return `<tr><td>${esc(l.name)}</td><td>${esc(l.spec)}</td><td class="c">${esc(l.unit)}</td><td class="r">${esc(qty(l.qty, 3))}</td>
+<td class="r">${esc(yen(l.unitPrice))}</td><td class="r">${amount}</td><td>${esc(l.remark)}</td></tr>`;
+      }
+      const text = l.spec ? `${l.name}　${l.spec}` : l.name;
+      return `<tr class="${l.kind === 'heading' ? '' : 'em'}"><td colspan="2">${esc(text) || '&nbsp;'}</td><td></td><td></td><td></td><td class="r">${amount}</td><td>${esc(l.remark)}</td></tr>`;
+    })
+    .join('');
+  const n = d.input.manual?.lines.length ?? 0;
+  const cls = n > 18 && n <= 22 ? ' snug' : n > 22 && n <= 26 ? ' dense' : '';
+  return `<section class="sheet${cls}">
+<h1 class="title g">内　訳　明　細　書</h1>
+${projectLine(d, true)}
+<table class="detail lines">
+${DETAIL_HEAD}
+<tbody>${body}
+<tr class="total"><td class="c" colspan="5">合　　計</td><td class="r g">${esc(yen(m.detailTotal))}</td><td></td></tr>
 </tbody></table>
 </section>`;
 }
@@ -466,6 +546,10 @@ export function renderSheet(kind: ReportKind, d: ReportData): string {
       return conditions(d);
     case 'H':
       return costSheet(d);
+    case 'I':
+      return manualCover(d);
+    case 'J':
+      return manualDetail(d);
   }
 }
 
@@ -489,7 +573,7 @@ document.fonts.ready.then(window.__fitCells);
 `;
 
 export function renderReport(kinds: ReportKind[], d: ReportData, opts: { screen?: boolean } = {}): string {
-  const ordered = ALL_KINDS.filter((k) => kinds.includes(k));
+  const ordered = kindsOf(d.input.format).filter((k) => kinds.includes(k));
   return `<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8">
 <title>${esc(d.estimateNo)}</title><style>${CSS}</style></head>
 <body class="${opts.screen ? 'screen' : ''}">${ordered.map((k) => renderSheet(k, d)).join('\n')}
@@ -500,6 +584,6 @@ export function parseKinds(s: string | null): ReportKind[] {
   const ks = (s ?? '')
     .split(',')
     .map((x) => x.trim().toUpperCase())
-    .filter((x): x is ReportKind => (ALL_KINDS as string[]).includes(x));
+    .filter((x): x is ReportKind => x in REPORT_NAMES);
   return [...new Set(ks)];
 }

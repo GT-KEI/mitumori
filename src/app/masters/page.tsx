@@ -4,7 +4,8 @@ import { api } from '@/lib/client/api';
 import { useMe } from '@/lib/client/useMe';
 import { todayIso } from '@/lib/format';
 import { NumInput } from '@/components/fields';
-import { OPTIONS } from '@/lib/calc/defaults';
+import { FORMATS, METHOD1_NAMES, OPTIONS } from '@/lib/calc/defaults';
+import type { EstimateFormat } from '@/lib/calc/types';
 import { StampMaster } from '@/components/StampMaster';
 import { PersonStampMaster } from '@/components/PersonStampMaster';
 import { parseConditionText, readText } from '@/lib/conditionText';
@@ -26,8 +27,8 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
     name: '会社情報・工法表記',
     cols: [
       { key: 'code', label: 'コード', kind: 'text', width: 130 },
-      // METHOD_2（鑑の工法表記2行目・新規見積の既定の工法）は選択式
-      { key: 'name', label: '名称', kind: 'text', choices: (it) => (it.code === 'METHOD_2' ? OPTIONS.methodName : null) },
+      // METHOD_1（新規見積の既定の形式）・METHOD_2（鑑の工法表記2行目・新規見積の既定の工法）は選択式
+      { key: 'name', label: '名称', kind: 'text', choices: (it) => (it.code === 'METHOD_1' ? OPTIONS.method1 : it.code === 'METHOD_2' ? OPTIONS.methodName : null) },
       { key: 'address', label: '住所（2行まで。Enterで改行）', kind: 'textarea', maxLines: 2 },
       { key: 'tel', label: 'TEL', kind: 'text', width: 130 },
       { key: 'fax', label: 'FAX', kind: 'text', width: 130 },
@@ -92,6 +93,10 @@ export default function MastersPage() {
   /** 社印・担当者印タブは単価系と作りが違う（適用開始日なし・画像）ので別コンポーネント */
   const isStamp = type === 'stamp' || type === 'person_stamp';
   const def = DEFS.find((d) => d.type === type) ?? DEFS[0];
+  /** 見積条件文は METHOD_1（見積の形式）ごとに別々に登録する */
+  const [format, setFormat] = useState<EstimateFormat>('standard');
+  const isCondition = type === 'condition-template';
+  const formatQuery = isCondition ? `&format=${format}` : '';
   const [items, setItems] = useState<Item[]>([]);
   const [current, setCurrent] = useState<string | null>(null);
   const [revisions, setRevisions] = useState<string[]>([]);
@@ -103,14 +108,14 @@ export default function MastersPage() {
     setMsg(null);
     if (type === 'stamp' || type === 'person_stamp') return;
     try {
-      const r = await api<{ validFrom: string | null; items: Item[]; revisions: string[] }>(`/api/masters/${type}?date=${viewDate}`);
+      const r = await api<{ validFrom: string | null; items: Item[]; revisions: string[] }>(`/api/masters/${type}?date=${viewDate}${formatQuery}`);
       setItems(r.items);
       setCurrent(r.validFrom);
       setRevisions(r.revisions);
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
-  }, [type, viewDate]);
+  }, [type, viewDate, formatQuery]);
   useEffect(() => {
     load();
   }, [load]);
@@ -119,12 +124,24 @@ export default function MastersPage() {
     setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
 
   const save = async () => {
-    if (!confirm(`${validFrom} 適用の「${def.name}」として保存しますか？\n同じ適用開始日の登録があれば置き換えます。保存済みの見積の金額は変わりません。`)) return;
+    if (!confirm(`${validFrom} 適用の「${def.name}${isCondition ? `（${METHOD1_NAMES[format]}）` : ''}」として保存しますか？\n同じ適用開始日の登録があれば置き換えます。保存済みの見積の金額は変わりません。`)) return;
     try {
-      await api(`/api/masters/${type}`, { method: 'PUT', json: { validFrom, items } });
+      await api(`/api/masters/${type}`, { method: 'PUT', json: { validFrom, items, ...(isCondition ? { format } : {}) } });
       setMsg({ kind: 'info', text: '保存しました' });
       setViewDate(validFrom > todayIso() ? validFrom : todayIso());
       await load();
+    } catch (e) {
+      setMsg({ kind: 'error', text: (e as Error).message });
+    }
+  };
+
+  // 見積条件文：もう一方の METHOD_1 の条件文を後ろに足す（表示する日付で有効なもの）
+  const other: EstimateFormat = format === 'standard' ? 'manual' : 'standard';
+  const copyFromOther = async () => {
+    try {
+      const r = await api<{ items: Item[] }>(`/api/masters/condition-template?date=${viewDate}&format=${other}`);
+      setItems((xs) => [...xs, ...r.items.map((x) => ({ text: String(x.text) }))]);
+      setMsg({ kind: 'info', text: `「${METHOD1_NAMES[other]}」の${r.items.length}件を追加しました。「保存」を押すと登録されます。` });
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
@@ -176,6 +193,19 @@ export default function MastersPage() {
     <main className="page">
       <h1>マスタ管理</h1>
       {tabs}
+      {isCondition && (
+        <div className="toolbar">
+          <label htmlFor="cond-format">METHOD_1</label>
+          <select id="cond-format" value={format} onChange={(e) => setFormat(e.target.value as EstimateFormat)}>
+            {FORMATS.map((f) => (
+              <option key={f} value={f}>
+                {METHOD1_NAMES[f]}
+              </option>
+            ))}
+          </select>
+          <span className="muted">条件文は METHOD_1 ごとに別々に保存します。</span>
+        </div>
+      )}
       <div className="toolbar">
         <span>表示する日付</span>
         <input type="date" value={viewDate} onChange={(e) => setViewDate(e.target.value)} />
@@ -183,6 +213,11 @@ export default function MastersPage() {
         <span className="muted">登録済みの適用開始日：{revisions.join('、') || 'なし'}</span>
       </div>
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
+      {type === 'company' && (
+        <p className="muted" style={{ fontSize: 12 }}>
+          METHOD_1 は新規作成の既定の形式です（{METHOD1_NAMES.standard}＝現在の見積書形式、{METHOD1_NAMES.manual}＝手入力用）。METHOD_2 は現在の見積書形式の既定の工法です。
+        </p>
+      )}
       {type === 'test-price' && (
         <p className="muted" style={{ fontSize: 12 }}>
           SUBMIT_TECH_RATIO は提出見積の残額のうち技術管理費に回す割合（0.6＝60％、残りは諸経費）です。
@@ -255,6 +290,7 @@ export default function MastersPage() {
           {type === 'condition-template' && (
             <>
               <button onClick={() => textRef.current?.click()}>テキストから読み込み</button>
+              <button onClick={copyFromOther}>「{METHOD1_NAMES[other]}」の条件文を追加</button>
               <input
                 ref={textRef}
                 type="file"

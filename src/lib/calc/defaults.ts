@@ -1,6 +1,7 @@
 import { emptyCostColumn } from './costSheet';
 import { defaultCementSubmitPrice } from './master';
-import type { EstimateInput, EstimateParams, MasterSnapshot, QuantityRowInput } from './types';
+import { defaultManual } from './manual';
+import type { EstimateFormat, EstimateInput, EstimateParams, MasterSnapshot, QuantityRowInput } from './types';
 
 /** 元Excelの値（要領書 5章）。DBのシードとテストで使う */
 export const DEFAULT_MASTER: MasterSnapshot = {
@@ -115,8 +116,38 @@ function defaultMethod(master: MasterSnapshot): string {
   return (OPTIONS.methodName as readonly string[]).includes(name) ? name : OPTIONS.methodName[0];
 }
 
-export function defaultInput(master: MasterSnapshot, today: string): EstimateInput {
+/** 新規作成の既定の形式：マスタ METHOD_1 が「手入力」なら手入力用 */
+export function defaultFormat(companies: { code: string; name: string }[]): EstimateFormat {
+  return companies.find((c) => c.code === 'METHOD_1')?.name === METHOD1_NAMES.manual ? 'manual' : 'standard';
+}
+
+/** 手入力用の新規見積（一般見積書ひな形.xlsx の項目を入れておく） */
+function defaultManualInput(master: MasterSnapshot, today: string): EstimateInput {
   return {
+    format: 'manual',
+    basic: {
+      status: '下書き',
+      costAddressee: '',
+      customerName: '',
+      submitDate: today,
+      projectName: '',
+      projectSite: '',
+      paymentTerms: '従来通り',
+      validity: '発行後30日',
+      methodName: '',
+    },
+    rows: [],
+    params: { ...DEFAULT_PARAMS },
+    conditions: [...master.conditionTemplates],
+    costSheet: [],
+    manual: defaultManual(),
+  };
+}
+
+export function defaultInput(master: MasterSnapshot, today: string, format: EstimateFormat = 'standard'): EstimateInput {
+  if (format === 'manual') return defaultManualInput(master, today);
+  return {
+    format,
     basic: {
       status: '下書き',
       costAddressee: '株式会社遠藤ソイル',
@@ -135,7 +166,16 @@ export function defaultInput(master: MasterSnapshot, today: string): EstimateInp
   };
 }
 
+/** METHOD_1 の選択肢（見積の形式ごと）。standard は鑑の工法表記1行目に印字し、見積条件文もこの区分ごとに持つ */
+export const METHOD1_NAMES: Record<EstimateFormat, string> = {
+  standard: 'スラリー系機械撹拌式深層混合処理工法',
+  manual: '手入力',
+};
+export const FORMATS = ['standard', 'manual'] as const;
+export const isFormat = (v: unknown): v is EstimateFormat => v === 'standard' || v === 'manual';
+
 export const OPTIONS = {
+  method1: [METHOD1_NAMES.standard, METHOD1_NAMES.manual] as const,
   machine: ['GI130', 'GI80', 'GI50'] as const,
   backhoe: ['ミニ', '0.25', '0.45', '0.7'] as const,
   test1: ['HEAD_CORE', 'HEAD_MOLD'] as const,

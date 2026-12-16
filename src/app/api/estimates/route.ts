@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server';
-import { handle, requireUser } from '@/lib/server/auth';
+import { HttpError, handle, requireUser } from '@/lib/server/auth';
 import { audit } from '@/lib/server/audit';
 import { loadMasterSnapshot } from '@/lib/server/masters';
 import { createEstimate, listEstimates } from '@/lib/estimate/service';
-import { defaultInput } from '@/lib/calc/defaults';
+import { defaultInput, isFormat } from '@/lib/calc/defaults';
 import { todayIso } from '@/lib/format';
 
 export const runtime = 'nodejs';
@@ -22,11 +22,13 @@ export const GET = handle(async (req: Request) => {
   return NextResponse.json({ rows, role: user.role });
 });
 
-/** 新規作成（既定値で作り、編集画面へ） */
-export const POST = handle(async () => {
+/** 新規作成（既定値で作り、編集画面へ）。?format=standard（現在の見積書形式）| manual（手入力用） */
+export const POST = handle(async (req: Request) => {
   const user = await requireUser(['admin', 'editor']);
-  const master = await loadMasterSnapshot();
-  const id = await createEstimate(user, defaultInput(master, todayIso()), master);
-  await audit(user.uid, 'create', `estimate:${id}`);
+  const format = new URL(req.url).searchParams.get('format') ?? 'standard';
+  if (!isFormat(format)) throw new HttpError(400, '見積の形式が不正です');
+  const master = await loadMasterSnapshot(format);
+  const id = await createEstimate(user, defaultInput(master, todayIso(), format), master);
+  await audit(user.uid, 'create', `estimate:${id}`, { format });
   return NextResponse.json({ id }, { status: 201 });
 });
