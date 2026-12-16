@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/client/api';
 import { OPTIONS } from '@/lib/calc/defaults';
-import { yen } from '@/lib/format';
 import type { EstimateFormat } from '@/lib/calc/types';
 import { NewEstimateDialog } from '@/components/NewEstimateDialog';
 
@@ -16,7 +15,6 @@ interface Row {
   methodName: string;
   customerName: string;
   submitDate: string;
-  submitTotal: number;
   status: string;
   updatedBy: string;
   updatedAt: string;
@@ -139,7 +137,6 @@ export default function EstimateListPage() {
             <th>工事名</th>
             <th>工法</th>
             <th>提出日</th>
-            <th>上代価格</th>
             <th>状態</th>
             <th>更新者</th>
             <th>更新日時</th>
@@ -157,7 +154,6 @@ export default function EstimateListPage() {
                 <span className="chunk">{shortMethod(r.methodName)}</span> {r.format === 'manual' && <span className="status">手入力</span>}
               </td>
               <td className="c nobreak">{r.submitDate}</td>
-              <td className="r">{yen(r.submitTotal)}</td>
               <td className="c">
                 <span className={`status nobreak s-${r.status}`}>{r.status}</span>
               </td>
@@ -177,7 +173,7 @@ export default function EstimateListPage() {
           ))}
           {!rows.length && (
             <tr>
-              <td colSpan={10} className="c muted">
+              <td colSpan={9} className="c muted">
                 見積がありません
               </td>
             </tr>

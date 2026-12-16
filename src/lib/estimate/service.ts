@@ -397,7 +397,6 @@ export async function listEstimates(f: ListFilter) {
     where,
     orderBy: { updatedAt: 'desc' },
     take: 500,
-    include: { result: { select: { submitTotal: true } } },
   });
   const users = await prisma.user.findMany({ where: { id: { in: [...new Set(rows.map((r) => r.updatedBy))] } } });
   const nameOf = new Map(users.map((u) => [u.id, u.name]));
@@ -410,7 +409,6 @@ export async function listEstimates(f: ListFilter) {
     methodName: r.methodName,
     customerName: r.customerName,
     submitDate: isoOf(r.submitDate),
-    submitTotal: r.result ? Number(r.result.submitTotal) : 0,
     status: r.status,
     updatedBy: nameOf.get(r.updatedBy) ?? '',
     updatedAt: r.updatedAt.toISOString(),
