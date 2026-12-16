@@ -27,7 +27,7 @@ export const REPORT_SETS = [
 /** 御見積書は客先に渡すので、社内用の原価 H は入れない */
 export const MANUAL_REPORT_SETS = [
   { id: 'manual', name: '御見積書', kinds: ['I', 'J', 'G'] as ReportKind[] },
-  { id: 'manual-quantity', name: '御見積書 数量算定表付き', kinds: ['I', 'J', 'F', 'G'] as ReportKind[] },
+  { id: 'manual-quantity', name: '(柱状)数量査定表', kinds: ['F'] as ReportKind[] },
   { id: 'genka', name: 'グランドテック原価', kinds: ['H'] as ReportKind[] },
 ];
 export const setsOf = (format: EstimateFormat | undefined) => (format === 'manual' ? MANUAL_REPORT_SETS : REPORT_SETS);
