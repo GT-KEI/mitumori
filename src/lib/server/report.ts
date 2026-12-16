@@ -36,7 +36,7 @@ export function stampOption(sp: URLSearchParams): StampOption {
 export function issuerOption(sp: URLSearchParams): Issuer | undefined {
   const id = sp.get('issuer');
   const issuer = issuerOf(id);
-  if (id && !issuer) throw new HttpError(400, '自社名の指定が不正です');
+  if (id && !issuer) throw new HttpError(400, '表紙社名の指定が不正です');
   return issuer;
 }
 

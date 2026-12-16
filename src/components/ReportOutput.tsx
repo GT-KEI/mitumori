@@ -102,8 +102,8 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
           ))}
         </div>
         {manual && (
-          <div className="toolbar" role="radiogroup" aria-label="表紙の自社名">
-            <span>表紙の自社名：</span>
+          <div className="toolbar" role="radiogroup" aria-label="表紙社名">
+            <span>表紙社名：</span>
             {ISSUERS.map((x) => (
               <label key={x.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
                 <input type="radio" name="issuer" checked={issuer === x.id} onChange={() => setIssuer(x.id)} />
