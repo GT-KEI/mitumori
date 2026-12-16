@@ -4,7 +4,7 @@ import { api } from '@/lib/client/api';
 import { useMe } from '@/lib/client/useMe';
 import { todayIso } from '@/lib/format';
 import { NumInput } from '@/components/fields';
-import { FORMATS, METHOD1_NAMES, OPTIONS } from '@/lib/calc/defaults';
+import { METHOD1_NAMES, OPTIONS } from '@/lib/calc/defaults';
 import { blankManualLines, calcManual } from '@/lib/calc/manual';
 import type { EstimateFormat, ManualLineInput } from '@/lib/calc/types';
 import { ManualLinesTable } from '@/components/ManualLinesTable';
@@ -98,10 +98,19 @@ const COND_SETS: CondSet[] = [
 ];
 const queryOf = (c: CondSet) => `&format=${c.format}&method=${encodeURIComponent(c.method)}`;
 
+/** マスタを使う見積の形式ごとのタブ。見積条件文は形式ごとに別の内容なので両方に出す */
+type GroupId = 'common' | EstimateFormat;
+const GROUPS: { id: GroupId; name: string; types: string[] }[] = [
+  { id: 'common', name: '共通', types: ['company', 'stamp', 'person_stamp'] },
+  { id: 'standard', name: '現在の見積書形式', types: ['unit-price', 'machine', 'backhoe', 'test-price', 'condition-template'] },
+  { id: 'manual', name: '手入力用', types: ['condition-template', 'manual-line'] },
+];
+const tabName = (type: string) => (type === 'stamp' ? '社印' : type === 'person_stamp' ? '担当者印' : DEFS.find((d) => d.type === type)!.name);
+
 export default function MastersPage() {
   const me = useMe();
   const isAdmin = me?.role === 'admin';
-  const [type, setType] = useState(DEFS[0].type);
+  const [{ group, type }, setTab] = useState<{ group: GroupId; type: string }>({ group: 'common', type: 'company' });
   /** 社印・担当者印タブは単価系と作りが違う（適用開始日なし・画像）ので別コンポーネント */
   const isStamp = type === 'stamp' || type === 'person_stamp';
   const def = DEFS.find((d) => d.type === type) ?? DEFS[0];
@@ -109,9 +118,9 @@ export default function MastersPage() {
   const isLines = type === 'manual-line';
   const isCondition = type === 'condition-template';
   const hasSets = isCondition || isLines;
-  const sets = isLines ? COND_SETS.filter((c) => c.format === 'manual') : COND_SETS;
-  const [condKey, setCondKey] = useState(COND_SETS[0].key);
-  const cond = sets.find((c) => c.key === condKey) ?? sets[0];
+  const sets = COND_SETS.filter((c) => c.format === (group === 'manual' ? 'manual' : 'standard')); // METHOD_1 はタブの分類で決まる
+  const [method, setMethod] = useState<string>(OPTIONS.methodName[0]);
+  const cond = sets.find((c) => c.method === method) ?? sets[0];
   const condQuery = hasSets ? queryOf(cond) : '';
   const [items, setItems] = useState<Item[]>([]);
   const lines = items as unknown as ManualLineInput[]; // isLines のときだけ使う
@@ -205,16 +214,29 @@ export default function MastersPage() {
     );
 
   const tabs = (
-    <div className="tabs">
-      {/* 会社情報・工法表記の次に社印・担当者印 */}
-      {[DEFS[0], { type: 'stamp', name: '社印' }, { type: 'person_stamp', name: '担当者印' }, ...DEFS.slice(1)].map((d) => (
-        <button key={d.type} className={d.type === type ? 'active' : ''} onClick={() => {
-            if (d.type === type) return;
-            setItems([]); // 前のタブの行を新しいタブの表で描かない
-            setType(d.type);
-          }}>
-          {d.name}
-        </button>
+    <div className="tab-groups">
+      {GROUPS.map((g) => (
+        <div key={g.id} className="tab-group" role="group" aria-label={g.name}>
+          <span className="tab-group-name">{g.name}</span>
+          <div className="tabs">
+            {g.types.map((t) => {
+              const active = g.id === group && t === type;
+              return (
+                <button
+                  key={t}
+                  className={active ? 'active' : ''}
+                  onClick={() => {
+                    if (active) return;
+                    setItems([]); // 前のタブの行を新しいタブの表で描かない
+                    setTab({ group: g.id, type: t });
+                  }}
+                >
+                  {tabName(t)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -235,22 +257,12 @@ export default function MastersPage() {
       {tabs}
       {hasSets && (
         <div className="toolbar">
-          <label htmlFor="cond-format">選択1</label>
-          <select
-            id="cond-format"
-            value={cond.format}
-            onChange={(e) => setCondKey(sets.find((c) => c.format === e.target.value)!.key)}
-          >
-            {FORMATS.filter((f) => sets.some((c) => c.format === f)).map((f) => (
-              <option key={f} value={f}>
-                {METHOD1_NAMES[f]}
-              </option>
-            ))}
-          </select>
+          <span>選択1</span>
+          <strong id="cond-format">{METHOD1_NAMES[cond.format]}</strong>
           <label htmlFor="cond-method">選択2</label>
-          <select id="cond-method" value={cond.key} onChange={(e) => setCondKey(e.target.value)}>
-            {sets.filter((c) => c.format === cond.format).map((c) => (
-              <option key={c.key} value={c.key}>
+          <select id="cond-method" value={cond.method} onChange={(e) => setMethod(e.target.value)}>
+            {sets.map((c) => (
+              <option key={c.key} value={c.method}>
                 {c.method}
               </option>
             ))}
@@ -383,7 +395,7 @@ export default function MastersPage() {
                 }}
               >
                 <option value="">別の工法の条件文を追加…</option>
-                {COND_SETS.filter((c) => c.key !== condKey).map((c) => (
+                {COND_SETS.filter((c) => c.key !== cond.key).map((c) => (
                   <option key={c.key} value={c.key}>
                     {c.label}
                   </option>

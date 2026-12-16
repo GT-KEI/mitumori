@@ -26,6 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 計算を変えたら `calc.test.ts`（要領書10章の期待値）を必ず通す。
 - **単価スナップショット**：見積は作成時のマスタを `estimate_price_snapshot` に持ち、以後の計算はそれを使う（マスタ改定で過去見積が変わらない）。「複製」「最新の単価で保存」のときだけ最新マスタを取り直す。
 - **マスタ**は `valid_from` ごとの全件セット。有効なのは指定日以前で最新の valid_from のセット（`src/lib/server/masters.ts`）。
+- **マスタ管理画面**のタブは使う見積の形式で「共通／現在の見積書形式／手入力用」に分類する（`src/app/masters/page.tsx` の `GROUPS`）。見積条件文は形式ごとに内容が違うので両方に出し、選択1（METHOD_1）は分類で決まる。
 - **保存** `src/lib/estimate/service.ts`：楽観ロック（version 不一致で 409）、保存ごとに `estimate_versions` に全内容JSON、下書きは `draft_json`（版は増やさない）、削除は論理削除。
 - **権限**：admin / editor / viewer。viewer には掛率・NET・利益・原価・帳票C を返さない。API側で `redactInput`/`redactResult`（`src/lib/estimate/view.ts`）と `checkKinds` で除去する。画面で隠すだけにしない。
 - **帳票** `src/lib/report/templates.ts`：A〜F の HTML を生成し、プレビュー（`/api/estimates/[id]/report`）と PDF（`src/lib/server/pdf.ts`）で共用。数量0の行は帳票から省く。

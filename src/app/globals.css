@@ -136,6 +136,13 @@ table.grid tr.clickable:hover td { background: #f5f9fd; cursor: pointer; }
   width: 16px; height: 3px; border-radius: 2px; background: var(--accent);
 }
 
+/* マスタ管理：見積の形式ごとに分類したタブ */
+.tab-groups { margin-bottom: 16px; padding: 4px 12px; background: rgba(255, 255, 255, .6); border: 1px solid var(--border); border-radius: var(--radius); }
+.tab-group { display: grid; grid-template-columns: 130px 1fr; align-items: center; gap: 8px; padding: 4px 0; }
+.tab-group + .tab-group { border-top: 1px solid var(--border); }
+.tab-group-name { color: var(--muted); font-size: 12px; font-weight: 600; }
+.tab-group .tabs { margin: 0; padding: 0; border: 0; background: none; }
+
 .editor { display: grid; grid-template-columns: 1fr 260px; gap: 16px; align-items: start; }
 .sidebar {
   position: sticky; top: 60px; background: var(--surface); border: 1px solid var(--border);
