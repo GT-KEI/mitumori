@@ -238,7 +238,7 @@ model MCompany {
 
 model MConditionTemplate {
   id         Int      @id @default(autoincrement())
-  /// METHOD_1（見積の形式）ごとに持つ：standard / manual
+  /// METHOD_0（見積の形式）ごとに持つ：standard / manual
   format     String   @default("standard")
   /// METHOD_2（工法）ごとに持つ
   methodName String   @default("") @map("method_name")

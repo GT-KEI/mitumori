@@ -9,7 +9,7 @@ const NOTES: Record<EstimateFormat, string> = {
   manual: '内訳（名称・数量・単価）を自由に入力します。単価マスタは使いません。',
 };
 
-/** 新規作成：見積の形式を選ぶ（既定はマスタ METHOD_1） */
+/** 新規作成：見積の形式を選ぶ（既定はマスタ METHOD_0） */
 export function NewEstimateDialog({ onCreate, onClose }: { onCreate: (f: EstimateFormat) => void; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [format, setFormat] = useState<EstimateFormat>('standard');
@@ -41,7 +41,7 @@ export function NewEstimateDialog({ onCreate, onClose }: { onCreate: (f: Estimat
             />
             <span>
               <strong>{FORMAT_NAMES[f]}</strong>
-              <span className="muted">METHOD_1：{METHOD1_NAMES[f]}</span>
+              <span className="muted">METHOD_0：{METHOD1_NAMES[f]}</span>
               <span>{NOTES[f]}</span>
             </span>
           </label>

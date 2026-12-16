@@ -26,7 +26,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
   - 計算を変えたら `calc.test.ts`（要領書10章の期待値）を必ず通す。
 - **単価スナップショット**：見積は作成時のマスタを `estimate_price_snapshot` に持ち、以後の計算はそれを使う（マスタ改定で過去見積が変わらない）。「複製」「最新の単価で保存」のときだけ最新マスタを取り直す。
 - **マスタ**は `valid_from` ごとの全件セット。有効なのは指定日以前で最新の valid_from のセット（`src/lib/server/masters.ts`）。
-- **マスタ管理画面**のタブは使う見積の形式で「共通／GT⇔ES見積形式／手入力用」に分類する（`src/app/masters/page.tsx` の `GROUPS`）。見積条件文は形式ごとに内容が違うので両方に出し、選択1（METHOD_1）は分類で決まる。
+- **マスタ管理画面**のタブは使う見積の形式で「共通／GT⇔ES見積形式／手入力用」に分類する（`src/app/masters/page.tsx` の `GROUPS`）。見積条件文は形式ごとに内容が違うので両方に出し、選択1（METHOD_0）は分類で決まる。
 - **保存** `src/lib/estimate/service.ts`：楽観ロック（version 不一致で 409）、保存ごとに `estimate_versions` に全内容JSON、下書きは `draft_json`（版は増やさない）、削除は論理削除。
 - **権限**：admin / editor / viewer。viewer には掛率・NET・利益・原価・帳票C を返さない。API側で `redactInput`/`redactResult`（`src/lib/estimate/view.ts`）と `checkKinds` で除去する。画面で隠すだけにしない。
 - **帳票** `src/lib/report/templates.ts`：A〜F の HTML を生成し、プレビュー（`/api/estimates/[id]/report`）と PDF（`src/lib/server/pdf.ts`）で共用。数量0の行は帳票から省く。
@@ -36,6 +36,6 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - **社印**は DB の `m_stamp`（会社コードごとに1枚、適用開始日なし）。`src/lib/server/stamps.ts`、API `/api/stamps`、画面 `src/components/StampMaster.tsx`。帳票は `stampDataUris` で data URI 化して埋め込む。
 - **原価計算タブ**（③、報国⇔GT 原価.xlsx 相当）は見積金額とは独立した社内用の集計。入力は `estimates.cost_sheet`（JSON の列配列、最大10列、円）、計算は `src/lib/calc/costSheet.ts`（行の並び `COST_SHEET_ROWS` を画面と帳票H で共用）。viewer には返さない。
 - **EXCEL出力** `src/lib/report/excel.ts`（exceljs）：帳票 A〜H を1シートずつ値と書式で作る（計算式なし）。画面は PDF出力と共通の `src/components/ReportOutput.tsx`、API `/api/estimates/[id]/excel`。帳票の項目を変えたら templates.ts と excel.ts の両方を直すこと。画像の位置は exceljs の小数指定がずれるので `placeImage`（px→EMU）で置く。
-- **見積の形式** `estimates.format`（`standard`＝GT⇔ES見積形式／`manual`＝手入力用、一般見積書ひな形.xlsx 相当）。新規作成時に選び、以後は変えない（`service.ts` の `withFormat` で強制）。METHOD_1 の選択肢（`METHOD1_NAMES`）と1対1で、マスタ METHOD_1 は新規作成の既定、見積条件文 `m_condition_template` は format と method_name（METHOD_2 の工法）の組ごとに別セット。初期文は `conditionsOf(master, 工法)` で取り、①基本情報で工法を変えると条件文も替わる。
-  - 手入力用の見積内訳の初期表示はマスタ「内訳明細書」`m_manual_line_template`（METHOD_1 は手入力だけ、METHOD_2 の工法ごとに別セット。API の種類は `manual-line`、単価を含むので viewer には返さない）。`manualLinesOf(master, 工法)` で取り、未登録の工法は空欄の明細15行。行数は最大45行で、帳票 J は `manualPages` で必ず1ページ15行にそろえる（合計は最後のページ）。工法を変えると内訳も替わる（入力済みなら確認）。入力表 `ManualLinesTable.tsx` は見積とマスタ画面で共用。見積の②から「マスタの内訳明細書に保存」（管理者だけ、その日の適用で登録）もできる。
+- **見積の形式** `estimates.format`（`standard`＝GT⇔ES見積形式／`manual`＝手入力用、一般見積書ひな形.xlsx 相当）。新規作成時に選び、以後は変えない（`service.ts` の `withFormat` で強制）。METHOD_0 の選択肢（`METHOD1_NAMES`）と1対1で（METHOD_1 は鑑の工法表記1行目だけに使う）、マスタ METHOD_0 は新規作成の既定、見積条件文 `m_condition_template` は format と method_name（METHOD_2 の工法）の組ごとに別セット。初期文は `conditionsOf(master, 工法)` で取り、①基本情報で工法を変えると条件文も替わる。
+  - 手入力用の見積内訳の初期表示はマスタ「内訳明細書」`m_manual_line_template`（METHOD_0 は手入力だけ、METHOD_2 の工法ごとに別セット。API の種類は `manual-line`、単価を含むので viewer には返さない）。`manualLinesOf(master, 工法)` で取り、未登録の工法は空欄の明細15行。行数は最大45行で、帳票 J は `manualPages` で必ず1ページ15行にそろえる（合計は最後のページ）。工法を変えると内訳も替わる（入力済みなら確認）。入力表 `ManualLinesTable.tsx` は見積とマスタ画面で共用。見積の②から「マスタの内訳明細書に保存」（管理者だけ、その日の適用で登録）もできる。
   - 手入力用の入力は `estimates.manual_json`（行の種別：見出し・明細・小計・累計＋値引き）、計算は `src/lib/calc/manual.ts`（`calculate()` が format で分岐し、`submit.total` に御見積金額を入れる）。画面は `ManualTab.tsx`、帳票は I（表紙）・J（内訳明細書）・G と、社内用の H（原価計算タブはGT⇔ES見積形式と共通。セット「御見積書」には H を入れない）。表紙 I の御見積金額の下の「当社NET(税抜)」（＝原価計算の原価計）は `genka=1` のときだけ（既定はオフ、viewer には常に出さない）。出せる帳票は `kindsOf(format)` で決め、サーバー側でも確認する。

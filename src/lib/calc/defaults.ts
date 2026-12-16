@@ -58,6 +58,7 @@ export const DEFAULT_MASTER: MasterSnapshot = {
       fax: '023-687-1479',
     },
     { code: 'ENDO', name: '株式会社遠藤ソイル', address: '山形県山形市南三番町11-25南三番館Ⅱ', tel: '023-687-1476', fax: '023-687-1479' },
+    { code: 'METHOD_0', name: 'スラリー系機械撹拌式深層混合処理工法', address: '', tel: '', fax: '' },
     { code: 'METHOD_1', name: 'スラリー系機械撹拌式深層混合処理工法', address: '', tel: '', fax: '' },
     { code: 'METHOD_2', name: 'ウルトラコラム工法(GBRC 性能証明 第08-06号)', address: '', tel: '', fax: '' },
   ],
@@ -116,9 +117,9 @@ function defaultMethod(master: MasterSnapshot): string {
   return (OPTIONS.methodName as readonly string[]).includes(name) ? name : OPTIONS.methodName[0];
 }
 
-/** 新規作成の既定の形式：マスタ METHOD_1 が「手入力」なら手入力用 */
+/** 新規作成の既定の形式：マスタ METHOD_0 が「手入力」なら手入力用 */
 export function defaultFormat(companies: { code: string; name: string }[]): EstimateFormat {
-  return companies.find((c) => c.code === 'METHOD_1')?.name === METHOD1_NAMES.manual ? 'manual' : 'standard';
+  return companies.find((c) => c.code === 'METHOD_0')?.name === METHOD1_NAMES.manual ? 'manual' : 'standard';
 }
 
 /** 手入力用の新規見積（内訳はマスタ「内訳明細書」の行。未登録なら空欄の明細15行） */
@@ -166,7 +167,7 @@ export function defaultInput(master: MasterSnapshot, today: string, format: Esti
   };
 }
 
-/** METHOD_1 の選択肢（見積の形式ごと）。standard は鑑の工法表記1行目に印字し、見積条件文もこの区分ごとに持つ */
+/** METHOD_0（見積の形式の判定）の選択肢。METHOD_1（鑑の工法表記1行目）も同じ選択肢を使う */
 export const METHOD1_NAMES: Record<EstimateFormat, string> = {
   standard: 'スラリー系機械撹拌式深層混合処理工法',
   manual: '手入力',

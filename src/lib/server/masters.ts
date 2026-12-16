@@ -36,14 +36,14 @@ type AnyDelegate = {
 };
 const table = (t: MasterType) => tables[t]() as unknown as AnyDelegate;
 
-/** 見積条件文の区分：METHOD_1（見積の形式）と METHOD_2（工法） */
+/** 見積条件文の区分：METHOD_0（見積の形式）と METHOD_2（工法） */
 export interface ConditionKey {
   format: EstimateFormat;
   methodName: string;
 }
 const DEFAULT_KEY: ConditionKey = { format: 'standard', methodName: OPTIONS.methodName[0] };
 
-/** 見積条件文は METHOD_1×METHOD_2 ごと、内訳明細書（METHOD_1 は手入力だけ）は METHOD_2 ごとに別のセットとして持つ */
+/** 見積条件文は METHOD_0×METHOD_2 ごと、内訳明細書（METHOD_0 は手入力だけ）は METHOD_2 ごとに別のセットとして持つ */
 const scope = (t: MasterType, key: ConditionKey) =>
   t === 'condition-template' ? { format: key.format, methodName: key.methodName } : t === 'manual-line' ? { methodName: key.methodName } : {};
 
@@ -139,7 +139,14 @@ export async function getMaster(t: MasterType, date = todayIso(), key: Condition
     const { id: _id, validFrom: _vf, ...rest } = r;
     return Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === 'object' && v !== null ? Number(v) : v]));
   });
-  return { validFrom: cur.validFrom, items: t === 'test-price' ? cementOrgAfterCement(items) : items, revisions: revs.map((r) => isoOf(r.validFrom)) };
+  return { validFrom: cur.validFrom, items: t === 'test-price' ? cementOrgAfterCement(items) : t === 'company' ? method0First(items) : items, revisions: revs.map((r) => isoOf(r.validFrom)) };
+}
+
+/** 会社情報・工法表記：METHOD_0 を METHOD_1 の前に表示する（METHOD_0 は後から追加したため登録順だと末尾になる） */
+function method0First<T extends Record<string, unknown>>(items: T[]): T[] {
+  const m0 = items.find((i) => i.code === 'METHOD_0');
+  if (!m0 || !items.some((i) => i.code === 'METHOD_1')) return items;
+  return items.filter((i) => i !== m0).flatMap((i) => (i.code === 'METHOD_1' ? [m0, i] : [i]));
 }
 
 /** 試験・諸単価：固化材の2行（CEMENT → CEMENT_ORG）を並べて表示する（CEMENT_ORG は後から追加したため登録順だと末尾になる） */
@@ -176,8 +183,8 @@ const schemas = {
     }).refine((c) => c.code !== 'METHOD_2' || (OPTIONS.methodName as readonly string[]).includes(c.name), {
       message: 'METHOD_2 の名称は工法の選択肢から選んでください',
       path: ['name'],
-    }).refine((c) => c.code !== 'METHOD_1' || (OPTIONS.method1 as readonly string[]).includes(c.name), {
-      message: 'METHOD_1 の名称は選択肢から選んでください',
+    }).refine((c) => (c.code !== 'METHOD_0' && c.code !== 'METHOD_1') || (OPTIONS.method1 as readonly string[]).includes(c.name), {
+      message: 'METHOD_0・METHOD_1 の名称は選択肢から選んでください',
       path: ['name'],
     }),
   ),

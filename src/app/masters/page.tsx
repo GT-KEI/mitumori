@@ -29,8 +29,8 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
     name: '会社情報・工法表記',
     cols: [
       { key: 'code', label: 'コード', kind: 'text', width: 130 },
-      // METHOD_1（新規見積の既定の形式）・METHOD_2（鑑の工法表記2行目・新規見積の既定の工法）は選択式
-      { key: 'name', label: '名称', kind: 'text', choices: (it) => (it.code === 'METHOD_1' ? OPTIONS.method1 : it.code === 'METHOD_2' ? OPTIONS.methodName : null) },
+      // METHOD_0（新規見積の既定の形式）・METHOD_1（鑑の工法表記1行目）・METHOD_2（鑑の工法表記2行目・新規見積の既定の工法）は選択式
+      { key: 'name', label: '名称', kind: 'text', choices: (it) => (it.code === 'METHOD_0' || it.code === 'METHOD_1' ? OPTIONS.method1 : it.code === 'METHOD_2' ? OPTIONS.methodName : null) },
       { key: 'address', label: '住所（2行まで。Enterで改行）', kind: 'textarea', maxLines: 2 },
       { key: 'tel', label: 'TEL', kind: 'text', width: 130 },
       { key: 'fax', label: 'FAX', kind: 'text', width: 130 },
@@ -90,7 +90,7 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
   { type: 'manual-line', name: '内訳明細書', cols: [], blank: {} },
 ];
 
-/** 見積条件文・内訳明細書の区分（METHOD_1 × METHOD_2）。内訳明細書は手入力の区分だけ使う */
+/** 見積条件文・内訳明細書の区分（METHOD_0 × METHOD_2）。内訳明細書は手入力の区分だけ使う */
 type CondSet = { key: string; format: EstimateFormat; method: string; label: string };
 const COND_SETS: CondSet[] = [
   ...OPTIONS.methodName.map((m) => ({ key: `standard:${m}`, format: 'standard' as const, method: m, label: m })),
@@ -114,11 +114,11 @@ export default function MastersPage() {
   /** 社印・担当者印タブは単価系と作りが違う（適用開始日なし・画像）ので別コンポーネント */
   const isStamp = type === 'stamp' || type === 'person_stamp';
   const def = DEFS.find((d) => d.type === type) ?? DEFS[0];
-  /** 見積条件文は METHOD_1（見積の形式）と METHOD_2（工法）ごとに、内訳明細書は手入力の METHOD_2 ごとに別々に登録する */
+  /** 見積条件文は METHOD_0（見積の形式）と METHOD_2（工法）ごとに、内訳明細書は手入力の METHOD_2 ごとに別々に登録する */
   const isLines = type === 'manual-line';
   const isCondition = type === 'condition-template';
   const hasSets = isCondition || isLines;
-  const sets = COND_SETS.filter((c) => c.format === (group === 'manual' ? 'manual' : 'standard')); // METHOD_1 はタブの分類で決まる
+  const sets = COND_SETS.filter((c) => c.format === (group === 'manual' ? 'manual' : 'standard')); // METHOD_0 はタブの分類で決まる
   const [method, setMethod] = useState<string>(OPTIONS.methodName[0]);
   const cond = sets.find((c) => c.method === method) ?? sets[0];
   const condQuery = hasSets ? queryOf(cond) : '';
@@ -279,7 +279,7 @@ export default function MastersPage() {
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
       {type === 'company' && (
         <p className="muted" style={{ fontSize: 12 }}>
-          METHOD_1 は新規作成の既定の形式です（{METHOD1_NAMES.standard}＝{FORMAT_NAMES.standard}、{METHOD1_NAMES.manual}＝{FORMAT_NAMES.manual}）。METHOD_2 は新規作成の既定の工法です。
+          METHOD_0 は新規作成の既定の形式です（{METHOD1_NAMES.standard}＝{FORMAT_NAMES.standard}、{METHOD1_NAMES.manual}＝{FORMAT_NAMES.manual}）。METHOD_1 は {FORMAT_NAMES.standard}の表紙の工法表記1行目、METHOD_2 は新規作成の既定の工法です。
         </p>
       )}
       {type === 'test-price' && (

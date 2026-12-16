@@ -16,8 +16,8 @@ function typeOf(params: Ctx['params']) {
 }
 
 /**
- * 見積条件文・内訳明細書の区分：METHOD_1（format＝standard / manual）と METHOD_2（method＝工法名）。省略時は先頭。
- * 内訳明細書（manual-line）の METHOD_1 は手入力だけ
+ * 見積条件文・内訳明細書の区分：METHOD_0（format＝standard / manual）と METHOD_2（method＝工法名）。省略時は先頭。
+ * 内訳明細書（manual-line）の METHOD_0 は手入力だけ
  */
 function conditionKey(t: MasterType, format: unknown, method: unknown): ConditionKey {
   const f = format || (t === 'manual-line' ? 'manual' : 'standard');

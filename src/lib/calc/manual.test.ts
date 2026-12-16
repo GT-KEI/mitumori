@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from './index';
 import { calcManual, defaultManual, emptyManualLine, isBlankManual, manualPages, printedLines, sameManualLines } from './manual';
-import { DEFAULT_MASTER, OPTIONS, defaultInput } from './defaults';
+import { DEFAULT_MASTER, OPTIONS, defaultFormat, defaultInput } from './defaults';
 import { validateInput } from '../estimate/validate';
 import type { ManualInput, ManualLineInput } from './types';
 
@@ -125,5 +125,15 @@ describe('帳票のページ分け', () => {
     const e = (n: number) => validateInput({ ...defaultInput(DEFAULT_MASTER, '2026-12-16', 'manual'), manual: { lines: pages(45).flat().concat(pages(1)[0]).slice(0, n), discount: 0 } }, DEFAULT_MASTER)['manual.lines'];
     expect(e(45)).toBeUndefined();
     expect(e(46)).toContain('45行');
+  });
+});
+
+describe('新規作成の既定の形式', () => {
+  it('METHOD_0 だけで判定する（METHOD_1 は見ない）', () => {
+    const c = (m0: string, m1: string) => [{ code: 'METHOD_0', name: m0 }, { code: 'METHOD_1', name: m1 }];
+    const [std, man] = OPTIONS.method1;
+    expect(defaultFormat(c(man, std))).toBe('manual');
+    expect(defaultFormat(c(std, man))).toBe('standard');
+    expect(defaultFormat([])).toBe('standard');
   });
 });

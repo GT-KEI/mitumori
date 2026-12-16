@@ -219,7 +219,7 @@ export function methodName(d: ReportData) {
   return d.input.basic.methodName || company(d.master, 'METHOD_2').name;
 }
 
-/** 鑑の1行目の工法表記。マスタ METHOD_1 が「手入力」（新規作成の既定）のときは標準の表記にする */
+/** 鑑の1行目の工法表記。マスタ METHOD_1 が「手入力」のときは標準の表記にする */
 export function method1Name(d: ReportData) {
   const name = company(d.master, 'METHOD_1').name;
   return name === METHOD1_NAMES.manual ? METHOD1_NAMES.standard : name;
