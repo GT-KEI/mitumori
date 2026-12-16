@@ -156,8 +156,8 @@ table.qty td { padding: 1mm 1.2mm; }
 
 /** 手入力用の表紙の自社名（会社情報マスタの会社）。出力のたびに選ぶ。先頭が既定 */
 export const ISSUERS = [
-  { id: 'gt-yamagata', name: 'グランドテック＋山形営業所', code: 'GT', withBranch: true },
-  { id: 'gt', name: 'グランドテック', code: 'GT', withBranch: false },
+  { id: 'gt-yamagata', name: 'グランドテック山形営業所', code: 'GT', withBranch: true },
+  { id: 'gt', name: 'グランドテック本社', code: 'GT', withBranch: false },
   { id: 'endo', name: '遠藤ソイル', code: 'ENDO', withBranch: false },
 ] as const;
 export type Issuer = (typeof ISSUERS)[number];
