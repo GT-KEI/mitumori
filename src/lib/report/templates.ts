@@ -214,7 +214,7 @@ export function method1Name(d: ReportData) {
 }
 
 function methodBlock(d: ReportData) {
-  if (d.input.format === 'manual') return methodName(d) ? `<div class="method">${esc(methodName(d))}</div>` : '';
+  if (d.input.format === 'manual') return ''; // 手入力用は【工事仕様】の表に工法が出るので付けない
   const a = method1Name(d);
   const b = methodName(d);
   return `<div class="method">${esc(a)}<br>${esc(b)}</div>`;
@@ -360,8 +360,7 @@ ${discount}
   return cover(d, d.input.basic.customerName, m.total, 'GT', true, '', { persons: ['cost'], bottom, cls: 'manual-cover' });
 }
 
-/** 手入力用の内訳明細書。見出し・途中の空行も入力どおりに出す（末尾の空欄の行は省く） */
-/** 1ページ15行（manualPages）。合計の行は最後のページの15行の下に付ける */
+/** 手入力用の内訳明細書。見出し・途中の空行も入力どおりに出す。1ページ15行（manualPages）。合計の行は最後のページの15行の下に付ける */
 function manualDetail(d: ReportData) {
   const m = d.result.manual!;
   const row = (l: ManualLineInput, i: number) => {

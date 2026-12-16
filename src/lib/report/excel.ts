@@ -146,8 +146,11 @@ function cover(wb: Wb, ws: Ws, d: ReportData, o: CoverOpts) {
     r++;
   }
   if (o.net?.length) r++;
-  if (d.input.format !== 'manual') put(ws, `A${r++}`, method1Name(d));
-  put(ws, `A${r}`, methodName(d));
+  // 手入力用は【工事仕様】の表に工法が出るので付けない
+  if (d.input.format !== 'manual') {
+    put(ws, `A${r++}`, method1Name(d));
+    put(ws, `A${r}`, methodName(d));
+  }
   const leftEnd = r;
 
   // 発行元（H列から）。TEL は H、FAX は J に置き、担当者印欄は FAX の列（J）からそろえる
