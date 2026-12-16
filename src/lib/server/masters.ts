@@ -183,8 +183,11 @@ const schemas = {
     }).refine((c) => c.code !== 'METHOD_2' || (OPTIONS.methodName as readonly string[]).includes(c.name), {
       message: 'METHOD_2 の名称は工法の選択肢から選んでください',
       path: ['name'],
-    }).refine((c) => (c.code !== 'METHOD_0' && c.code !== 'METHOD_1') || (OPTIONS.method1 as readonly string[]).includes(c.name), {
-      message: 'METHOD_0・METHOD_1 の名称は選択肢から選んでください',
+    }).refine((c) => c.code !== 'METHOD_0' || (OPTIONS.method0 as readonly string[]).includes(c.name), {
+      message: 'METHOD_0 の名称は選択肢から選んでください',
+      path: ['name'],
+    }).refine((c) => c.code !== 'METHOD_1' || (OPTIONS.method1 as readonly string[]).includes(c.name), {
+      message: 'METHOD_1 の名称は選択肢から選んでください',
       path: ['name'],
     }),
   ),

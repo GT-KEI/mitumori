@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client/api';
-import { FORMATS, FORMAT_NAMES, METHOD1_NAMES, defaultFormat } from '@/lib/calc/defaults';
+import { FORMATS, FORMAT_NAMES, METHOD0_NAMES, defaultFormat } from '@/lib/calc/defaults';
 import type { EstimateFormat } from '@/lib/calc/types';
 
 const NOTES: Record<EstimateFormat, string> = {
@@ -41,7 +41,7 @@ export function NewEstimateDialog({ onCreate, onClose }: { onCreate: (f: Estimat
             />
             <span>
               <strong>{FORMAT_NAMES[f]}</strong>
-              <span className="muted">METHOD_0：{METHOD1_NAMES[f]}</span>
+              <span className="muted">METHOD_0：{METHOD0_NAMES[f]}</span>
               <span>{NOTES[f]}</span>
             </span>
           </label>

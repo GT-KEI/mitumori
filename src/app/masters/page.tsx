@@ -4,7 +4,7 @@ import { api } from '@/lib/client/api';
 import { useMe } from '@/lib/client/useMe';
 import { todayIso } from '@/lib/format';
 import { NumInput } from '@/components/fields';
-import { FORMAT_NAMES, METHOD1_NAMES, OPTIONS } from '@/lib/calc/defaults';
+import { FORMAT_NAMES, METHOD0_NAMES, OPTIONS } from '@/lib/calc/defaults';
 import { blankManualLines, calcManual } from '@/lib/calc/manual';
 import type { EstimateFormat, ManualLineInput } from '@/lib/calc/types';
 import { ManualLinesTable } from '@/components/ManualLinesTable';
@@ -30,7 +30,7 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
     cols: [
       { key: 'code', label: 'コード', kind: 'text', width: 130 },
       // METHOD_0（新規見積の既定の形式）・METHOD_1（鑑の工法表記1行目）・METHOD_2（鑑の工法表記2行目・新規見積の既定の工法）は選択式
-      { key: 'name', label: '名称', kind: 'text', choices: (it) => (it.code === 'METHOD_0' || it.code === 'METHOD_1' ? OPTIONS.method1 : it.code === 'METHOD_2' ? OPTIONS.methodName : null) },
+      { key: 'name', label: '名称', kind: 'text', choices: (it) => (it.code === 'METHOD_0' ? OPTIONS.method0 : it.code === 'METHOD_1' ? OPTIONS.method1 : it.code === 'METHOD_2' ? OPTIONS.methodName : null) },
       { key: 'address', label: '住所（2行まで。Enterで改行）', kind: 'textarea', maxLines: 2 },
       { key: 'tel', label: 'TEL', kind: 'text', width: 130 },
       { key: 'fax', label: 'FAX', kind: 'text', width: 130 },
@@ -94,7 +94,7 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
 type CondSet = { key: string; format: EstimateFormat; method: string; label: string };
 const COND_SETS: CondSet[] = [
   ...OPTIONS.methodName.map((m) => ({ key: `standard:${m}`, format: 'standard' as const, method: m, label: m })),
-  ...OPTIONS.methodName.map((m) => ({ key: `manual:${m}`, format: 'manual' as const, method: m, label: `${METHOD1_NAMES.manual}：${m}` })),
+  ...OPTIONS.methodName.map((m) => ({ key: `manual:${m}`, format: 'manual' as const, method: m, label: `${METHOD0_NAMES.manual}：${m}` })),
 ];
 const queryOf = (c: CondSet) => `&format=${c.format}&method=${encodeURIComponent(c.method)}`;
 
@@ -258,7 +258,7 @@ export default function MastersPage() {
       {hasSets && (
         <div className="toolbar">
           <span>選択1</span>
-          <strong id="cond-format">{METHOD1_NAMES[cond.format]}</strong>
+          <strong id="cond-format">{METHOD0_NAMES[cond.format]}</strong>
           <label htmlFor="cond-method">選択2</label>
           <select id="cond-method" value={cond.method} onChange={(e) => setMethod(e.target.value)}>
             {sets.map((c) => (
@@ -279,7 +279,7 @@ export default function MastersPage() {
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
       {type === 'company' && (
         <p className="muted" style={{ fontSize: 12 }}>
-          METHOD_0 は新規作成の既定の形式です（{METHOD1_NAMES.standard}＝{FORMAT_NAMES.standard}、{METHOD1_NAMES.manual}＝{FORMAT_NAMES.manual}）。METHOD_1 は {FORMAT_NAMES.standard}の表紙の工法表記1行目、METHOD_2 は新規作成の既定の工法です。
+          METHOD_0 は新規作成の既定の形式です（{METHOD0_NAMES.manual}＝{FORMAT_NAMES.manual}）。METHOD_1 は {FORMAT_NAMES.standard}の表紙の工法表記1行目、METHOD_2 は新規作成の既定の工法です。
         </p>
       )}
       {type === 'test-price' && (

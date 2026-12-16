@@ -131,8 +131,9 @@ describe('帳票のページ分け', () => {
 describe('新規作成の既定の形式', () => {
   it('METHOD_0 だけで判定する（METHOD_1 は見ない）', () => {
     const c = (m0: string, m1: string) => [{ code: 'METHOD_0', name: m0 }, { code: 'METHOD_1', name: m1 }];
-    const [std, man] = OPTIONS.method1;
-    expect(defaultFormat(c(man, std))).toBe('manual');
+    const [std, man] = OPTIONS.method0;
+    expect(std).toBe('GT⇔ES見積形式');
+    expect(defaultFormat(c(man, OPTIONS.method1[0]))).toBe('manual');
     expect(defaultFormat(c(std, man))).toBe('standard');
     expect(defaultFormat([])).toBe('standard');
   });
