@@ -21,7 +21,17 @@ export function netOption(sp: URLSearchParams): NetOption {
   return { gt: sp.get('gtnet') !== '0', endo: sp.get('endonet') !== '0', genka: sp.get('genka') === '1' };
 }
 
-export async function reportData(id: number, user: SessionPayload, stamp = false, net: NetOption = ALL_NET): Promise<ReportData> {
+/** 表紙の押印。company＝社印、person＝担当者印（現場担当・営業担当） */
+export type StampOption = { company: boolean; person: boolean };
+
+/** ?stamp=0|1（社印。省略時は押す）&pstamp=0|1（担当者印。省略時は stamp と同じ） */
+export function stampOption(sp: URLSearchParams): StampOption {
+  const company = sp.get('stamp') !== '0';
+  const p = sp.get('pstamp');
+  return { company, person: p === null ? company : p !== '0' };
+}
+
+export async function reportData(id: number, user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET): Promise<ReportData> {
   const e = await loadFull(id);
   const input = toInput(e);
   return {
@@ -31,9 +41,9 @@ export async function reportData(id: number, user: SessionPayload, stamp = false
     master: e.snapshot!.masterJson as unknown as MasterSnapshot,
     result: e.result!.resultJson as unknown as CalcResult,
     // 社印マスタ（DB）。登録が無い会社は社名から角印を自動生成
-    stamps: stamp ? await stampDataUris(['GT', 'ENDO']) : undefined,
+    stamps: stamp.company ? await stampDataUris(['GT', 'ENDO']) : undefined,
     // 担当者印（現場担当・営業担当）。押印時だけ
-    personStamps: stamp
+    personStamps: stamp.person
       ? await personStampDataUris([input.basic.costPerson ?? '', input.basic.submitPerson ?? ''])
       : undefined,
     net,
@@ -54,7 +64,7 @@ function checkFormat(kinds: ReportKind[], d: ReportData) {
   if (kinds.some((k) => !kindsOf(d.input.format).includes(k))) throw new HttpError(400, 'この見積の形式では出力できない帳票です');
 }
 
-export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: boolean, net: NetOption = ALL_NET) {
+export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: StampOption, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
   const d = await reportData(id, user, stamp, net);
   checkFormat(kinds, d);
@@ -67,7 +77,7 @@ function setName(kinds: ReportKind[], format: EstimateFormat | undefined) {
   return s?.name ?? `帳票${[...kinds].sort().join('')}`;
 }
 
-export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net: NetOption = ALL_NET) {
+export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
   const d = await reportData(id, user, stamp, net);
   checkFormat(kinds, d);
@@ -82,7 +92,7 @@ export async function generatePdf(id: number, kinds: ReportKind[], user: Session
 }
 
 /** EXCEL出力：選んだ帳票を1シートずつにした .xlsx（保存はせず操作ログだけ残す） */
-export async function generateExcel(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net: NetOption = ALL_NET) {
+export async function generateExcel(id: number, kinds: ReportKind[], user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
   const d = await reportData(id, user, stamp, net);
   checkFormat(kinds, d);

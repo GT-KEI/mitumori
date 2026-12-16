@@ -1,6 +1,6 @@
 import { handle, requireUser } from '@/lib/server/auth';
 import { intParam } from '@/lib/server/params';
-import { netOption, renderHtml } from '@/lib/server/report';
+import { netOption, renderHtml, stampOption } from '@/lib/server/report';
 import { parseKinds } from '@/lib/report/templates';
 
 export const runtime = 'nodejs';
@@ -11,6 +11,6 @@ export const GET = handle(async (req: Request, { params }: { params: { id: strin
   const user = await requireUser();
   const sp = new URL(req.url).searchParams;
   const kinds = parseKinds(sp.get('kinds'));
-  const html = await renderHtml(intParam(params.id), kinds, user, true, sp.get('stamp') !== '0', netOption(sp));
+  const html = await renderHtml(intParam(params.id), kinds, user, true, stampOption(sp), netOption(sp));
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 });

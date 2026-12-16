@@ -37,15 +37,16 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
-  const [stamp, setStamp] = useState(true);
+  const [stamp, setStamp] = useState(true); // 社印
+  const [pstamp, setPstamp] = useState(true); // 担当者印
   const [gtNet, setGtNet] = useState(false); // 原価は既定で載せない
   const [endoNet, setEndoNet] = useState(true);
   const [genka, setGenka] = useState(false); // 手入力用の原価計も既定で載せない
 
-  useEffect(() => setPreviewUrl(''), [kinds, stamp, gtNet, endoNet, genka]);
+  useEffect(() => setPreviewUrl(''), [kinds, stamp, pstamp, gtNet, endoNet, genka]);
 
   const toggle = (k: ReportKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
-  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&gtnet=${gtNet ? 1 : 0}&endonet=${endoNet ? 1 : 0}&genka=${manual && genka ? 1 : 0}`;
+  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&pstamp=${pstamp ? 1 : 0}&gtnet=${gtNet ? 1 : 0}&endonet=${endoNet ? 1 : 0}&genka=${manual && genka ? 1 : 0}`;
 
   const download = async () => {
     setBusy(true);
@@ -100,9 +101,22 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
         </div>
         <div className="toolbar">
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
-            <input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} />
-            {manual ? '表紙に押印' : '表紙（A・C・D）に押印'}
+            <input
+              type="checkbox"
+              checked={stamp}
+              onChange={(e) => {
+                setStamp(e.target.checked);
+                if (!manual) setPstamp(e.target.checked); // 現在の形式は社印と担当者印をまとめて切り替える
+              }}
+            />
+            {manual ? '社印を押印' : '表紙（A・C・D）に押印'}
           </label>
+          {manual && (
+            <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+              <input type="checkbox" checked={pstamp} onChange={(e) => setPstamp(e.target.checked)} />
+              現場担当印を押印
+            </label>
+          )}
           {manual && internal && (
             <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
               <input type="checkbox" checked={genka} onChange={(e) => setGenka(e.target.checked)} />
