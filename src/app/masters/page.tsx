@@ -103,7 +103,7 @@ const queryOf = (c: CondSet) => `&format=${c.format}&method1=${encodeURIComponen
 /** マスタを使う見積の形式ごとのタブ。見積条件文は形式ごとに別の内容なので両方に出す */
 type GroupId = 'common' | EstimateFormat;
 const GROUPS: { id: GroupId; name: string; types: string[] }[] = [
-  { id: 'common', name: '共通', types: ['company', 'method', 'stamp', 'person_stamp'] },
+  { id: 'common', name: '共通', types: ['company', 'stamp', 'person_stamp', 'method'] },
   { id: 'standard', name: FORMAT_NAMES.standard, types: ['unit-price', 'machine', 'backhoe', 'test-price', 'condition-template'] },
   { id: 'manual', name: FORMAT_NAMES.manual, types: ['manual-line', 'condition-template'] },
 ];
