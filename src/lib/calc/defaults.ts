@@ -121,7 +121,7 @@ export function defaultFormat(companies: { code: string; name: string }[]): Esti
   return companies.find((c) => c.code === 'METHOD_1')?.name === METHOD1_NAMES.manual ? 'manual' : 'standard';
 }
 
-/** 手入力用の新規見積（一般見積書ひな形.xlsx の項目を入れておく） */
+/** 手入力用の新規見積（内訳は空欄の明細15行） */
 function defaultManualInput(master: MasterSnapshot, today: string): EstimateInput {
   return {
     format: 'manual',

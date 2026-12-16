@@ -1,6 +1,7 @@
 // 帳票 A〜J の HTML（F＝数量算定表、G＝見積条件、H＝原価計算、I・J＝手入力用の表紙・内訳明細書）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
 import type { CalcResult, EstimateFormat, EstimateInput, EstimateLine, MasterSnapshot } from '../calc/types';
 import { METHOD1_NAMES } from '../calc/defaults';
+import { printedLines } from '../calc/manual';
 import { companyOf } from '../calc/master';
 import { COST_SHEET_ROWS, calcCostSheet, type CostSheetRowDef, type CostSheetValues } from '../calc/costSheet';
 import { circled, pct, qty, wareki, yen, yenMark } from '../format';
@@ -359,10 +360,11 @@ ${discount}
   return cover(d, d.input.basic.customerName, m.total, 'GT', true, '', { persons: ['cost'], bottom, cls: 'manual-cover' });
 }
 
-/** 手入力用の内訳明細書。見出し・空行も入力どおりに出す */
+/** 手入力用の内訳明細書。見出し・途中の空行も入力どおりに出す（末尾の空欄の行は省く） */
 function manualDetail(d: ReportData) {
   const m = d.result.manual!;
-  const body = (d.input.manual?.lines ?? [])
+  const lines = printedLines(d.input.manual);
+  const body = lines
     .map((l, i) => {
       const amount = esc(yen(m.lines[i]?.amount));
       if (l.kind === 'item') {
@@ -373,7 +375,7 @@ function manualDetail(d: ReportData) {
       return `<tr class="${l.kind === 'heading' ? '' : 'em'}"><td colspan="2">${esc(text) || '&nbsp;'}</td><td></td><td></td><td></td><td class="r">${amount}</td><td>${esc(l.remark)}</td></tr>`;
     })
     .join('');
-  const n = d.input.manual?.lines.length ?? 0;
+  const n = lines.length;
   const cls = n > 18 && n <= 22 ? ' snug' : n > 22 && n <= 26 ? ' dense' : '';
   return `<section class="sheet${cls}">
 <h1 class="title g">内　訳　明　細　書</h1>

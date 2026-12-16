@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from './index';
-import { calcManual, defaultManual, emptyManualLine } from './manual';
+import { calcManual, defaultManual, emptyManualLine, printedLines } from './manual';
 import { DEFAULT_MASTER, defaultInput } from './defaults';
 import { validateInput } from '../estimate/validate';
 import type { ManualInput, ManualLineInput } from './types';
@@ -62,6 +62,15 @@ describe('手入力用の見積（一般見積書ひな形）', () => {
     expect(r.lines[0].amount).toBe(499); // INT(499.5)
     expect(r.lines[1].amount).toBeNull();
     expect(r.total).toBe(499);
+  });
+
+  it('新規作成時は空欄の明細15行。帳票は末尾の空欄の行だけ省く', () => {
+    const m = defaultManual();
+    expect(m.lines).toEqual(Array.from({ length: 15 }, () => emptyManualLine('item')));
+    expect(printedLines(m)).toEqual([]);
+    m.lines[0].name = 'a';
+    m.lines[2].amount = 100; // 1行あけて入力
+    expect(printedLines(m)).toHaveLength(3);
   });
 
   it('入力チェック：工法・原価宛先・数量算定が無くても保存でき、明細の誤りは場所を返す', () => {

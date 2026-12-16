@@ -22,29 +22,22 @@ export const emptyManualLine = (kind: ManualLineKind = 'item', name = '', unit =
   remark: '',
 });
 
-/** 新規作成時の内訳（ひな形「見積明細書」の項目。単価は空） */
+/** 新規作成時の内訳の行数 */
+export const DEFAULT_MANUAL_LINES = 15;
+
+/** 新規作成時の内訳：空欄の明細行を並べる */
 export function defaultManual(): ManualInput {
-  const L = emptyManualLine;
-  return {
-    lines: [
-      L('heading', '【材料費】'),
-      L('item'),
-      L('item', '材料運搬費', '台'),
-      L('subtotal', '【材料費合計】'),
-      L('heading', '【工事費】'),
-      L('item', '重機・資機材回送費', '式', 1),
-      L('item', '重機組立・解体', '式', 1),
-      L('item', '施工費', '日'),
-      L('item', '機械損料', '日'),
-      L('item', '溶接費', '箇所'),
-      L('item', '現場管理費', '式', 1),
-      L('subtotal', '【工事費合計】'),
-      L('running', '【直接工事費合計】'),
-      L('heading', '【間接費】'),
-      L('item', '諸経費', '式', 1),
-    ],
-    discount: 0,
-  };
+  return { lines: Array.from({ length: DEFAULT_MANUAL_LINES }, () => emptyManualLine()), discount: 0 };
+}
+
+/** 帳票に出す行：末尾に残った空欄の明細は省く（途中の空行は入力どおりに出す） */
+export function printedLines(m: ManualInput | undefined): ManualLineInput[] {
+  const lines = m?.lines ?? [];
+  const blank = (l: ManualLineInput) =>
+    l.kind === 'item' && ![l.name, l.spec, l.unit, l.remark].some((t) => t.trim()) && l.qty === null && l.unitPrice === null && l.amount === null;
+  let end = lines.length;
+  while (end > 0 && blank(lines[end - 1])) end--;
+  return lines.slice(0, end);
 }
 
 /** 明細の金額＝INT(数量×単価)。単価が空なら直接入力の金額。どちらも無ければ null */

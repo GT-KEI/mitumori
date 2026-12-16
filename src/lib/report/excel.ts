@@ -1,6 +1,7 @@
 // EXCEL出力：帳票 A〜J を1つずつシートにした .xlsx を作る（PDF の帳票と同じ内容。値と書式のみで計算式は入れない）
 import ExcelJS from 'exceljs';
 import { COST_SHEET_ROWS, calcCostSheet } from '../calc/costSheet';
+import { printedLines } from '../calc/manual';
 import type { EstimateLine } from '../calc/types';
 import { circled, wareki } from '../format';
 import { REPORT_NAMES, company, kindsOf, manualSummaryName, method1Name, methodName, type ReportData, type ReportKind } from './templates';
@@ -288,7 +289,7 @@ function manualDetail(ws: Ws, d: ReportData) {
   ['名　称', '仕　様', '単位', '数　量', '単　価', '金　額', '備　考'].forEach((h, i) => put(ws, `${String.fromCharCode(65 + i)}5`, h, headStyle));
   ws.pageSetup.printTitlesRow = '5:5'; // 2ページ目以降にも見出し行
   let r = 6;
-  (d.input.manual?.lines ?? []).forEach((l, i) => {
+  printedLines(d.input.manual).forEach((l, i) => {
     const isItem = l.kind === 'item';
     const font = l.kind === 'subtotal' || l.kind === 'running' ? { bold: true } : {};
     const fit = { shrinkToFit: true };
