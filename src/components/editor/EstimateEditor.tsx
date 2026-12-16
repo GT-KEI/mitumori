@@ -28,7 +28,8 @@ const TABS = [
 const MANUAL_TABS = [
   { id: 'basic', name: '① 基本情報', internal: false, C: BasicTab },
   { id: 'manual', name: '② 見積内訳', internal: false, C: ManualTab },
-  { id: 'conditions', name: '③ 見積条件', internal: false, C: ConditionsTab },
+  { id: 'costSheet', name: '③ 原価計算', internal: true, C: CostSheetTab },
+  { id: 'conditions', name: '④ 見積条件', internal: false, C: ConditionsTab },
 ] as const;
 type TabId = (typeof TABS)[number]['id'] | (typeof MANUAL_TABS)[number]['id'];
 

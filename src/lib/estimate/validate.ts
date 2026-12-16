@@ -126,6 +126,7 @@ const manualSchema = z.object({
     discount: z.number().int('円の整数で入力してください').max(0, '値引きはマイナスで入力してください'),
   }),
   conditions: z.array(z.string()),
+  costSheet: inputSchema.shape.costSheet,
 });
 
 /** エラーの場所（例 "rows.2.piles"）→ メッセージ */

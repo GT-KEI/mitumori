@@ -139,7 +139,7 @@ function defaultManualInput(master: MasterSnapshot, today: string): EstimateInpu
     rows: [],
     params: { ...DEFAULT_PARAMS },
     conditions: [...conditionsOf(master, defaultMethod(master))],
-    costSheet: [],
+    costSheet: [emptyCostColumn()],
     manual: defaultManual(manualLinesOf(master, defaultMethod(master))),
   };
 }

@@ -24,7 +24,7 @@ const formatOf = (e: { format: string }): EstimateFormat => (e.format === 'manua
 /** 見積の形式は作成時に決まり、以後は変えない。手入力用では使わない項目を既定値にそろえる */
 function withFormat(input: EstimateInput, format: EstimateFormat): EstimateInput {
   if (format === 'standard') return { ...input, format, manual: undefined };
-  return { ...input, format, rows: [], params: { ...DEFAULT_PARAMS }, costSheet: [] };
+  return { ...input, format, rows: [], params: { ...DEFAULT_PARAMS } };
 }
 
 const dateOnly = (iso: string) => new Date(`${iso}T00:00:00Z`);
