@@ -21,6 +21,8 @@ export interface BasicInfo {
   validity: string;
   /** 鑑に印字する工法表記（2行目）。未設定の古いデータはマスタ METHOD_2 を使う */
   methodName?: string;
+  /** 手入力用の METHOD_1（methodName はその下の METHOD_2）。GT⇔ES見積形式では使わない */
+  method1Name?: string;
   /** 現場担当・営業担当（担当者印マスタの担当者名。未選択は空） */
   costPerson?: string;
   submitPerson?: string;
@@ -154,6 +156,13 @@ export interface Company {
   tel: string;
   fax: string;
 }
+/** 手入力用で選ぶ METHOD_1 と、その下の METHOD_2（工法表記マスタ） */
+export interface ManualMethod {
+  name: string;
+  methods: string[];
+}
+/** 見積条件文・内訳明細書の区分になる工法。手入力用だけ method1Name を持つ */
+export type MethodPair = Pick<BasicInfo, 'method1Name' | 'methodName'>;
 /** 保存時点の単価スナップショット */
 export interface MasterSnapshot {
   unitPrices: UnitPrice[];
@@ -163,10 +172,12 @@ export interface MasterSnapshot {
   companies: Company[];
   /** 見積条件文の初期文（工法別の条件文を持たない古い見積だけ。新しい見積は空） */
   conditionTemplates: string[];
-  /** 工法（METHOD_2）→ 見積条件文の初期文 */
+  /** 工法 → 見積条件文の初期文。キーは GT⇔ES見積形式は METHOD_2、手入力用は manualSetKey（METHOD_1 と METHOD_2 の組） */
   conditionSets?: Record<string, string[]>;
-  /** 工法（METHOD_2）→ 内訳明細書の初期表示（手入力用だけ。未登録の工法は空） */
+  /** manualSetKey → 内訳明細書の初期表示（手入力用だけ。未登録の工法は空） */
   manualLineSets?: Record<string, ManualLineInput[]>;
+  /** 手入力用で選ぶ工法（手入力用だけ） */
+  manualMethods?: ManualMethod[];
 }
 
 // ---- 計算結果 ----

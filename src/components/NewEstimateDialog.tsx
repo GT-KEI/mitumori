@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client/api';
-import { FORMATS, FORMAT_NAMES, METHOD0_NAMES, defaultFormat } from '@/lib/calc/defaults';
+import { FORMATS, FORMAT_NAMES, METHOD0_NAMES, formatOfMethod0 } from '@/lib/calc/defaults';
 import type { EstimateFormat } from '@/lib/calc/types';
 
 const NOTES: Record<EstimateFormat, string> = {
@@ -17,9 +17,9 @@ export function NewEstimateDialog({ onCreate, onClose }: { onCreate: (f: Estimat
 
   useEffect(() => {
     ref.current?.showModal();
-    api<{ items: { code: string; name: string }[] }>('/api/masters/company')
+    api<{ method0: string }>('/api/methods')
       .then((r) => {
-        if (!touched.current) setFormat(defaultFormat(r.items));
+        if (!touched.current) setFormat(formatOfMethod0(r.method0));
       })
       .catch(() => undefined);
   }, []);

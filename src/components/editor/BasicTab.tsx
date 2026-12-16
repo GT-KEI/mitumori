@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FORMAT_NAMES, OPTIONS } from '@/lib/calc/defaults';
+import { FORMAT_NAMES, OPTIONS, manualMethodsOf } from '@/lib/calc/defaults';
 import { isBlankManual, sameManualLines } from '@/lib/calc/manual';
 import { conditionsOf, manualLinesOf } from '@/lib/calc/master';
+import type { MethodPair } from '@/lib/calc/types';
 import { wareki } from '@/lib/format';
 import { api } from '@/lib/client/api';
 import { ErrorText, Select, TextInput } from '../fields';
@@ -42,15 +43,22 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
   };
   const e = (k: string) => errors[`basic.${k}`];
 
-  const method: string = b.methodName ?? OPTIONS.methodName[0];
+  const method: string = b.methodName ?? (manual ? '' : OPTIONS.methodName[0]);
+  // 手入力用：METHOD_1 を選ぶと、その下に登録した METHOD_2 だけを選べる（工法表記マスタ）
+  const method1 = b.method1Name ?? '';
+  const manualMethods = manualMethodsOf(master);
+  const methodsUnder = (name: string) => manualMethods.find((m) => m.name === name)?.methods ?? [];
+  const keepOrFirst = (names: readonly string[]) => (names.includes(method) ? method : names[0] ?? '');
+  // リストに無い値（未選択・マスタから削除した工法など）が入っている見積は、その値も選択肢に出す
+  const withCurrent = (names: readonly string[], cur: string) => (names.includes(cur) ? names : [cur, ...names]);
   /**
    * 工法を変えたら見積条件（手入力用は見積内訳も）をその工法の初期内容に替える。編集済みのときは確認する。
    * 新しい工法の内容がマスタに無い（未登録の）ときは、今の内容を残す
    */
-  const changeMethod = (name: string) => {
+  const changeMethod = (to: MethodPair) => {
     const same = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
-    const cur = master ? conditionsOf(master, b.methodName) : [];
-    const next = master ? conditionsOf(master, name) : [];
+    const cur = master ? conditionsOf(master, b) : [];
+    const next = master ? conditionsOf(master, to) : [];
     const replace =
       next.length > 0 &&
       !same(cur, next) &&
@@ -59,15 +67,15 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
         !input.conditions.length ||
         confirm('見積条件が編集されています。新しい工法の初期文に置き換えますか？\n\n［OK］置き換える（編集内容は失われます）\n［キャンセル］今の見積条件のままにする'));
     const lines = input.manual?.lines ?? [];
-    const nextLines = manual && master ? manualLinesOf(master, name) : [];
+    const nextLines = manual && master ? manualLinesOf(master, to) : [];
     const replaceLines =
       nextLines.length > 0 &&
       !sameManualLines(lines, nextLines) &&
       (isBlankManual(lines) ||
-        sameManualLines(lines, manualLinesOf(master!, b.methodName)) ||
+        sameManualLines(lines, manualLinesOf(master!, b)) ||
         confirm('見積内訳が入力されています。新しい工法の内訳明細書（マスタ）に置き換えますか？\n\n［OK］置き換える（入力内容は失われます。値引きは残ります）\n［キャンセル］今の見積内訳のままにする'));
     set((d) => {
-      d.basic.methodName = name;
+      Object.assign(d.basic, to);
       if (replace) d.conditions = [...next];
       if (replaceLines) d.manual = { lines: nextLines.map((l) => ({ ...l })), discount: d.manual?.discount ?? 0 };
     });
@@ -117,15 +125,29 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
           <span className="muted">帳票表示：{wareki(b.submitDate)}</span>
           <ErrorText error={e('submitDate')} />
         </div>
-        <label className="req">{manual ? '工法' : '工法（鑑の2行目）'}</label>
+        {manual && (
+          <>
+            <label className="req">工法（METHOD_1）</label>
+            <div>
+              <Select
+                value={method1}
+                options={withCurrent(manualMethods.map((m) => m.name), method1)}
+                labels={{ '': '（選んでください）' }}
+                disabled={readOnly}
+                onChange={(name) => changeMethod({ method1Name: name, methodName: keepOrFirst(methodsUnder(name)) })}
+              />
+              <ErrorText error={e('method1Name')} />
+            </div>
+          </>
+        )}
+        <label className="req">{manual ? '工法（METHOD_2）' : '工法（鑑の2行目）'}</label>
         <div>
           <Select
             value={method}
-            // リストに無い値（未選択など）が入っている見積は、その値も選択肢に出す
-            options={(OPTIONS.methodName as readonly string[]).includes(method) ? OPTIONS.methodName : [method, ...OPTIONS.methodName]}
+            options={withCurrent(manual ? methodsUnder(method1) : OPTIONS.methodName, method)}
             labels={{ '': '（選んでください）' }}
             disabled={readOnly}
-            onChange={changeMethod}
+            onChange={(name) => changeMethod(manual ? { method1Name: method1, methodName: name } : { methodName: name })}
           />
           <ErrorText error={e('methodName')} />
         </div>

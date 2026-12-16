@@ -4,6 +4,8 @@ import { HttpError } from './auth';
 import type { EstimateFormat, ManualLineInput, MasterSnapshot } from '../calc/types';
 import { todayIso } from '../format';
 import { OPTIONS } from '../calc/defaults';
+import { manualSetKey } from '../calc/master';
+import { getMethods, methodCompanies } from './methods';
 import { MAX_MANUAL_LINES } from '../calc/manual';
 import { manualLineSchema } from '../estimate/validate';
 
@@ -36,16 +38,26 @@ type AnyDelegate = {
 };
 const table = (t: MasterType) => tables[t]() as unknown as AnyDelegate;
 
-/** 見積条件文の区分：METHOD_0（見積の形式）と METHOD_2（工法） */
+/** 見積条件文の区分：METHOD_0（見積の形式）・METHOD_1（手入力だけ。GT⇔ES見積形式は空）・METHOD_2（工法） */
 export interface ConditionKey {
   format: EstimateFormat;
+  method1Name: string;
   methodName: string;
 }
-const DEFAULT_KEY: ConditionKey = { format: 'standard', methodName: OPTIONS.methodName[0] };
+const DEFAULT_KEY: ConditionKey = { format: 'standard', method1Name: '', methodName: OPTIONS.methodName[0] };
 
-/** 見積条件文は METHOD_0×METHOD_2 ごと、内訳明細書（METHOD_0 は手入力だけ）は METHOD_2 ごとに別のセットとして持つ */
-const scope = (t: MasterType, key: ConditionKey) =>
-  t === 'condition-template' ? { format: key.format, methodName: key.methodName } : t === 'manual-line' ? { methodName: key.methodName } : {};
+/** 会社情報のうち、工法表記マスタ（methods.ts）に分ける前の METHOD_0〜2 の行。使わない */
+const OLD_METHOD = 'METHOD_';
+
+/** 見積条件文・内訳明細書（手入力だけ）は区分ごとに別のセットとして持つ */
+const scope = (t: MasterType, { format, method1Name, methodName }: ConditionKey) =>
+  t === 'condition-template'
+    ? { format, method1Name, methodName }
+    : t === 'manual-line'
+      ? { method1Name, methodName }
+      : t === 'company'
+        ? { NOT: { code: { startsWith: OLD_METHOD } } }
+        : {};
 
 async function effectiveDate(t: MasterType, date: string, key: ConditionKey): Promise<Date | null> {
   const r = await table(t).findFirst({
@@ -82,18 +94,23 @@ const toManualLine = (r: Record<string, unknown>): ManualLineInput => ({
 /** 見積に使うマスタ一式。見積条件文は見積の形式に合わせて取り、内訳明細書は手入力用のときだけ付ける */
 export async function loadMasterSnapshot(format: EstimateFormat = 'standard', date = todayIso()): Promise<MasterSnapshot> {
   const [u, m, b, tp, c] = await Promise.all(MASTER_TYPES.filter((t) => !isSorted(t)).map((t) => rowsAt(t, date)));
-  const texts = async (methodName: string) =>
-    (await rowsAt('condition-template', date, { format, methodName })).rows.map((r) => String(r.text));
-  const sets = await Promise.all(OPTIONS.methodName.map(async (m) => [m, await texts(m)] as const));
+  const methods = await getMethods();
+  const keys: { id: string; key: ConditionKey }[] =
+    format === 'manual'
+      ? methods.manual.flatMap((g) =>
+          g.methods.map((m) => ({ id: manualSetKey(g.name, m), key: { format, method1Name: g.name, methodName: m } })),
+        )
+      : OPTIONS.methodName.map((m) => ({ id: m, key: { format, method1Name: '', methodName: m } }));
+  const sets = await Promise.all(
+    keys.map(async ({ id, key }) => [id, (await rowsAt('condition-template', date, key)).rows.map((r) => String(r.text))] as const),
+  );
   const conditions = {
     conditionTemplates: [],
     conditionSets: Object.fromEntries(sets),
   };
   const lineSets =
     format === 'manual'
-      ? await Promise.all(
-          OPTIONS.methodName.map(async (m) => [m, (await rowsAt('manual-line', date, { format, methodName: m })).rows.map(toManualLine)] as const),
-        )
+      ? await Promise.all(keys.map(async ({ id, key }) => [id, (await rowsAt('manual-line', date, key)).rows.map(toManualLine)] as const))
       : null;
   return {
     unitPrices: u.rows.map((r) => ({
@@ -114,15 +131,18 @@ export async function loadMasterSnapshot(format: EstimateFormat = 'standard', da
       dailyRate: n(r.dailyRate),
     })),
     testPrices: tp.rows.map((r) => ({ code: String(r.code), name: String(r.name), price: n(r.price), unit: String(r.unit) })),
-    companies: c.rows.map((r) => ({
-      code: String(r.code),
-      name: String(r.name),
-      address: String(r.address),
-      tel: String(r.tel),
-      fax: String(r.fax),
-    })),
+    companies: [
+      ...c.rows.map((r) => ({
+        code: String(r.code),
+        name: String(r.name),
+        address: String(r.address),
+        tel: String(r.tel),
+        fax: String(r.fax),
+      })),
+      ...methodCompanies(methods),
+    ],
     ...conditions,
-    ...(lineSets ? { manualLineSets: Object.fromEntries(lineSets) } : {}),
+    ...(lineSets ? { manualLineSets: Object.fromEntries(lineSets), manualMethods: methods.manual } : {}),
   };
 }
 
@@ -139,14 +159,7 @@ export async function getMaster(t: MasterType, date = todayIso(), key: Condition
     const { id: _id, validFrom: _vf, ...rest } = r;
     return Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, typeof v === 'object' && v !== null ? Number(v) : v]));
   });
-  return { validFrom: cur.validFrom, items: t === 'test-price' ? cementOrgAfterCement(items) : t === 'company' ? method0First(items) : items, revisions: revs.map((r) => isoOf(r.validFrom)) };
-}
-
-/** 会社情報・工法表記：METHOD_0 を METHOD_1 の前に表示する（METHOD_0 は後から追加したため登録順だと末尾になる） */
-function method0First<T extends Record<string, unknown>>(items: T[]): T[] {
-  const m0 = items.find((i) => i.code === 'METHOD_0');
-  if (!m0 || !items.some((i) => i.code === 'METHOD_1')) return items;
-  return items.filter((i) => i !== m0).flatMap((i) => (i.code === 'METHOD_1' ? [m0, i] : [i]));
+  return { validFrom: cur.validFrom, items: t === 'test-price' ? cementOrgAfterCement(items) : items, revisions: revs.map((r) => isoOf(r.validFrom)) };
 }
 
 /** 試験・諸単価：固化材の2行（CEMENT → CEMENT_ORG）を並べて表示する（CEMENT_ORG は後から追加したため登録順だと末尾になる） */
@@ -171,7 +184,7 @@ const schemas = {
   'test-price': z.array(z.object({ code: z.string().min(1), name: z.string().min(1), price: money, unit: z.string() })),
   company: z.array(
     z.object({
-      code: z.string().min(1),
+      code: z.string().min(1).refine((c) => !c.startsWith(OLD_METHOD), '工法は「工法表記」で登録してください'),
       name: z.string().min(1),
       address: z
         .string()
@@ -180,15 +193,6 @@ const schemas = {
         .refine((s) => s.split('\n').length <= 2, '住所は2行までです'),
       tel: z.string().default(''),
       fax: z.string().default(''),
-    }).refine((c) => c.code !== 'METHOD_2' || (OPTIONS.methodName as readonly string[]).includes(c.name), {
-      message: 'METHOD_2 の名称は工法の選択肢から選んでください',
-      path: ['name'],
-    }).refine((c) => c.code !== 'METHOD_0' || (OPTIONS.method0 as readonly string[]).includes(c.name), {
-      message: 'METHOD_0 の名称は選択肢から選んでください',
-      path: ['name'],
-    }).refine((c) => c.code !== 'METHOD_1' || (OPTIONS.method1 as readonly string[]).includes(c.name), {
-      message: 'METHOD_1 の名称は選択肢から選んでください',
-      path: ['name'],
     }),
   ),
   'condition-template': z.array(z.object({ text: z.string().min(1) })),
@@ -202,7 +206,7 @@ export async function saveMaster(t: MasterType, validFromIso: string, rawItems: 
   if (!parsed.success) {
     // 内訳明細書は行が多いので、最初の誤りの場所と理由も出す
     const i = parsed.error.issues[0];
-    const detail = t !== 'manual-line' ? '' : typeof i.path[0] === 'number' ? `（${i.path[0] + 1}行目：${i.message}）` : `（行数は最大${MAX_MANUAL_LINES}行です）`;
+    const detail = t === 'company' ? `（${i.message}）` : t !== 'manual-line' ? '' : typeof i.path[0] === 'number' ? `（${i.path[0] + 1}行目：${i.message}）` : `（行数は最大${MAX_MANUAL_LINES}行です）`;
     throw new HttpError(400, `入力内容に誤りがあります${detail}`, { issues: parsed.error.issues });
   }
   const validFrom = dateOnly(validFromIso);
@@ -232,19 +236,19 @@ export async function saveMaster(t: MasterType, validFromIso: string, rawItems: 
         await tx.mTestPrice.createMany({ data: (items as z.infer<(typeof schemas)['test-price']>).map((i) => ({ ...i, validFrom })) });
         break;
       case 'company':
-        await tx.mCompany.deleteMany({ where: { validFrom } });
+        await tx.mCompany.deleteMany({ where: { validFrom, ...scope(t, key) } });
         await tx.mCompany.createMany({ data: (items as z.infer<(typeof schemas)['company']>).map((i) => ({ ...i, validFrom })) });
         break;
       case 'condition-template':
-        await tx.mConditionTemplate.deleteMany({ where: { validFrom, ...scope(t, key) } });
+        await tx.mConditionTemplate.deleteMany({ where: { validFrom, ...key } });
         await tx.mConditionTemplate.createMany({
-          data: (items as { text: string }[]).map((i, idx) => ({ sortNo: idx + 1, text: i.text, validFrom, ...scope(t, key) })),
+          data: (items as { text: string }[]).map((i, idx) => ({ ...key, sortNo: idx + 1, text: i.text, validFrom })),
         });
         break;
       case 'manual-line':
-        await tx.mManualLineTemplate.deleteMany({ where: { validFrom, methodName: key.methodName } });
+        await tx.mManualLineTemplate.deleteMany({ where: { validFrom, method1Name: key.method1Name, methodName: key.methodName } });
         await tx.mManualLineTemplate.createMany({
-          data: (items as unknown as ManualLineInput[]).map((i, idx) => ({ ...i, sortNo: idx + 1, validFrom, methodName: key.methodName })),
+          data: (items as unknown as ManualLineInput[]).map((i, idx) => ({ ...i, sortNo: idx + 1, validFrom, method1Name: key.method1Name, methodName: key.methodName })),
         });
         break;
     }

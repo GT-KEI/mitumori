@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { calculate } from './index';
 import { calcManual, defaultManual, emptyManualLine, isBlankManual, manualPages, printedLines, sameManualLines } from './manual';
-import { DEFAULT_MASTER, OPTIONS, defaultFormat, defaultInput } from './defaults';
+import { DEFAULT_MASTER, OPTIONS, defaultInput, formatOfMethod0 } from './defaults';
+import { manualLinesOf, manualSetKey } from './master';
 import { validateInput } from '../estimate/validate';
 import type { ManualInput, ManualLineInput } from './types';
 
@@ -99,11 +100,24 @@ describe('マスタ「内訳明細書」', () => {
   });
 
   it('未登録の工法は空欄の明細15行', () => {
-    const companies = DEFAULT_MASTER.companies.map((c) => (c.code === 'METHOD_2' ? { ...c, name: m3 } : c));
-    const lines = defaultInput({ ...master, companies }, '2026-12-16', 'manual').manual!.lines;
+    const manualMethods = [{ name: '鋼管杭工法', methods: [m3] }];
+    const lines = defaultInput({ ...master, manualMethods }, '2026-12-16', 'manual').manual!.lines;
     expect(lines).toHaveLength(15);
     expect(isBlankManual(lines)).toBe(true);
     expect(isBlankManual(template)).toBe(false);
+  });
+
+  it('手入力の工法は METHOD_1 と METHOD_2 の組で引く。既定は工法表記マスタの先頭', () => {
+    const manualMethods = [{ name: '鋼管杭工法', methods: ['礎オメガ工法'] }, { name: '別の分類', methods: ['礎オメガ工法'] }];
+    const key = manualSetKey('鋼管杭工法', '礎オメガ工法');
+    const m = { ...DEFAULT_MASTER, manualMethods, conditionSets: { [key]: ['条件'] }, manualLineSets: { [key]: template } };
+    const input = defaultInput(m, '2026-12-16', 'manual');
+    expect(input.basic).toMatchObject({ method1Name: '鋼管杭工法', methodName: '礎オメガ工法' });
+    expect(input.conditions).toEqual(['条件']);
+    expect(input.manual!.lines).toEqual(template);
+    expect(manualLinesOf(m, { method1Name: '別の分類', methodName: '礎オメガ工法' })).toEqual([]);
+    // GT⇔ES見積形式は METHOD_1 を持たない
+    expect(defaultInput(m, '2026-12-16').basic.method1Name).toBeUndefined();
   });
 
   it('項目の順が違っても中身が同じなら同じとみなす', () => {
@@ -129,12 +143,11 @@ describe('帳票のページ分け', () => {
 });
 
 describe('新規作成の既定の形式', () => {
-  it('METHOD_0 だけで判定する（METHOD_1 は見ない）', () => {
-    const c = (m0: string, m1: string) => [{ code: 'METHOD_0', name: m0 }, { code: 'METHOD_1', name: m1 }];
+  it('METHOD_0 で判定する', () => {
     const [std, man] = OPTIONS.method0;
     expect(std).toBe('GT⇔ES見積形式');
-    expect(defaultFormat(c(man, OPTIONS.method1[0]))).toBe('manual');
-    expect(defaultFormat(c(std, man))).toBe('standard');
-    expect(defaultFormat([])).toBe('standard');
+    expect(formatOfMethod0(man)).toBe('manual');
+    expect(formatOfMethod0(std)).toBe('standard');
+    expect(formatOfMethod0(undefined)).toBe('standard');
   });
 });

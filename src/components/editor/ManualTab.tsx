@@ -21,12 +21,13 @@ export function ManualTab({ input, set, result, readOnly, errors }: TabProps) {
 
   // マスタの変更は管理者だけ（サーバー側でも確認する）
   const isAdmin = useMe()?.role === 'admin';
-  const method = input.basic.methodName;
+  const { method1Name: method1, methodName: method } = input.basic;
+  const label = `${method1}／${method}`;
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ kind: 'info' | 'error'; text: string } | null>(null);
   /** 画面の内訳を、今日の適用でマスタ「内訳明細書」（この見積の工法）に登録する */
   const saveToMaster = async () => {
-    if (!method) {
+    if (!method1 || !method) {
       setMsg({ kind: 'error', text: '①基本情報で工法を選んでください' });
       return;
     }
@@ -37,7 +38,7 @@ export function ManualTab({ input, set, result, readOnly, errors }: TabProps) {
     const validFrom = todayIso();
     if (
       !confirm(
-        `今の内訳（${m.lines.length}行）を、マスタの内訳明細書「${method}」として保存しますか？\n\n` +
+        `今の内訳（${m.lines.length}行）を、マスタの内訳明細書「${label}」として保存しますか？\n\n` +
           `数量・単価・金額も保存されます（値引きは保存されません）。\n適用開始日は ${validFrom} です。同じ日の登録があれば置き換えます。`,
       )
     )
@@ -45,8 +46,8 @@ export function ManualTab({ input, set, result, readOnly, errors }: TabProps) {
     setSaving(true);
     setMsg(null);
     try {
-      await api('/api/masters/manual-line', { method: 'PUT', json: { validFrom, format: 'manual', method, items: m.lines } });
-      setMsg({ kind: 'info', text: `マスタの内訳明細書「${method}」に保存しました。これから新規作成する見積で、この工法のときに初期表示されます（この見積の保存は別に行ってください）` });
+      await api('/api/masters/manual-line', { method: 'PUT', json: { validFrom, format: 'manual', method1, method, items: m.lines } });
+      setMsg({ kind: 'info', text: `マスタの内訳明細書「${label}」に保存しました。これから新規作成する見積で、この工法のときに初期表示されます（この見積の保存は別に行ってください）` });
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     } finally {

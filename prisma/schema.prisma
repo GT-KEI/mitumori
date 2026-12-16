@@ -43,6 +43,8 @@ model Estimate {
   format        String    @default("standard")
   /// 手入力用の内訳・値引き（manual のときだけ）
   manualJson    Json?     @map("manual_json")
+  /// 手入力用の METHOD_1（METHOD_2 は method_name）。GT⇔ES見積形式では空
+  method1Name   String    @default("") @map("method1_name")
   version       Int       @default(1)
   draftJson     Json?     @map("draft_json")
   draftSavedAt  DateTime? @map("draft_saved_at")
@@ -237,33 +239,55 @@ model MCompany {
 }
 
 model MConditionTemplate {
-  id         Int      @id @default(autoincrement())
+  id          Int      @id @default(autoincrement())
   /// METHOD_0（見積の形式）ごとに持つ：standard / manual
-  format     String   @default("standard")
+  format      String   @default("standard")
   /// METHOD_2（工法）ごとに持つ
-  methodName String   @default("") @map("method_name")
-  sortNo     Int      @map("sort_no")
-  text       String
-  validFrom  DateTime @map("valid_from") @db.Date
+  methodName  String   @default("") @map("method_name")
+  sortNo      Int      @map("sort_no")
+  text        String
+  validFrom   DateTime @map("valid_from") @db.Date
+  /// 手入力は METHOD_1 と METHOD_2 の組ごとに持つ（GT⇔ES見積形式では空）
+  method1Name String   @default("") @map("method1_name")
 
   @@map("m_condition_template")
 }
 
-/// 内訳明細書（手入力用）の初期表示。METHOD_2（工法）ごとに持つ
+/// 工法表記：METHOD_0（新規作成の既定の形式）と METHOD_2（GT⇔ES見積形式の既定の工法）。適用開始日は持たない
+model MMethodSetting {
+  code String @id
+  name String
+
+  @@map("m_method_setting")
+}
+
+/// 工法表記：手入力用で選ぶ METHOD_1 と、その下の METHOD_2（1行＝1組）。先頭が新規作成の既定
+model MManualMethod {
+  id          Int    @id @default(autoincrement())
+  method1Name String @map("method1_name")
+  methodName  String @map("method_name")
+  sortNo      Int    @map("sort_no")
+
+  @@unique([method1Name, methodName])
+  @@map("m_manual_method")
+}
+
+/// 内訳明細書（手入力用）の初期表示。METHOD_1 と METHOD_2 の組ごとに持つ
 model MManualLineTemplate {
-  id         Int      @id @default(autoincrement())
-  methodName String   @map("method_name")
-  sortNo     Int      @map("sort_no")
+  id          Int      @id @default(autoincrement())
+  methodName  String   @map("method_name")
+  sortNo      Int      @map("sort_no")
   /// heading / item / subtotal / running
-  kind       String
-  name       String
-  spec       String
-  unit       String
-  qty        Decimal? @db.Decimal(14, 3)
-  unitPrice  Decimal? @map("unit_price") @db.Decimal(14, 0)
-  amount     Decimal? @db.Decimal(14, 0)
-  remark     String
-  validFrom  DateTime @map("valid_from") @db.Date
+  kind        String
+  name        String
+  spec        String
+  unit        String
+  qty         Decimal? @db.Decimal(14, 3)
+  unitPrice   Decimal? @map("unit_price") @db.Decimal(14, 0)
+  amount      Decimal? @db.Decimal(14, 0)
+  remark      String
+  validFrom   DateTime @map("valid_from") @db.Date
+  method1Name String   @default("") @map("method1_name")
 
   @@map("m_manual_line_template")
 }

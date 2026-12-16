@@ -8,6 +8,7 @@ import { FORMAT_NAMES, METHOD0_NAMES, OPTIONS } from '@/lib/calc/defaults';
 import { blankManualLines, calcManual } from '@/lib/calc/manual';
 import type { EstimateFormat, ManualLineInput } from '@/lib/calc/types';
 import { ManualLinesTable } from '@/components/ManualLinesTable';
+import { MethodMaster, type Methods } from '@/components/MethodMaster';
 import { StampMaster } from '@/components/StampMaster';
 import { PersonStampMaster } from '@/components/PersonStampMaster';
 import { parseConditionText, readText } from '@/lib/conditionText';
@@ -19,18 +20,15 @@ type Col = {
   kind: 'num' | 'text' | 'textarea';
   width?: number;
   maxLines?: number;
-  /** 行によって選択式にする（null なら自由入力） */
-  choices?: (it: Item) => readonly string[] | null;
 };
 
 const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
   {
     type: 'company',
-    name: '会社情報・工法表記',
+    name: '会社情報',
     cols: [
       { key: 'code', label: 'コード', kind: 'text', width: 130 },
-      // METHOD_0（新規見積の既定の形式）・METHOD_1（鑑の工法表記1行目）・METHOD_2（鑑の工法表記2行目・新規見積の既定の工法）は選択式
-      { key: 'name', label: '名称', kind: 'text', choices: (it) => (it.code === 'METHOD_0' ? OPTIONS.method0 : it.code === 'METHOD_1' ? OPTIONS.method1 : it.code === 'METHOD_2' ? OPTIONS.methodName : null) },
+      { key: 'name', label: '名称', kind: 'text' },
       { key: 'address', label: '住所（2行まで。Enterで改行）', kind: 'textarea', maxLines: 2 },
       { key: 'tel', label: 'TEL', kind: 'text', width: 130 },
       { key: 'fax', label: 'FAX', kind: 'text', width: 130 },
@@ -90,38 +88,48 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
   { type: 'manual-line', name: '内訳明細書', cols: [], blank: {} },
 ];
 
-/** 見積条件文・内訳明細書の区分（METHOD_0 × METHOD_2）。内訳明細書は手入力の区分だけ使う */
-type CondSet = { key: string; format: EstimateFormat; method: string; label: string };
-const COND_SETS: CondSet[] = [
-  ...OPTIONS.methodName.map((m) => ({ key: `standard:${m}`, format: 'standard' as const, method: m, label: m })),
-  ...OPTIONS.methodName.map((m) => ({ key: `manual:${m}`, format: 'manual' as const, method: m, label: `${METHOD0_NAMES.manual}：${m}` })),
-];
-const queryOf = (c: CondSet) => `&format=${c.format}&method=${encodeURIComponent(c.method)}`;
+/**
+ * 見積条件文・内訳明細書の区分（METHOD_0 × METHOD_1 × METHOD_2）。内訳明細書は手入力の区分だけ使う。
+ * GT⇔ES見積形式の工法は固定、手入力は工法表記マスタに登録した組
+ */
+type CondSet = { key: string; format: EstimateFormat; method1: string; method: string; label: string };
+const STANDARD_SETS: CondSet[] = OPTIONS.methodName.map((m) => ({ key: `standard:${m}`, format: 'standard', method1: '', method: m, label: m }));
+const manualSets = (methods: Methods | null): CondSet[] =>
+  (methods?.manual ?? []).flatMap((g) =>
+    g.methods.map((m) => ({ key: `manual:${g.name}\n${m}`, format: 'manual' as const, method1: g.name, method: m, label: `${METHOD0_NAMES.manual}：${g.name}／${m}` })),
+  );
+const queryOf = (c: CondSet) => `&format=${c.format}&method1=${encodeURIComponent(c.method1)}&method=${encodeURIComponent(c.method)}`;
 
 /** マスタを使う見積の形式ごとのタブ。見積条件文は形式ごとに別の内容なので両方に出す */
 type GroupId = 'common' | EstimateFormat;
 const GROUPS: { id: GroupId; name: string; types: string[] }[] = [
-  { id: 'common', name: '共通', types: ['company', 'stamp', 'person_stamp'] },
+  { id: 'common', name: '共通', types: ['company', 'method', 'stamp', 'person_stamp'] },
   { id: 'standard', name: FORMAT_NAMES.standard, types: ['unit-price', 'machine', 'backhoe', 'test-price', 'condition-template'] },
   { id: 'manual', name: FORMAT_NAMES.manual, types: ['manual-line', 'condition-template'] },
 ];
-const tabName = (type: string) => (type === 'stamp' ? '社印' : type === 'person_stamp' ? '担当者印' : DEFS.find((d) => d.type === type)!.name);
+const tabName = (type: string) =>
+  type === 'method' ? '工法表記' : type === 'stamp' ? '社印' : type === 'person_stamp' ? '担当者印' : DEFS.find((d) => d.type === type)!.name;
 
 export default function MastersPage() {
   const me = useMe();
   const isAdmin = me?.role === 'admin';
   const [{ group, type }, setTab] = useState<{ group: GroupId; type: string }>({ group: 'common', type: 'company' });
-  /** 社印・担当者印タブは単価系と作りが違う（適用開始日なし・画像）ので別コンポーネント */
-  const isStamp = type === 'stamp' || type === 'person_stamp';
+  /** 工法表記・社印・担当者印タブは単価系と作りが違う（適用開始日なし）ので別コンポーネント */
+  const isSeparate = type === 'method' || type === 'stamp' || type === 'person_stamp';
   const def = DEFS.find((d) => d.type === type) ?? DEFS[0];
-  /** 見積条件文は METHOD_0（見積の形式）と METHOD_2（工法）ごとに、内訳明細書は手入力の METHOD_2 ごとに別々に登録する */
+  /** 見積条件文は METHOD_0（見積の形式）と工法ごとに、内訳明細書は手入力の工法ごとに別々に登録する */
   const isLines = type === 'manual-line';
   const isCondition = type === 'condition-template';
   const hasSets = isCondition || isLines;
-  const sets = COND_SETS.filter((c) => c.format === (group === 'manual' ? 'manual' : 'standard')); // METHOD_0 はタブの分類で決まる
-  const [method, setMethod] = useState<string>(OPTIONS.methodName[0]);
-  const cond = sets.find((c) => c.method === method) ?? sets[0];
-  const condQuery = hasSets ? queryOf(cond) : '';
+  const [methods, setMethods] = useState<Methods | null>(null);
+  const manual = manualSets(methods);
+  const allSets = [...STANDARD_SETS, ...manual];
+  const sets = group === 'manual' ? manual : STANDARD_SETS; // METHOD_0 はタブの分類で決まる
+  /** 形式ごとに、選んでいる区分（無い・消えたときは先頭） */
+  const [selected, setSelected] = useState<Partial<Record<GroupId, string>>>({});
+  const cond: CondSet | undefined = sets.find((c) => c.key === selected[group]) ?? sets[0];
+  const select = (c: CondSet | undefined) => c && setSelected((s) => ({ ...s, [group]: c.key }));
+  const condQuery = hasSets && cond ? queryOf(cond) : '';
   const [items, setItems] = useState<Item[]>([]);
   const lines = items as unknown as ManualLineInput[]; // isLines のときだけ使う
   const linesResult = useMemo(() => (isLines ? calcManual({ lines: items as unknown as ManualLineInput[], discount: 0 }) : undefined), [isLines, items]);
@@ -135,7 +143,7 @@ export default function MastersPage() {
   const load = useCallback(async () => {
     setMsg(null);
     const seq = ++loadSeq.current;
-    if (type === 'stamp' || type === 'person_stamp') return;
+    if (isSeparate || (hasSets && !condQuery)) return; // 工法の一覧を読み込むまで待つ
     try {
       const r = await api<{ validFrom: string | null; items: Item[]; revisions: string[] }>(`/api/masters/${type}?date=${viewDate}${condQuery}`);
       if (seq !== loadSeq.current) return; // 読み込み中に別のタブ・区分へ移った
@@ -145,18 +153,27 @@ export default function MastersPage() {
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
-  }, [type, viewDate, condQuery]);
+  }, [type, viewDate, condQuery, isSeparate, hasSets]);
   useEffect(() => {
     load();
   }, [load]);
+
+  // 手入力の工法の一覧。工法表記と手入力用のタブを開くたびに最新にする
+  const needsMethods = type === 'method' || group === 'manual';
+  useEffect(() => {
+    if (needsMethods)
+      api<Methods>('/api/methods')
+        .then(setMethods)
+        .catch((e) => setMsg({ kind: 'error', text: (e as Error).message }));
+  }, [needsMethods, type]);
 
   const setCell = (i: number, k: string, v: string | number) =>
     setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
 
   const save = async () => {
-    if (!confirm(`${validFrom} 適用の「${def.name}${hasSets ? `（${cond.label}）` : ''}」として保存しますか？\n同じ適用開始日の登録があれば置き換えます。保存済みの見積の金額は変わりません。`)) return;
+    if (!confirm(`${validFrom} 適用の「${def.name}${hasSets ? `（${cond?.label}）` : ''}」として保存しますか？\n同じ適用開始日の登録があれば置き換えます。保存済みの見積の金額は変わりません。`)) return;
     try {
-      await api(`/api/masters/${type}`, { method: 'PUT', json: { validFrom, items, ...(hasSets ? { format: cond.format, method: cond.method } : {}) } });
+      await api(`/api/masters/${type}`, { method: 'PUT', json: { validFrom, items, ...(hasSets && cond ? { format: cond.format, method1: cond.method1, method: cond.method } : {}) } });
       setViewDate(validFrom > todayIso() ? validFrom : todayIso());
       await load();
       setMsg({ kind: 'info', text: '保存しました' }); // load() が表示を消すので最後に出す
@@ -170,12 +187,12 @@ export default function MastersPage() {
     try {
       const r = await api<{ items: Item[] }>(`/api/masters/manual-line?date=${viewDate}${queryOf(other)}`);
       if (!r.items.length) {
-        setMsg({ kind: 'error', text: `「${other.method}」の内訳明細書は未登録です` });
+        setMsg({ kind: 'error', text: `「${other.label}」の内訳明細書は未登録です` });
         return;
       }
-      if (!confirm(`今の表示を「${other.method}」の内訳（${r.items.length}行）に置き換えますか？`)) return;
-      setItems(r.items.map(({ methodName: _m, sortNo: _s, ...x }) => x));
-      setMsg({ kind: 'info', text: `「${other.method}」の${r.items.length}行を写しました。「保存」を押すと登録されます。` });
+      if (!confirm(`今の表示を「${other.label}」の内訳（${r.items.length}行）に置き換えますか？`)) return;
+      setItems(r.items.map(({ methodName: _m, method1Name: _m1, sortNo: _s, ...x }) => x));
+      setMsg({ kind: 'info', text: `「${other.label}」の${r.items.length}行を写しました。「保存」を押すと登録されます。` });
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message });
     }
@@ -241,12 +258,14 @@ export default function MastersPage() {
     </div>
   );
 
-  if (isStamp) {
+  if (isSeparate) {
     return (
       <main className="page">
         <h1>マスタ管理</h1>
         {tabs}
-        {type === 'stamp' ? <StampMaster isAdmin={isAdmin} /> : <PersonStampMaster isAdmin={isAdmin} />}
+        {type === 'method' && methods && <MethodMaster isAdmin={isAdmin} data={methods} onSaved={setMethods} />}
+        {type === 'stamp' && <StampMaster isAdmin={isAdmin} />}
+        {type === 'person_stamp' && <PersonStampMaster isAdmin={isAdmin} />}
       </main>
     );
   }
@@ -255,19 +274,27 @@ export default function MastersPage() {
     <main className="page">
       <h1>マスタ管理</h1>
       {tabs}
-      {hasSets && (
+      {hasSets && cond && (
         <div className="toolbar">
-          <span>選択1</span>
-          <strong id="cond-format">{METHOD0_NAMES[cond.format]}</strong>
+          <label htmlFor="cond-method1">選択1</label>
+          {group === 'manual' ? (
+            <select id="cond-method1" value={cond.method1} onChange={(e) => select(sets.find((c) => c.method1 === e.target.value))}>
+              {methods?.manual.map((g) => (
+                <option key={g.name}>{g.name}</option>
+              ))}
+            </select>
+          ) : (
+            <strong id="cond-method1">{METHOD0_NAMES.standard}</strong>
+          )}
           <label htmlFor="cond-method">選択2</label>
-          <select id="cond-method" value={cond.method} onChange={(e) => setMethod(e.target.value)}>
-            {sets.map((c) => (
-              <option key={c.key} value={c.method}>
+          <select id="cond-method" value={cond.key} onChange={(e) => select(sets.find((c) => c.key === e.target.value))}>
+            {sets.filter((c) => c.method1 === cond.method1).map((c) => (
+              <option key={c.key} value={c.key}>
                 {c.method}
               </option>
             ))}
           </select>
-          <span className="muted">{isLines ? '内訳は 選択2 ごとに別々に保存し、手入力用の新規作成時に初期表示します。' : '条件文は 選択1・選択2 ごとに別々に保存します。'}</span>
+          <span className="muted">{isLines ? '内訳は 選択1・選択2 ごとに別々に保存し、手入力用の新規作成時に初期表示します。' : '条件文は 選択1・選択2 ごとに別々に保存します。'}</span>
         </div>
       )}
       <div className="toolbar">
@@ -277,11 +304,6 @@ export default function MastersPage() {
         <span className="muted">登録済みの適用開始日：{revisions.join('、') || 'なし'}</span>
       </div>
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
-      {type === 'company' && (
-        <p className="muted" style={{ fontSize: 12 }}>
-          METHOD_0 は新規作成の既定の形式です（{METHOD0_NAMES.manual}＝{FORMAT_NAMES.manual}）。METHOD_1 は {FORMAT_NAMES.standard}の表紙の工法表記1行目、METHOD_2 は新規作成の既定の工法です。
-        </p>
-      )}
       {type === 'test-price' && (
         <p className="muted" style={{ fontSize: 12 }}>
           SUBMIT_TECH_RATIO は提出見積の残額のうち技術管理費に回す割合（0.6＝60％、残りは諸経費）です。
@@ -332,20 +354,6 @@ export default function MastersPage() {
                         setCell(i, c.key, v);
                       }}
                     />
-                  ) : c.choices?.(it) ? (
-                    <select
-                      value={String(it[c.key] ?? '')}
-                      disabled={!isAdmin}
-                      style={{ width: '100%' }}
-                      onChange={(e) => setCell(i, c.key, e.target.value)}
-                    >
-                      {!c.choices(it)!.includes(String(it[c.key] ?? '')) && <option value={String(it[c.key] ?? '')}>{String(it[c.key] ?? '')}（選択肢外）</option>}
-                      {c.choices(it)!.map((o) => (
-                        <option key={o} value={o}>
-                          {o}
-                        </option>
-                      ))}
-                    </select>
                   ) : (
                     <input value={String(it[c.key] ?? '')} readOnly={!isAdmin} onChange={(e) => setCell(i, c.key, e.target.value)} />
                   )}
@@ -376,9 +384,9 @@ export default function MastersPage() {
               }}
             >
               <option value="">別の工法の内訳を写す…</option>
-              {sets.filter((c) => c.key !== cond.key).map((c) => (
+              {sets.filter((c) => c.key !== cond?.key).map((c) => (
                 <option key={c.key} value={c.key}>
-                  {c.method}
+                  {c.method1}／{c.method}
                 </option>
               ))}
             </select>
@@ -390,12 +398,12 @@ export default function MastersPage() {
                 aria-label="別の工法の条件文を追加"
                 value=""
                 onChange={(e) => {
-                  const o = COND_SETS.find((c) => c.key === e.target.value);
+                  const o = allSets.find((c) => c.key === e.target.value);
                   if (o) copyFromOther(o);
                 }}
               >
                 <option value="">別の工法の条件文を追加…</option>
-                {COND_SETS.filter((c) => c.key !== cond.key).map((c) => (
+                {allSets.filter((c) => c.key !== cond?.key).map((c) => (
                   <option key={c.key} value={c.key}>
                     {c.label}
                   </option>
@@ -418,7 +426,7 @@ export default function MastersPage() {
           <span className="spacer" />
           <span>適用開始日</span>
           <input type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} />
-          <button className="primary" onClick={save}>
+          <button className="primary" onClick={save} disabled={hasSets && !cond}>
             保存
           </button>
         </div>

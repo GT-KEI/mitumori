@@ -3,7 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_MASTER, OPTIONS } from '../src/lib/calc/defaults';
+import { DEFAULT_MANUAL_METHODS, DEFAULT_MASTER, OPTIONS } from '../src/lib/calc/defaults';
 
 const prisma = new PrismaClient();
 const validFrom = new Date('2025-01-01T00:00:00Z');
@@ -25,7 +25,18 @@ async function main() {
     await prisma.mTestPrice.createMany({ data: m.testPrices.map((x) => ({ ...x, validFrom })) });
   }
   if (await empty(() => prisma.mCompany.count())) {
-    await prisma.mCompany.createMany({ data: m.companies.map((x) => ({ ...x, validFrom })) });
+    await prisma.mCompany.createMany({ data: m.companies.filter((x) => !x.code.startsWith('METHOD_')).map((x) => ({ ...x, validFrom })) });
+  }
+  // 工法表記（METHOD_1 は固定なので持たない）
+  if (await empty(() => prisma.mMethodSetting.count())) {
+    await prisma.mMethodSetting.createMany({
+      data: m.companies.filter((x) => x.code === 'METHOD_0' || x.code === 'METHOD_2').map(({ code, name }) => ({ code, name })),
+    });
+  }
+  if (await empty(() => prisma.mManualMethod.count())) {
+    await prisma.mManualMethod.createMany({
+      data: DEFAULT_MANUAL_METHODS.flatMap((g) => g.methods.map((methodName) => ({ method1Name: g.name, methodName }))).map((x, i) => ({ ...x, sortNo: i + 1 })),
+    });
   }
 
   // 見積条件文：元Excel「見積条件」シートの①〜⑱を prisma/condition-templates.json（文字列の配列）に入れておく

@@ -6,7 +6,7 @@ import type { TabProps } from './types';
 /** ⑥ 見積条件（番号は自動採番） */
 export function ConditionsTab({ input, set, master, readOnly }: TabProps) {
   const c = input.conditions;
-  const initial = master ? conditionsOf(master, input.basic.methodName) : [];
+  const initial = master ? conditionsOf(master, input.basic) : [];
   const move = (i: number, dir: -1 | 1) =>
     set((d) => {
       const j = i + dir;

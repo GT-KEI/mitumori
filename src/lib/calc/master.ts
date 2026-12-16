@@ -1,16 +1,23 @@
-import type { ManualLineInput, MasterSnapshot } from './types';
+import type { ManualLineInput, MasterSnapshot, MethodPair } from './types';
 
 /** 提出見積の残額のうち技術管理費に回す割合（試験・諸単価マスタで管理） */
 export const SUBMIT_TECH_RATIO_CODE = 'SUBMIT_TECH_RATIO';
 
-/** 工法（METHOD_2）の見積条件文の初期文 */
-export function conditionsOf(m: MasterSnapshot, methodName: string | undefined): string[] {
-  return m.conditionSets?.[methodName ?? ''] ?? m.conditionTemplates;
+/** 手入力用の見積条件文・内訳明細書のキー（METHOD_1 と METHOD_2 の組） */
+export const manualSetKey = (method1Name: string, methodName: string) => `${method1Name}\n${methodName}`;
+
+/** 工法の組で引く。METHOD_1 を持たない見積と、METHOD_2 だけをキーにしていた古い手入力用のスナップショットは METHOD_2 で引く */
+const setOf = <T>(sets: Record<string, T> | undefined, p: MethodPair): T | undefined =>
+  (p.method1Name ? sets?.[manualSetKey(p.method1Name, p.methodName ?? '')] : undefined) ?? sets?.[p.methodName ?? ''];
+
+/** 工法の見積条件文の初期文 */
+export function conditionsOf(m: MasterSnapshot, p: MethodPair): string[] {
+  return setOf(m.conditionSets, p) ?? m.conditionTemplates;
 }
 
-/** 工法（METHOD_2）の内訳明細書の初期表示（手入力用）。マスタに未登録なら空 */
-export function manualLinesOf(m: MasterSnapshot, methodName: string | undefined): ManualLineInput[] {
-  return m.manualLineSets?.[methodName ?? ''] ?? [];
+/** 工法の内訳明細書の初期表示（手入力用）。マスタに未登録なら空 */
+export function manualLinesOf(m: MasterSnapshot, p: MethodPair): ManualLineInput[] {
+  return setOf(m.manualLineSets, p) ?? [];
 }
 
 export const TEST_NAMES: Record<string, string> = {

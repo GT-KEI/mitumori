@@ -1,7 +1,7 @@
 import { emptyCostColumn } from './costSheet';
 import { conditionsOf, defaultCementSubmitPrice, manualLinesOf } from './master';
 import { defaultManual } from './manual';
-import type { EstimateFormat, EstimateInput, EstimateParams, MasterSnapshot, QuantityRowInput } from './types';
+import type { EstimateFormat, EstimateInput, EstimateParams, ManualMethod, MasterSnapshot, MethodPair, QuantityRowInput } from './types';
 
 /** 元Excelの値（要領書 5章）。DBのシードとテストで使う */
 export const DEFAULT_MASTER: MasterSnapshot = {
@@ -111,19 +111,23 @@ export const emptyRow = (): QuantityRowInput => ({
   note: '',
 });
 
-/** 新規見積の工法：マスタ METHOD_2 が選択肢にあればそれ、なければ先頭 */
+/** GT⇔ES見積形式の新規見積の工法：マスタ METHOD_2 が選択肢にあればそれ、なければ先頭 */
 function defaultMethod(master: MasterSnapshot): string {
   const name = master.companies?.find((c) => c.code === 'METHOD_2')?.name ?? '';
   return (OPTIONS.methodName as readonly string[]).includes(name) ? name : OPTIONS.methodName[0];
 }
 
+/** 手入力用で選べる工法。一覧を持たない古い見積は、以前から選べた3工法 */
+export const manualMethodsOf = (master: MasterSnapshot | null | undefined): ManualMethod[] =>
+  master?.manualMethods?.length ? master.manualMethods : DEFAULT_MANUAL_METHODS;
+
 /** 新規作成の既定の形式：マスタ METHOD_0 が「手入力」なら手入力用 */
-export function defaultFormat(companies: { code: string; name: string }[]): EstimateFormat {
-  return companies.find((c) => c.code === 'METHOD_0')?.name === METHOD0_NAMES.manual ? 'manual' : 'standard';
-}
+export const formatOfMethod0 = (method0: string | undefined): EstimateFormat => (method0 === METHOD0_NAMES.manual ? 'manual' : 'standard');
 
 /** 手入力用の新規見積（内訳はマスタ「内訳明細書」の行。未登録なら空欄の明細15行） */
 function defaultManualInput(master: MasterSnapshot, today: string): EstimateInput {
+  const m1 = manualMethodsOf(master)[0]; // 既定は工法表記マスタの先頭
+  const pair: MethodPair = { method1Name: m1.name, methodName: m1.methods[0] };
   return {
     format: 'manual',
     basic: {
@@ -135,13 +139,13 @@ function defaultManualInput(master: MasterSnapshot, today: string): EstimateInpu
       projectSite: '',
       paymentTerms: '従来通り',
       validity: '発行後30日',
-      methodName: defaultMethod(master),
+      ...pair,
     },
     rows: [],
     params: { ...DEFAULT_PARAMS },
-    conditions: [...conditionsOf(master, defaultMethod(master))],
+    conditions: [...conditionsOf(master, pair)],
     costSheet: [emptyCostColumn()],
-    manual: defaultManual(manualLinesOf(master, defaultMethod(master))),
+    manual: defaultManual(manualLinesOf(master, pair)),
   };
 }
 
@@ -162,18 +166,15 @@ export function defaultInput(master: MasterSnapshot, today: string, format: Esti
     },
     rows: [emptyRow()],
     params: { ...DEFAULT_PARAMS, cementSubmitPrice: defaultCementSubmitPrice(master, DEFAULT_PARAMS.cementType) },
-    conditions: [...conditionsOf(master, defaultMethod(master))],
+    conditions: [...conditionsOf(master, { methodName: defaultMethod(master) })],
     costSheet: [emptyCostColumn()],
   };
 }
 
 /** METHOD_0（見積の形式の判定）の選択肢。マスタ画面の「選択1」にも出す */
 export const METHOD0_NAMES: Record<EstimateFormat, string> = { standard: 'GT⇔ES見積形式', manual: '手入力' };
-/** METHOD_1（鑑の工法表記1行目）の選択肢 */
-export const METHOD1_NAMES: Record<EstimateFormat, string> = {
-  standard: 'スラリー系機械撹拌式深層混合処理工法',
-  manual: '手入力',
-};
+/** GT⇔ES見積形式の METHOD_1（鑑の工法表記1行目）。固定 */
+export const STANDARD_METHOD1 = 'スラリー系機械撹拌式深層混合処理工法';
 /** 画面に出す見積の形式の名称 */
 export const FORMAT_NAMES: Record<EstimateFormat, string> = { standard: 'GT⇔ES見積形式', manual: '手入力用' };
 export const FORMATS = ['standard', 'manual'] as const;
@@ -181,7 +182,6 @@ export const isFormat = (v: unknown): v is EstimateFormat => v === 'standard' ||
 
 export const OPTIONS = {
   method0: [METHOD0_NAMES.standard, METHOD0_NAMES.manual] as const,
-  method1: [METHOD1_NAMES.standard, METHOD1_NAMES.manual] as const,
   machine: ['GI130', 'GI80', 'GI50'] as const,
   backhoe: ['ミニ', '0.25', '0.45', '0.7'] as const,
   test1: ['HEAD_CORE', 'HEAD_MOLD'] as const,
@@ -189,10 +189,13 @@ export const OPTIONS = {
   cementType: ['六価クロム対応型固化材', '有機質土用固化材'] as const,
   sampleNote: ['BH,オペ別途', ''] as const,
   status: ['下書き', '提出済', '受注', '失注'] as const,
-  /** 鑑の工法表記（2行目） */
+  /** GT⇔ES見積形式の METHOD_2（鑑の工法表記2行目） */
   methodName: [
     'ウルトラコラム工法(GBRC 性能証明 第08-06号)',
     'GIコラム-S工法(GBRC 性能証明 第18-01号 改1)',
     '一般柱状改良工法',
   ] as const,
 };
+
+/** 手入力用の工法（METHOD_1 の下に METHOD_2）の初期値 */
+export const DEFAULT_MANUAL_METHODS: ManualMethod[] = [{ name: STANDARD_METHOD1, methods: [...OPTIONS.methodName] }];

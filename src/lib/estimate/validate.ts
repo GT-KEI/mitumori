@@ -114,10 +114,18 @@ export const manualLineSchema = z.object({
   remark: z.string().max(100, '備考は100文字以内'),
 });
 
+/** 手入力用の METHOD_1・METHOD_2 の名称（工法表記マスタと共用） */
+export const METHOD_NAME_MAX = 100;
+const reqMethod = (label: string) =>
+  z.string({ required_error: `${label} を選んでください` }).min(1, `${label} を選んでください`).max(METHOD_NAME_MAX);
+
 /** 手入力用（一般見積書ひな形）の入力 */
 const manualSchema = z.object({
   basic: inputSchema.shape.basic.extend({
     costAddressee: str, // 手入力用では使わない
+    // 選択肢はマスタで変わる。一覧から消えた工法の見積も保存できるよう、一覧との照合はしない
+    method1Name: reqMethod('METHOD_1'),
+    methodName: reqMethod('METHOD_2'),
   }),
   manual: z.object({
     lines: z

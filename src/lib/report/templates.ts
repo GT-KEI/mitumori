@@ -1,6 +1,6 @@
 // 帳票 A〜J の HTML（F＝数量算定表、G＝見積条件、H＝原価計算、I・J＝手入力用の表紙・内訳明細書）（要領書 8章）。画面プレビューとPDFで同じHTMLを使う
 import type { CalcResult, EstimateFormat, EstimateInput, EstimateLine, ManualLineInput, MasterSnapshot } from '../calc/types';
-import { METHOD1_NAMES } from '../calc/defaults';
+import { METHOD0_NAMES, STANDARD_METHOD1 } from '../calc/defaults';
 import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import { companyOf } from '../calc/master';
 import { COST_SHEET_ROWS, calcCostSheet, type CostSheetRowDef, type CostSheetValues } from '../calc/costSheet';
@@ -219,10 +219,10 @@ export function methodName(d: ReportData) {
   return d.input.basic.methodName || company(d.master, 'METHOD_2').name;
 }
 
-/** 鑑の1行目の工法表記。マスタ METHOD_1 が「手入力」のときは標準の表記にする */
+/** 鑑の1行目の工法表記。METHOD_1 に「手入力」を選べた頃の見積は標準の表記にする */
 export function method1Name(d: ReportData) {
   const name = company(d.master, 'METHOD_1').name;
-  return name === METHOD1_NAMES.manual ? METHOD1_NAMES.standard : name;
+  return name === METHOD0_NAMES.manual ? STANDARD_METHOD1 : name;
 }
 
 function methodBlock(d: ReportData) {

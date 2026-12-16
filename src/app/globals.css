@@ -143,6 +143,14 @@ table.grid tr.clickable:hover td { background: #f5f9fd; cursor: pointer; }
 .tab-group-name { color: var(--muted); font-size: 12px; font-weight: 600; }
 .tab-group .tabs { margin: 0; padding: 0; border: 0; background: none; }
 
+/* マスタ管理「工法表記」：METHOD_1 の下に METHOD_2 を並べる */
+.method-group { margin-bottom: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--subtle); }
+.method-row { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-bottom: 6px; max-width: 860px; }
+.method-row.child { padding-left: 32px; }
+.method-row:last-child { margin-bottom: 0; }
+.method-row label { color: var(--muted); font-size: 12px; }
+.method-buttons { display: flex; gap: 4px; }
+
 .editor { display: grid; grid-template-columns: 1fr 260px; gap: 16px; align-items: start; }
 .sidebar {
   position: sticky; top: 60px; background: var(--surface); border: 1px solid var(--border);

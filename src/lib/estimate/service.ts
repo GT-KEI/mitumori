@@ -27,6 +27,10 @@ function withFormat(input: EstimateInput, format: EstimateFormat): EstimateInput
   return { ...input, format, rows: [], params: { ...DEFAULT_PARAMS } };
 }
 
+/** METHOD_1 を持つ前に作った手入力用の下書き・版には、見積の METHOD_1 を補う */
+const fillMethod1 = (input: EstimateInput, e: { format: string; method1Name: string }): EstimateInput =>
+  e.format === 'manual' && input.basic.method1Name === undefined ? { ...input, basic: { ...input.basic, method1Name: e.method1Name } } : input;
+
 const dateOnly = (iso: string) => new Date(`${iso}T00:00:00Z`);
 const isoOf = (d: Date) => d.toISOString().slice(0, 10);
 const nOrNull = (v: unknown) => (v === null || v === undefined ? null : Number(v));
@@ -79,6 +83,7 @@ export function toInput(e: FullEstimate): EstimateInput {
       paymentTerms: e.paymentTerms,
       validity: e.validity,
       methodName: e.methodName,
+      ...(format === 'manual' ? { method1Name: e.method1Name } : {}),
       costPerson: e.costPerson,
       submitPerson: e.submitPerson,
     },
@@ -108,7 +113,8 @@ function basicData(input: EstimateInput) {
     projectSite: b.projectSite,
     paymentTerms: b.paymentTerms,
     validity: b.validity,
-    methodName: b.methodName || OPTIONS.methodName[0],
+    methodName: input.format === 'manual' ? b.methodName ?? '' : b.methodName || OPTIONS.methodName[0],
+    method1Name: input.format === 'manual' ? b.method1Name ?? '' : '',
     manualJson: input.manual ? (input.manual as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     costPerson: b.costPerson ?? '',
     submitPerson: b.submitPerson ?? '',
@@ -267,7 +273,7 @@ export async function getEstimateDto(id: number, user: SessionPayload): Promise<
     result: internal ? result : redactResult(result),
     draft:
       internal && e.draftJson && e.draftSavedAt
-        ? { input: e.draftJson as unknown as EstimateInput, savedAt: e.draftSavedAt.toISOString() }
+        ? { input: fillMethod1(e.draftJson as unknown as EstimateInput, e), savedAt: e.draftSavedAt.toISOString() }
         : null,
   };
 }
@@ -284,7 +290,7 @@ export async function saveEstimate(
   if (cur.version !== baseVersion) {
     throw new HttpError(409, '他の人が更新しました。最新の内容を読み込み直してください', { currentVersion: cur.version });
   }
-  const input = withFormat(raw, formatOf(cur));
+  const input = withFormat(fillMethod1(raw, cur), formatOf(cur));
   const master =
     opts.master ?? (opts.refreshMaster ? await loadMasterSnapshot(formatOf(cur)) : (cur.snapshot!.masterJson as unknown as MasterSnapshot));
   const result = validateAndCalc(input, master);
