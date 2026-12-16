@@ -203,7 +203,7 @@ export default function MastersPage() {
       {tabs}
       {isCondition && (
         <div className="toolbar">
-          <label htmlFor="cond-format">METHOD_1</label>
+          <label htmlFor="cond-format">選択1</label>
           <select
             id="cond-format"
             value={cond.format}
@@ -215,7 +215,7 @@ export default function MastersPage() {
               </option>
             ))}
           </select>
-          <label htmlFor="cond-method">METHOD_2</label>
+          <label htmlFor="cond-method">選択2</label>
           <select id="cond-method" value={condKey} onChange={(e) => setCondKey(e.target.value)}>
             {COND_SETS.filter((c) => c.format === cond.format).map((c) => (
               <option key={c.key} value={c.key}>
@@ -223,7 +223,7 @@ export default function MastersPage() {
               </option>
             ))}
           </select>
-          <span className="muted">条件文は METHOD_1・METHOD_2 ごとに別々に保存します。</span>
+          <span className="muted">条件文は 選択1・選択2 ごとに別々に保存します。</span>
         </div>
       )}
       <div className="toolbar">
