@@ -135,9 +135,9 @@ export default function EstimateListPage() {
         <thead>
           <tr>
             <th>見積番号</th>
+            <th>客先</th>
             <th>工事名</th>
             <th>工法</th>
-            <th>客先</th>
             <th>提出日</th>
             <th>上代価格</th>
             <th>状態</th>
@@ -150,12 +150,12 @@ export default function EstimateListPage() {
           {rows.map((r) => (
             <tr key={r.id} className="clickable" onClick={() => router.push(`/estimates/${r.id}`)}>
               <td className="nobreak">{r.estimateNo}</td>
+              <td>{r.customerName}</td>
               <td>{r.projectName}</td>
               <td style={{ minWidth: 270 }} title={[r.method1Name, r.methodName].filter(Boolean).join('/')}>
                 {r.method1Name && <div>{r.method1Name}</div>}
                 <span className="chunk">{shortMethod(r.methodName)}</span> {r.format === 'manual' && <span className="status">手入力</span>}
               </td>
-              <td>{r.customerName}</td>
               <td className="c nobreak">{r.submitDate}</td>
               <td className="r">{yen(r.submitTotal)}</td>
               <td className="c">
