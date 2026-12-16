@@ -5,7 +5,7 @@ import { useMe } from '@/lib/client/useMe';
 import { api } from '@/lib/client/api';
 import type { EstimateFormat } from '@/lib/calc/types';
 import type { EstimateDto } from '@/lib/estimate/view';
-import { REPORT_NAMES, VIEWER_KINDS, kindsOf, setsOf, type ReportKind } from '@/lib/report/templates';
+import { ISSUERS, REPORT_NAMES, VIEWER_KINDS, kindsOf, setsOf, type ReportKind } from '@/lib/report/templates';
 
 const MODES = {
   pdf: { title: 'PDF出力', api: 'pdf', ext: 'pdf', button: 'PDFダウンロード', fail: 'PDFを作成できませんでした' },
@@ -40,14 +40,15 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
   const [stamp, setStamp] = useState(true); // 社印
   const [pstamp, setPstamp] = useState(true); // 現場担当印
   const [sstamp, setSstamp] = useState(true); // 営業担当印
+  const [issuer, setIssuer] = useState<string>(ISSUERS[0].id); // 手入力用の表紙の自社名
   const [gtNet, setGtNet] = useState(false); // 原価は既定で載せない
   const [endoNet, setEndoNet] = useState(true);
   const [genka, setGenka] = useState(false); // 手入力用の原価計も既定で載せない
 
-  useEffect(() => setPreviewUrl(''), [kinds, stamp, pstamp, sstamp, gtNet, endoNet, genka]);
+  useEffect(() => setPreviewUrl(''), [kinds, stamp, pstamp, sstamp, gtNet, endoNet, genka, issuer]);
 
   const toggle = (k: ReportKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
-  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&pstamp=${pstamp ? 1 : 0}&sstamp=${sstamp ? 1 : 0}&gtnet=${gtNet ? 1 : 0}&endonet=${endoNet ? 1 : 0}&genka=${manual && genka ? 1 : 0}`;
+  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&pstamp=${pstamp ? 1 : 0}&sstamp=${sstamp ? 1 : 0}&gtnet=${gtNet ? 1 : 0}&endonet=${endoNet ? 1 : 0}&genka=${manual && genka ? 1 : 0}${manual ? `&issuer=${issuer}` : ''}`;
 
   const download = async () => {
     setBusy(true);
@@ -100,6 +101,17 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
             </label>
           ))}
         </div>
+        {manual && (
+          <div className="toolbar" role="radiogroup" aria-label="表紙の自社名">
+            <span>表紙の自社名：</span>
+            {ISSUERS.map((x) => (
+              <label key={x.id} style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+                <input type="radio" name="issuer" checked={issuer === x.id} onChange={() => setIssuer(x.id)} />
+                {x.name}
+              </label>
+            ))}
+          </div>
+        )}
         <div className="toolbar">
           <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
             <input

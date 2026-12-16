@@ -154,6 +154,15 @@ table.qty td { padding: 1mm 1.2mm; }
 .qsum table.detail thead th { text-align: center; }
 `;
 
+/** 手入力用の表紙の自社名（会社情報マスタの会社）。出力のたびに選ぶ。先頭が既定 */
+export const ISSUERS = [
+  { id: 'gt-yamagata', name: 'グランドテック＋山形営業所', code: 'GT', withBranch: true },
+  { id: 'gt', name: 'グランドテック', code: 'GT', withBranch: false },
+  { id: 'endo', name: '遠藤ソイル', code: 'ENDO', withBranch: false },
+] as const;
+export type Issuer = (typeof ISSUERS)[number];
+export const issuerOf = (id: string | null | undefined): Issuer | undefined => ISSUERS.find((x) => x.id === id);
+
 export interface ReportData {
   estimateNo: string;
   version: number;
@@ -166,6 +175,8 @@ export interface ReportData {
   personStamps?: Partial<Record<PersonRole, string>>;
   /** C・D に載せる NET（省略時は両方載せる） */
   net?: { gt: boolean; endo: boolean };
+  /** 手入力用の表紙 I の自社名（省略時は ISSUERS の先頭） */
+  issuer?: Issuer;
   /** 手入力用の表紙 I に、原価計算の原価計を載せる（社内用。省略時は載せない） */
   genka?: boolean;
 }
@@ -370,7 +381,8 @@ function manualCover(d: ReportData) {
 ${discount}
 <tr class="total"><td class="c" colspan="4">合　　計</td><td class="r g">${esc(yen(m.total))}</td><td></td></tr>
 </tbody></table></div>`;
-  return cover(d, d.input.basic.customerName, m.total, 'GT', true, '', {
+  const { code, withBranch } = d.issuer ?? ISSUERS[0];
+  return cover(d, d.input.basic.customerName, m.total, code, withBranch, '', {
     afterTax: d.genka ? netTable([[GENKA_LABEL, yenMark(genkaTotal(d))]]) : '',
     persons: ['submit', 'cost'], // 客先に出す表紙なので D と同じ並び
     bottom,

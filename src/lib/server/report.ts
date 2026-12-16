@@ -7,7 +7,7 @@ import { putFile } from './storage';
 import { loadFull, toInput } from '../estimate/service';
 import { personStampDataUris, stampDataUris } from './stamps';
 import { renderExcel } from '../report/excel';
-import { VIEWER_KINDS, kindsOf, renderReport, setsOf, type ReportData, type ReportKind } from '../report/templates';
+import { VIEWER_KINDS, issuerOf, kindsOf, renderReport, setsOf, type Issuer, type ReportData, type ReportKind } from '../report/templates';
 import type { CalcResult, EstimateFormat, MasterSnapshot } from '../calc/types';
 import { safeFileName } from '../format';
 import type { SessionPayload } from '../session';
@@ -32,7 +32,15 @@ export function stampOption(sp: URLSearchParams): StampOption {
   return { company, cost, submit: flag('sstamp', cost) };
 }
 
-export async function reportData(id: number, user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET): Promise<ReportData> {
+/** ?issuer=gt-yamagata|gt|endo（手入力用の表紙の自社名。省略時は gt-yamagata） */
+export function issuerOption(sp: URLSearchParams): Issuer | undefined {
+  const id = sp.get('issuer');
+  const issuer = issuerOf(id);
+  if (id && !issuer) throw new HttpError(400, '自社名の指定が不正です');
+  return issuer;
+}
+
+export async function reportData(id: number, user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET, issuer?: Issuer): Promise<ReportData> {
   const e = await loadFull(id);
   const input = toInput(e);
   const names = { cost: (stamp.cost && input.basic.costPerson) || '', submit: (stamp.submit && input.basic.submitPerson) || '' };
@@ -48,6 +56,7 @@ export async function reportData(id: number, user: SessionPayload, stamp: StampO
     // 担当者印。押印する担当だけ
     personStamps: { cost: persons[names.cost], submit: persons[names.submit] },
     net,
+    issuer,
     genka: net.genka && canSeeInternal(user.role), // 原価計算は閲覧者に見せない
   };
 }
@@ -65,9 +74,9 @@ function checkFormat(kinds: ReportKind[], d: ReportData) {
   if (kinds.some((k) => !kindsOf(d.input.format).includes(k))) throw new HttpError(400, 'この見積の形式では出力できない帳票です');
 }
 
-export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: StampOption, net: NetOption = ALL_NET) {
+export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: StampOption, net: NetOption = ALL_NET, issuer?: Issuer) {
   checkKinds(kinds, user);
-  const d = await reportData(id, user, stamp, net);
+  const d = await reportData(id, user, stamp, net, issuer);
   checkFormat(kinds, d);
   return renderReport(kinds, d, { screen });
 }
@@ -78,9 +87,9 @@ function setName(kinds: ReportKind[], format: EstimateFormat | undefined) {
   return s?.name ?? `帳票${[...kinds].sort().join('')}`;
 }
 
-export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET) {
+export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET, issuer?: Issuer) {
   checkKinds(kinds, user);
-  const d = await reportData(id, user, stamp, net);
+  const d = await reportData(id, user, stamp, net, issuer);
   checkFormat(kinds, d);
   const pdf = await htmlToPdf(renderReport(kinds, d));
   const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds, d.input.format)}`)}_v${d.version}.pdf`;
@@ -88,17 +97,17 @@ export async function generatePdf(id: number, kinds: ReportKind[], user: Session
   await prisma.estimatePdf.create({
     data: { estimateId: id, version: d.version, kind: kinds.join(','), fileName, filePath: stored, createdBy: user.uid },
   });
-  await audit(user.uid, 'pdf', `estimate:${id}`, { version: d.version, kinds, stamp, net });
+  await audit(user.uid, 'pdf', `estimate:${id}`, { version: d.version, kinds, stamp, net, issuer: issuer?.id });
   return { pdf, fileName };
 }
 
 /** EXCEL出力：選んだ帳票を1シートずつにした .xlsx（保存はせず操作ログだけ残す） */
-export async function generateExcel(id: number, kinds: ReportKind[], user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET) {
+export async function generateExcel(id: number, kinds: ReportKind[], user: SessionPayload, stamp: StampOption, net: NetOption = ALL_NET, issuer?: Issuer) {
   checkKinds(kinds, user);
-  const d = await reportData(id, user, stamp, net);
+  const d = await reportData(id, user, stamp, net, issuer);
   checkFormat(kinds, d);
   const xlsx = await renderExcel(kinds, d);
   const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds, d.input.format)}`)}_v${d.version}.xlsx`;
-  await audit(user.uid, 'excel', `estimate:${id}`, { version: d.version, kinds, stamp, net });
+  await audit(user.uid, 'excel', `estimate:${id}`, { version: d.version, kinds, stamp, net, issuer: issuer?.id });
   return { xlsx, fileName };
 }

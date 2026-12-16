@@ -4,7 +4,7 @@ import { COST_SHEET_ROWS, calcCostSheet } from '../calc/costSheet';
 import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import type { EstimateLine } from '../calc/types';
 import { circled, wareki } from '../format';
-import { GENKA_LABEL, REPORT_NAMES, company, genkaTotal, kindsOf, manualSummaryName, method1Name, methodName, pageText, type ReportData, type ReportKind } from './templates';
+import { GENKA_LABEL, ISSUERS, REPORT_NAMES, company, genkaTotal, kindsOf, manualSummaryName, method1Name, methodName, pageText, type ReportData, type ReportKind } from './templates';
 
 type Ws = ExcelJS.Worksheet;
 type Wb = ExcelJS.Workbook;
@@ -540,9 +540,11 @@ export async function renderExcel(kinds: ReportKind[], d: ReportData): Promise<B
       case 'H':
         costSheet(ws, d);
         break;
-      case 'I':
-        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: 'GT', withBranch: true, net: d.genka ? [[GENKA_LABEL, genkaTotal(d)]] : undefined, persons: ['submit', 'cost'], bottom: (row) => manualSummary(ws, d, row) });
+      case 'I': {
+        const issuer = d.issuer ?? ISSUERS[0];
+        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: issuer.code, withBranch: issuer.withBranch, net: d.genka ? [[GENKA_LABEL, genkaTotal(d)]] : undefined, persons: ['submit', 'cost'], bottom: (row) => manualSummary(ws, d, row) });
         break;
+      }
       case 'J':
         manualDetail(ws, d);
         break;
