@@ -12,15 +12,16 @@ import type { CalcResult, EstimateFormat, MasterSnapshot } from '../calc/types';
 import { safeFileName } from '../format';
 import type { SessionPayload } from '../session';
 
-export type NetOption = { gt: boolean; endo: boolean };
-const ALL_NET: NetOption = { gt: true, endo: true };
+/** 表紙に載せる社内の金額。genka＝手入力用の表紙の原価計 */
+export type NetOption = { gt: boolean; endo: boolean; genka: boolean };
+const ALL_NET: NetOption = { gt: true, endo: true, genka: false };
 
-/** ?gtnet=0|1&endonet=0|1（省略時は載せる） */
+/** ?gtnet=0|1&endonet=0|1（省略時は載せる）&genka=0|1（省略時は載せない） */
 export function netOption(sp: URLSearchParams): NetOption {
-  return { gt: sp.get('gtnet') !== '0', endo: sp.get('endonet') !== '0' };
+  return { gt: sp.get('gtnet') !== '0', endo: sp.get('endonet') !== '0', genka: sp.get('genka') === '1' };
 }
 
-export async function reportData(id: number, stamp = false, net: NetOption = ALL_NET): Promise<ReportData> {
+export async function reportData(id: number, user: SessionPayload, stamp = false, net: NetOption = ALL_NET): Promise<ReportData> {
   const e = await loadFull(id);
   const input = toInput(e);
   return {
@@ -36,6 +37,7 @@ export async function reportData(id: number, stamp = false, net: NetOption = ALL
       ? await personStampDataUris([input.basic.costPerson ?? '', input.basic.submitPerson ?? ''])
       : undefined,
     net,
+    genka: net.genka && canSeeInternal(user.role), // 原価計算は閲覧者に見せない
   };
 }
 
@@ -54,7 +56,7 @@ function checkFormat(kinds: ReportKind[], d: ReportData) {
 
 export async function renderHtml(id: number, kinds: ReportKind[], user: SessionPayload, screen: boolean, stamp: boolean, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
-  const d = await reportData(id, stamp, net);
+  const d = await reportData(id, user, stamp, net);
   checkFormat(kinds, d);
   return renderReport(kinds, d, { screen });
 }
@@ -67,7 +69,7 @@ function setName(kinds: ReportKind[], format: EstimateFormat | undefined) {
 
 export async function generatePdf(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
-  const d = await reportData(id, stamp, net);
+  const d = await reportData(id, user, stamp, net);
   checkFormat(kinds, d);
   const pdf = await htmlToPdf(renderReport(kinds, d));
   const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds, d.input.format)}`)}_v${d.version}.pdf`;
@@ -82,7 +84,7 @@ export async function generatePdf(id: number, kinds: ReportKind[], user: Session
 /** EXCEL出力：選んだ帳票を1シートずつにした .xlsx（保存はせず操作ログだけ残す） */
 export async function generateExcel(id: number, kinds: ReportKind[], user: SessionPayload, stamp: boolean, net: NetOption = ALL_NET) {
   checkKinds(kinds, user);
-  const d = await reportData(id, stamp, net);
+  const d = await reportData(id, user, stamp, net);
   checkFormat(kinds, d);
   const xlsx = await renderExcel(kinds, d);
   const fileName = `${safeFileName(`${d.estimateNo}${d.input.basic.projectName}${setName(kinds, d.input.format)}`)}_v${d.version}.xlsx`;

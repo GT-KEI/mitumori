@@ -40,11 +40,12 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
   const [stamp, setStamp] = useState(true);
   const [gtNet, setGtNet] = useState(false); // 原価は既定で載せない
   const [endoNet, setEndoNet] = useState(true);
+  const [genka, setGenka] = useState(false); // 手入力用の原価計も既定で載せない
 
-  useEffect(() => setPreviewUrl(''), [kinds, stamp, gtNet, endoNet]);
+  useEffect(() => setPreviewUrl(''), [kinds, stamp, gtNet, endoNet, genka]);
 
   const toggle = (k: ReportKind) => setKinds((ks) => (ks.includes(k) ? ks.filter((x) => x !== k) : [...ks, k]));
-  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&gtnet=${gtNet ? 1 : 0}&endonet=${endoNet ? 1 : 0}`;
+  const q = `${encodeURIComponent(kinds.join(','))}&stamp=${stamp ? 1 : 0}&gtnet=${gtNet ? 1 : 0}&endonet=${endoNet ? 1 : 0}&genka=${manual && genka ? 1 : 0}`;
 
   const download = async () => {
     setBusy(true);
@@ -102,6 +103,12 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
             <input type="checkbox" checked={stamp} onChange={(e) => setStamp(e.target.checked)} />
             {manual ? '表紙に押印' : '表紙（A・C・D）に押印'}
           </label>
+          {manual && internal && (
+            <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
+              <input type="checkbox" checked={genka} onChange={(e) => setGenka(e.target.checked)} />
+              原価計を記載（I）
+            </label>
+          )}
           {!manual && (
             <>
               <label style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
@@ -116,7 +123,7 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
           )}
         </div>
         <p className="muted" style={{ fontSize: 12, margin: '0 0 8px' }}>
-          帳票は最後に保存した版の内容で作成されます。{mode === 'excel' && 'EXCELは帳票ごとに1シートで、値と書式だけが入ります（計算式は入りません。社印は登録した画像があるときだけ入ります）。'}{!manual && '客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載ります）。'}
+          帳票は最後に保存した版の内容で作成されます。{mode === 'excel' && 'EXCELは帳票ごとに1シートで、値と書式だけが入ります（計算式は入りません。社印は登録した画像があるときだけ入ります）。'}{!manual && '客先に渡すときは、NET を記載しない設定にしてください（記載すると C・D にその NET が載ります）。'}{manual && internal && '客先に渡すときは「原価計を記載」のチェックを外してください。'}
         </p>
         <div className="toolbar" style={{ marginBottom: 0 }}>
           <button disabled={!kinds.length} onClick={() => setPreviewUrl(`/api/estimates/${params.id}/report?kinds=${q}&t=${Date.now()}`)}>

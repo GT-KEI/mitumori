@@ -164,7 +164,12 @@ export interface ReportData {
   personStamps?: Record<string, string>;
   /** C・D に載せる NET（省略時は両方載せる） */
   net?: { gt: boolean; endo: boolean };
+  /** 手入力用の表紙 I に、原価計算の原価計を載せる（社内用。省略時は載せない） */
+  genka?: boolean;
 }
+
+/** 原価計算の「原価計」（全列の合計） */
+export const genkaTotal = (d: ReportData) => calcCostSheet(d.input.costSheet).total.total;
 
 /** 社名から朱色の角印（SVG）を作る。右の列から縦書き */
 function autoStamp(name: string): string {
@@ -361,7 +366,12 @@ function manualCover(d: ReportData) {
 ${discount}
 <tr class="total"><td class="c" colspan="4">合　　計</td><td class="r g">${esc(yen(m.total))}</td><td></td></tr>
 </tbody></table></div>`;
-  return cover(d, d.input.basic.customerName, m.total, 'GT', true, '', { persons: ['cost'], bottom, cls: 'manual-cover' });
+  return cover(d, d.input.basic.customerName, m.total, 'GT', true, '', {
+    afterTax: d.genka ? netTable([['原価計', yenMark(genkaTotal(d))]]) : '',
+    persons: ['cost'],
+    bottom,
+    cls: 'manual-cover',
+  });
 }
 
 /** 手入力用の内訳明細書。見出し・途中の空行も入力どおりに出す。1ページ15行（manualPages）。合計の行は最後のページの15行の下に付ける */

@@ -4,7 +4,7 @@ import { COST_SHEET_ROWS, calcCostSheet } from '../calc/costSheet';
 import { MANUAL_PAGE_LINES, manualPages } from '../calc/manual';
 import type { EstimateLine } from '../calc/types';
 import { circled, wareki } from '../format';
-import { REPORT_NAMES, company, kindsOf, manualSummaryName, method1Name, methodName, type ReportData, type ReportKind } from './templates';
+import { REPORT_NAMES, company, genkaTotal, kindsOf, manualSummaryName, method1Name, methodName, type ReportData, type ReportKind } from './templates';
 
 type Ws = ExcelJS.Worksheet;
 type Wb = ExcelJS.Workbook;
@@ -519,7 +519,7 @@ export async function renderExcel(kinds: ReportKind[], d: ReportData): Promise<B
         costSheet(ws, d);
         break;
       case 'I':
-        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: 'GT', withBranch: true, persons: ['cost'], bottom: (row) => manualSummary(ws, d, row) });
+        cover(wb, ws, d, { addressee: i.basic.customerName, amount: r.submit.total, issuerCode: 'GT', withBranch: true, net: d.genka ? [['原価計', genkaTotal(d)]] : undefined, persons: ['cost'], bottom: (row) => manualSummary(ws, d, row) });
         break;
       case 'J':
         manualDetail(ws, d);
