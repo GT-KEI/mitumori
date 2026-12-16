@@ -161,9 +161,9 @@ export interface MasterSnapshot {
   backhoes: Backhoe[];
   testPrices: TestPrice[];
   companies: Company[];
-  /** 見積条件文の初期文（手入力用の「自由入力」の分、および工法別の条件文を持たない古い見積） */
+  /** 見積条件文の初期文（工法別の条件文を持たない古い見積だけ。新しい見積は空） */
   conditionTemplates: string[];
-  /** 工法（METHOD_2）→ 見積条件文の初期文。手入力用で未登録の工法は入れない */
+  /** 工法（METHOD_2）→ 見積条件文の初期文 */
   conditionSets?: Record<string, string[]>;
 }
 

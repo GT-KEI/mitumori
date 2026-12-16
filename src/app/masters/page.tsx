@@ -90,7 +90,6 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
 type CondSet = { key: string; format: EstimateFormat; method: string; label: string };
 const COND_SETS: CondSet[] = [
   ...OPTIONS.methodName.map((m) => ({ key: `standard:${m}`, format: 'standard' as const, method: m, label: m })),
-  { key: 'manual', format: 'manual', method: '', label: `${METHOD1_NAMES.manual}：自由入力` },
   ...OPTIONS.methodName.map((m) => ({ key: `manual:${m}`, format: 'manual' as const, method: m, label: `${METHOD1_NAMES.manual}：${m}` })),
 ];
 const queryOf = (c: CondSet) => `&format=${c.format}&method=${encodeURIComponent(c.method)}`;
@@ -220,11 +219,11 @@ export default function MastersPage() {
           <select id="cond-method" value={condKey} onChange={(e) => setCondKey(e.target.value)}>
             {COND_SETS.filter((c) => c.format === cond.format).map((c) => (
               <option key={c.key} value={c.key}>
-                {c.method || '自由入力（リストに無い工法）'}
+                {c.method}
               </option>
             ))}
           </select>
-          <span className="muted">条件文は METHOD_1・METHOD_2 ごとに別々に保存します。{cond.format === 'manual' && '手入力で未登録の工法には「自由入力」の条件文を使います。'}</span>
+          <span className="muted">条件文は METHOD_1・METHOD_2 ごとに別々に保存します。</span>
         </div>
       )}
       <div className="toolbar">

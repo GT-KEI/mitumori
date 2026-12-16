@@ -42,12 +42,16 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
   const e = (k: string) => errors[`basic.${k}`];
 
   const listed = (OPTIONS.methodName as readonly string[]).includes(b.methodName ?? '');
-  /** 工法を変えたら見積条件もその工法の初期文に替える。編集済みのときは確認する */
+  /**
+   * 工法を変えたら見積条件もその工法の初期文に替える。編集済みのときは確認する。
+   * 新しい工法の条件文がマスタに無い（自由入力・未登録）ときは、今の見積条件を残す
+   */
   const changeMethod = (name: string) => {
     const same = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
     const cur = master ? conditionsOf(master, b.methodName) : [];
     const next = master ? conditionsOf(master, name) : [];
     const replace =
+      next.length > 0 &&
       !same(cur, next) &&
       !same(input.conditions, next) &&
       (same(input.conditions, cur) ||
@@ -107,7 +111,7 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
           <>
             <label>工法</label>
             <div>
-              {/* リストの工法を選ぶとその工法の見積条件文が入る。「自由入力」は下の欄に書く */}
+              {/* リストの工法を選ぶとその工法の見積条件文が入る。「自由入力」は下の欄に書き、見積条件は変えない */}
               <Select
                 value={listed ? b.methodName! : ''}
                 options={['', ...OPTIONS.methodName]}

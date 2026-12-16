@@ -134,11 +134,11 @@ function defaultManualInput(master: MasterSnapshot, today: string): EstimateInpu
       projectSite: '',
       paymentTerms: '従来通り',
       validity: '発行後30日',
-      methodName: '',
+      methodName: defaultMethod(master),
     },
     rows: [],
     params: { ...DEFAULT_PARAMS },
-    conditions: [...master.conditionTemplates],
+    conditions: [...conditionsOf(master, defaultMethod(master))],
     costSheet: [],
     manual: defaultManual(),
   };

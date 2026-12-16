@@ -240,7 +240,7 @@ model MConditionTemplate {
   id         Int      @id @default(autoincrement())
   /// METHOD_1（見積の形式）ごとに持つ：standard / manual
   format     String   @default("standard")
-  /// METHOD_2（工法）ごとに持つ。手入力用の「自由入力」は空文字
+  /// METHOD_2（工法）ごとに持つ
   methodName String   @default("") @map("method_name")
   sortNo     Int      @map("sort_no")
   text       String

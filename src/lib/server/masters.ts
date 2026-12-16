@@ -31,7 +31,7 @@ type AnyDelegate = {
 };
 const table = (t: MasterType) => tables[t]() as unknown as AnyDelegate;
 
-/** 見積条件文の区分：METHOD_1（見積の形式）と METHOD_2（工法。手入力用の「自由入力」は空文字） */
+/** 見積条件文の区分：METHOD_1（見積の形式）と METHOD_2（工法） */
 export interface ConditionKey {
   format: EstimateFormat;
   methodName: string;
@@ -68,9 +68,8 @@ export async function loadMasterSnapshot(format: EstimateFormat = 'standard', da
     (await rowsAt('condition-template', date, { format, methodName })).rows.map((r) => String(r.text));
   const sets = await Promise.all(OPTIONS.methodName.map(async (m) => [m, await texts(m)] as const));
   const conditions = {
-    conditionTemplates: format === 'manual' ? await texts('') : [],
-    // 手入力用で条件文が未登録の工法は「自由入力」の分を使う（conditionsOf）
-    conditionSets: Object.fromEntries(format === 'manual' ? sets.filter(([, t]) => t.length) : sets),
+    conditionTemplates: [],
+    conditionSets: Object.fromEntries(sets),
   };
   return {
     unitPrices: u.rows.map((r) => ({
