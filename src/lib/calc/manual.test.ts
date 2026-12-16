@@ -116,7 +116,8 @@ describe('マスタ「内訳明細書」', () => {
     expect(input.conditions).toEqual(['条件']);
     expect(input.manual!.lines).toEqual(template);
     expect(manualLinesOf(m, { method1Name: '別の分類', methodName: '礎オメガ工法' })).toEqual([]);
-    // GT⇔ES見積形式は METHOD_1 を持たない
+    // GT⇔ES見積形式は METHOD_1 を持たず、METHOD_2 は一覧の先頭
+    expect(defaultInput({ ...m, standardMethods: ['新しい工法'] }, '2026-12-16').basic.methodName).toBe('新しい工法');
     expect(defaultInput(m, '2026-12-16').basic.method1Name).toBeUndefined();
   });
 

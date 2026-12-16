@@ -111,11 +111,9 @@ export const emptyRow = (): QuantityRowInput => ({
   note: '',
 });
 
-/** GT⇔ES見積形式の新規見積の工法：マスタ METHOD_2 が選択肢にあればそれ、なければ先頭 */
-function defaultMethod(master: MasterSnapshot): string {
-  const name = master.companies?.find((c) => c.code === 'METHOD_2')?.name ?? '';
-  return (OPTIONS.methodName as readonly string[]).includes(name) ? name : OPTIONS.methodName[0];
-}
+/** GT⇔ES見積形式で選べる工法（先頭が新規作成の既定）。一覧を持たない古い見積は、以前から選べた3工法 */
+export const standardMethodsOf = (master: MasterSnapshot | null | undefined): readonly string[] =>
+  master?.standardMethods?.length ? master.standardMethods : OPTIONS.methodName;
 
 /** 手入力用で選べる工法。一覧を持たない古い見積は、以前から選べた3工法 */
 export const manualMethodsOf = (master: MasterSnapshot | null | undefined): ManualMethod[] =>
@@ -151,6 +149,7 @@ function defaultManualInput(master: MasterSnapshot, today: string): EstimateInpu
 
 export function defaultInput(master: MasterSnapshot, today: string, format: EstimateFormat = 'standard'): EstimateInput {
   if (format === 'manual') return defaultManualInput(master, today);
+  const methodName = standardMethodsOf(master)[0];
   return {
     format,
     basic: {
@@ -162,11 +161,11 @@ export function defaultInput(master: MasterSnapshot, today: string, format: Esti
       projectSite: '',
       paymentTerms: '従来通り',
       validity: '発行後60日',
-      methodName: defaultMethod(master),
+      methodName,
     },
     rows: [emptyRow()],
     params: { ...DEFAULT_PARAMS, cementSubmitPrice: defaultCementSubmitPrice(master, DEFAULT_PARAMS.cementType) },
-    conditions: [...conditionsOf(master, { methodName: defaultMethod(master) })],
+    conditions: [...conditionsOf(master, { methodName })],
     costSheet: [emptyCostColumn()],
   };
 }
@@ -189,7 +188,7 @@ export const OPTIONS = {
   cementType: ['六価クロム対応型固化材', '有機質土用固化材'] as const,
   sampleNote: ['BH,オペ別途', ''] as const,
   status: ['下書き', '提出済', '受注', '失注'] as const,
-  /** GT⇔ES見積形式の METHOD_2（鑑の工法表記2行目） */
+  /** GT⇔ES見積形式の METHOD_2（鑑の工法表記2行目）の初期値。今の選択肢は工法表記マスタにある */
   methodName: [
     'ウルトラコラム工法(GBRC 性能証明 第08-06号)',
     'GIコラム-S工法(GBRC 性能証明 第18-01号 改1)',

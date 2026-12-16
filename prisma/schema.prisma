@@ -253,7 +253,7 @@ model MConditionTemplate {
   @@map("m_condition_template")
 }
 
-/// 工法表記：METHOD_0（新規作成の既定の形式）と METHOD_2（GT⇔ES見積形式の既定の工法）。適用開始日は持たない
+/// 工法表記：METHOD_0（新規作成の既定の形式）。適用開始日は持たない
 model MMethodSetting {
   code String @id
   name String
@@ -261,15 +261,17 @@ model MMethodSetting {
   @@map("m_method_setting")
 }
 
-/// 工法表記：手入力用で選ぶ METHOD_1 と、その下の METHOD_2（1行＝1組）。先頭が新規作成の既定
-model MManualMethod {
+/// 工法表記：見積で選ぶ工法（1行＝METHOD_1 と METHOD_2 の1組）。先頭が新規作成の既定
+model MMethod {
   id          Int    @id @default(autoincrement())
+  /// standard（METHOD_1 は固定なので空）/ manual
+  format      String
   method1Name String @map("method1_name")
   methodName  String @map("method_name")
   sortNo      Int    @map("sort_no")
 
-  @@unique([method1Name, methodName])
-  @@map("m_manual_method")
+  @@unique([format, method1Name, methodName])
+  @@map("m_method")
 }
 
 /// 内訳明細書（手入力用）の初期表示。METHOD_1 と METHOD_2 の組ごとに持つ

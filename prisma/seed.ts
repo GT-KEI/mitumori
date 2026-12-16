@@ -30,12 +30,15 @@ async function main() {
   // 工法表記（METHOD_1 は固定なので持たない）
   if (await empty(() => prisma.mMethodSetting.count())) {
     await prisma.mMethodSetting.createMany({
-      data: m.companies.filter((x) => x.code === 'METHOD_0' || x.code === 'METHOD_2').map(({ code, name }) => ({ code, name })),
+      data: m.companies.filter((x) => x.code === 'METHOD_0').map(({ code, name }) => ({ code, name })),
     });
   }
-  if (await empty(() => prisma.mManualMethod.count())) {
-    await prisma.mManualMethod.createMany({
-      data: DEFAULT_MANUAL_METHODS.flatMap((g) => g.methods.map((methodName) => ({ method1Name: g.name, methodName }))).map((x, i) => ({ ...x, sortNo: i + 1 })),
+  if (await empty(() => prisma.mMethod.count())) {
+    await prisma.mMethod.createMany({
+      data: [
+        ...OPTIONS.methodName.map((methodName) => ({ format: 'standard', method1Name: '', methodName })),
+        ...DEFAULT_MANUAL_METHODS.flatMap((g) => g.methods.map((methodName) => ({ format: 'manual', method1Name: g.name, methodName }))),
+      ].map((x, i) => ({ ...x, sortNo: i + 1 })),
     });
   }
 

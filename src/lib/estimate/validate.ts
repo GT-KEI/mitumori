@@ -17,6 +17,9 @@ const day = z
 /** 原価計算の金額：円の整数（調整はマイナス可） */
 const yenOrNull = z.number().int('円の整数で入力してください').nullable();
 
+/** METHOD_1・METHOD_2 の名称の文字数（工法表記マスタと共用） */
+export const METHOD_NAME_MAX = 100;
+
 export const inputSchema = z.object({
   basic: z.object({
     status: z.enum(OPTIONS.status),
@@ -27,7 +30,8 @@ export const inputSchema = z.object({
     projectSite: reqStr('工事場所', 100),
     paymentTerms: reqStr('支払条件'),
     validity: reqStr('見積有効期限'),
-    methodName: z.enum(OPTIONS.methodName, { message: '工法を選んでください' }).optional(),
+    // 工法の選択肢はマスタで変わる。一覧から消えた工法の見積も保存できるよう、一覧との照合はしない
+    methodName: z.string().min(1, '工法を選んでください').max(METHOD_NAME_MAX).optional(),
     costPerson: z.string().trim().max(50, '現場担当は50文字以内').optional(),
     submitPerson: z.string().trim().max(50, '営業担当は50文字以内').optional(),
   }),
@@ -114,8 +118,6 @@ export const manualLineSchema = z.object({
   remark: z.string().max(100, '備考は100文字以内'),
 });
 
-/** 手入力用の METHOD_1・METHOD_2 の名称（工法表記マスタと共用） */
-export const METHOD_NAME_MAX = 100;
 const reqMethod = (label: string) =>
   z.string({ required_error: `${label} を選んでください` }).min(1, `${label} を選んでください`).max(METHOD_NAME_MAX);
 
@@ -123,7 +125,6 @@ const reqMethod = (label: string) =>
 const manualSchema = z.object({
   basic: inputSchema.shape.basic.extend({
     costAddressee: str, // 手入力用では使わない
-    // 選択肢はマスタで変わる。一覧から消えた工法の見積も保存できるよう、一覧との照合はしない
     method1Name: reqMethod('METHOD_1'),
     methodName: reqMethod('METHOD_2'),
   }),

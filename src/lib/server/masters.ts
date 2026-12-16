@@ -100,7 +100,7 @@ export async function loadMasterSnapshot(format: EstimateFormat = 'standard', da
       ? methods.manual.flatMap((g) =>
           g.methods.map((m) => ({ id: manualSetKey(g.name, m), key: { format, method1Name: g.name, methodName: m } })),
         )
-      : OPTIONS.methodName.map((m) => ({ id: m, key: { format, method1Name: '', methodName: m } }));
+      : methods.standard.map((m) => ({ id: m, key: { format, method1Name: '', methodName: m } }));
   const sets = await Promise.all(
     keys.map(async ({ id, key }) => [id, (await rowsAt('condition-template', date, key)).rows.map((r) => String(r.text))] as const),
   );
@@ -142,7 +142,7 @@ export async function loadMasterSnapshot(format: EstimateFormat = 'standard', da
       ...methodCompanies(methods),
     ],
     ...conditions,
-    ...(lineSets ? { manualLineSets: Object.fromEntries(lineSets), manualMethods: methods.manual } : {}),
+    ...(lineSets ? { manualLineSets: Object.fromEntries(lineSets), manualMethods: methods.manual } : { standardMethods: methods.standard }),
   };
 }
 

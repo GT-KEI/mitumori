@@ -176,6 +176,8 @@ export interface MasterSnapshot {
   conditionSets?: Record<string, string[]>;
   /** manualSetKey → 内訳明細書の初期表示（手入力用だけ。未登録の工法は空） */
   manualLineSets?: Record<string, ManualLineInput[]>;
+  /** GT⇔ES見積形式で選ぶ METHOD_2（GT⇔ES見積形式だけ） */
+  standardMethods?: string[];
   /** 手入力用で選ぶ工法（手入力用だけ） */
   manualMethods?: ManualMethod[];
 }

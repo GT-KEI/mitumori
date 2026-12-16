@@ -4,7 +4,7 @@ import { api } from '@/lib/client/api';
 import { useMe } from '@/lib/client/useMe';
 import { todayIso } from '@/lib/format';
 import { NumInput } from '@/components/fields';
-import { FORMAT_NAMES, METHOD0_NAMES, OPTIONS } from '@/lib/calc/defaults';
+import { FORMAT_NAMES, METHOD0_NAMES } from '@/lib/calc/defaults';
 import { blankManualLines, calcManual } from '@/lib/calc/manual';
 import type { EstimateFormat, ManualLineInput } from '@/lib/calc/types';
 import { ManualLinesTable } from '@/components/ManualLinesTable';
@@ -90,10 +90,11 @@ const DEFS: { type: string; name: string; cols: Col[]; blank: Item }[] = [
 
 /**
  * 見積条件文・内訳明細書の区分（METHOD_0 × METHOD_1 × METHOD_2）。内訳明細書は手入力の区分だけ使う。
- * GT⇔ES見積形式の工法は固定、手入力は工法表記マスタに登録した組
+ * 工法は工法表記マスタに登録したもの（GT⇔ES見積形式は METHOD_1 が固定なので空）
  */
 type CondSet = { key: string; format: EstimateFormat; method1: string; method: string; label: string };
-const STANDARD_SETS: CondSet[] = OPTIONS.methodName.map((m) => ({ key: `standard:${m}`, format: 'standard', method1: '', method: m, label: m }));
+const standardSets = (methods: Methods | null): CondSet[] =>
+  (methods?.standard ?? []).map((m) => ({ key: `standard:${m}`, format: 'standard', method1: '', method: m, label: m }));
 const manualSets = (methods: Methods | null): CondSet[] =>
   (methods?.manual ?? []).flatMap((g) =>
     g.methods.map((m) => ({ key: `manual:${g.name}\n${m}`, format: 'manual' as const, method1: g.name, method: m, label: `${METHOD0_NAMES.manual}：${g.name}／${m}` })),
@@ -123,8 +124,9 @@ export default function MastersPage() {
   const hasSets = isCondition || isLines;
   const [methods, setMethods] = useState<Methods | null>(null);
   const manual = manualSets(methods);
-  const allSets = [...STANDARD_SETS, ...manual];
-  const sets = group === 'manual' ? manual : STANDARD_SETS; // METHOD_0 はタブの分類で決まる
+  const standard = standardSets(methods);
+  const allSets = [...standard, ...manual];
+  const sets = group === 'manual' ? manual : standard; // METHOD_0 はタブの分類で決まる
   /** 形式ごとに、選んでいる区分（無い・消えたときは先頭） */
   const [selected, setSelected] = useState<Partial<Record<GroupId, string>>>({});
   const cond: CondSet | undefined = sets.find((c) => c.key === selected[group]) ?? sets[0];
@@ -158,14 +160,14 @@ export default function MastersPage() {
     load();
   }, [load]);
 
-  // 手入力の工法の一覧。工法表記と手入力用のタブを開くたびに最新にする
-  const needsMethods = type === 'method' || group === 'manual';
+  // 工法の一覧。工法表記と、工法ごとに登録するタブを開くたびに最新にする
+  const needsMethods = type === 'method' || hasSets;
   useEffect(() => {
     if (needsMethods)
       api<Methods>('/api/methods')
         .then(setMethods)
         .catch((e) => setMsg({ kind: 'error', text: (e as Error).message }));
-  }, [needsMethods, type]);
+  }, [needsMethods, type, group]);
 
   const setCell = (i: number, k: string, v: string | number) =>
     setItems((xs) => xs.map((x, j) => (j === i ? { ...x, [k]: v } : x)));

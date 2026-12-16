@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { FORMAT_NAMES, OPTIONS, manualMethodsOf } from '@/lib/calc/defaults';
+import { FORMAT_NAMES, OPTIONS, manualMethodsOf, standardMethodsOf } from '@/lib/calc/defaults';
 import { isBlankManual, sameManualLines } from '@/lib/calc/manual';
 import { conditionsOf, manualLinesOf } from '@/lib/calc/master';
 import type { MethodPair } from '@/lib/calc/types';
@@ -43,7 +43,7 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
   };
   const e = (k: string) => errors[`basic.${k}`];
 
-  const method: string = b.methodName ?? (manual ? '' : OPTIONS.methodName[0]);
+  const method: string = b.methodName ?? (manual ? '' : standardMethodsOf(master)[0]);
   // 手入力用：METHOD_1 を選ぶと、その下に登録した METHOD_2 だけを選べる（工法表記マスタ）
   const method1 = b.method1Name ?? '';
   const manualMethods = manualMethodsOf(master);
@@ -144,7 +144,7 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
         <div>
           <Select
             value={method}
-            options={withCurrent(manual ? methodsUnder(method1) : OPTIONS.methodName, method)}
+            options={withCurrent(manual ? methodsUnder(method1) : standardMethodsOf(master), method)}
             labels={{ '': '（選んでください）' }}
             disabled={readOnly}
             onChange={(name) => changeMethod(manual ? { method1Name: method1, methodName: name } : { methodName: name })}
