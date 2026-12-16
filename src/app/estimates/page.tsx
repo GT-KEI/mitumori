@@ -22,7 +22,7 @@ interface Row {
   updatedAt: string;
 }
 
-/** 一覧の工法は「工法説明1/工法説明2」。幅が足りなければ / の後で折り返す（括弧内の性能証明番号は省く。全文はマウスを重ねると表示） */
+/** 一覧の工法は 工法説明1 で改行して 工法説明2 を出す（括弧内の性能証明番号は省く。全文はマウスを重ねると表示） */
 const shortMethod = (s: string) => s.replace(/[(（].*$/, '');
 
 export default function EstimateListPage() {
@@ -152,7 +152,7 @@ export default function EstimateListPage() {
               <td className="nobreak">{r.estimateNo}</td>
               <td>{r.projectName}</td>
               <td style={{ minWidth: 270 }} title={[r.method1Name, r.methodName].filter(Boolean).join('/')}>
-                {r.method1Name && <span className="chunk">{r.method1Name}{r.methodName && '/'}</span>}
+                {r.method1Name && <div>{r.method1Name}</div>}
                 <span className="chunk">{shortMethod(r.methodName)}</span> {r.format === 'manual' && <span className="status">手入力</span>}
               </td>
               <td>{r.customerName}</td>
