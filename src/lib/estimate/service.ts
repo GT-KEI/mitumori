@@ -108,7 +108,7 @@ function basicData(input: EstimateInput) {
     projectSite: b.projectSite,
     paymentTerms: b.paymentTerms,
     validity: b.validity,
-    methodName: input.format === 'manual' ? (b.methodName ?? '').trim() : b.methodName || OPTIONS.methodName[0],
+    methodName: b.methodName || OPTIONS.methodName[0],
     manualJson: input.manual ? (input.manual as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
     costPerson: b.costPerson ?? '',
     submitPerson: b.submitPerson ?? '',

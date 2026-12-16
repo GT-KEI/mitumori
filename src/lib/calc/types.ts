@@ -19,7 +19,7 @@ export interface BasicInfo {
   projectSite: string;
   paymentTerms: string;
   validity: string;
-  /** 鑑に印字する工法表記（2行目）。未設定の古いデータはマスタ METHOD_2 を使う。手入力用は自由入力（空可） */
+  /** 鑑に印字する工法表記（2行目）。未設定の古いデータはマスタ METHOD_2 を使う */
   methodName?: string;
   /** 現場担当・営業担当（担当者印マスタの担当者名。未選択は空） */
   costPerson?: string;

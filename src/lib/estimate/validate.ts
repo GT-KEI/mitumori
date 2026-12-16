@@ -103,7 +103,6 @@ export const inputSchema = z.object({
 const manualSchema = z.object({
   basic: inputSchema.shape.basic.extend({
     costAddressee: str, // 手入力用では使わない
-    methodName: z.string().trim().max(100, '工法は100文字以内').optional(),
   }),
   manual: z.object({
     lines: z

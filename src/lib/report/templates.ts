@@ -202,7 +202,7 @@ export function company(m: MasterSnapshot, code: string) {
 /** 工法表記：1行目はマスタ METHOD_1、2行目は見積ごとに選んだ工法（未設定ならマスタ METHOD_2） */
 /** 鑑の2行目・帳票Bに出す工法名（見積で選んだもの。無ければマスタ METHOD_2） */
 export function methodName(d: ReportData) {
-  if (d.input.format === 'manual') return d.input.basic.methodName ?? ''; // 手入力用は自由入力（空なら出さない）
+  if (d.input.format === 'manual') return d.input.basic.methodName ?? ''; // 工法が空で作った手入力用の見積は、何も出さない
   return d.input.basic.methodName || company(d.master, 'METHOD_2').name;
 }
 

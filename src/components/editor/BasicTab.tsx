@@ -41,10 +41,10 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
   };
   const e = (k: string) => errors[`basic.${k}`];
 
-  const listed = (OPTIONS.methodName as readonly string[]).includes(b.methodName ?? '');
+  const method: string = b.methodName ?? OPTIONS.methodName[0];
   /**
    * 工法を変えたら見積条件もその工法の初期文に替える。編集済みのときは確認する。
-   * 新しい工法の条件文がマスタに無い（自由入力・未登録）ときは、今の見積条件を残す
+   * 新しい工法の条件文がマスタに無い（未登録の）ときは、今の見積条件を残す
    */
   const changeMethod = (name: string) => {
     const same = (x: string[], y: string[]) => x.length === y.length && x.every((t, i) => t === y[i]);
@@ -63,10 +63,10 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
     });
   };
 
-  const text = (k: 'costAddressee' | 'methodName' | 'customerName' | 'projectName' | 'projectSite' | 'paymentTerms' | 'validity', max?: number, list?: string) => (
+  const text = (k: 'costAddressee' | 'customerName' | 'projectName' | 'projectSite' | 'paymentTerms' | 'validity', max?: number, list?: string) => (
     <div>
       <TextInput
-        value={b[k] ?? ''}
+        value={b[k]}
         readOnly={readOnly}
         error={e(k)}
         list={list}
@@ -107,35 +107,18 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
           <span className="muted">帳票表示：{wareki(b.submitDate)}</span>
           <ErrorText error={e('submitDate')} />
         </div>
-        {manual ? (
-          <>
-            <label>工法</label>
-            <div>
-              {/* リストの工法を選ぶとその工法の見積条件文が入る。「自由入力」は下の欄に書き、見積条件は変えない */}
-              <Select
-                value={listed ? b.methodName! : ''}
-                options={['', ...OPTIONS.methodName]}
-                labels={{ '': '自由入力' }}
-                disabled={readOnly}
-                onChange={changeMethod}
-              />
-              {!listed && <div style={{ marginTop: 6 }}>{text('methodName', 100)}</div>}
-            </div>
-          </>
-        ) : (
-          <>
-            <label className="req">工法（鑑の2行目）</label>
-            <div>
-              <Select
-                value={b.methodName ?? OPTIONS.methodName[0]}
-                options={OPTIONS.methodName}
-                disabled={readOnly}
-                onChange={changeMethod}
-              />
-              <ErrorText error={e('methodName')} />
-            </div>
-          </>
-        )}
+        <label className="req">{manual ? '工法' : '工法（鑑の2行目）'}</label>
+        <div>
+          <Select
+            value={method}
+            // リストに無い値（未選択など）が入っている見積は、その値も選択肢に出す
+            options={(OPTIONS.methodName as readonly string[]).includes(method) ? OPTIONS.methodName : [method, ...OPTIONS.methodName]}
+            labels={{ '': '（選んでください）' }}
+            disabled={readOnly}
+            onChange={changeMethod}
+          />
+          <ErrorText error={e('methodName')} />
+        </div>
         <label className="req">工事名</label>
         {text('projectName', 100, 'project-names')}
         <label className="req">工事場所</label>
