@@ -7,7 +7,7 @@ import { COST_SHEET_ROWS, calcCostSheet, type CostSheetRowDef, type CostSheetVal
 import { circled, pct, qty, wareki, yen, yenMark } from '../format';
 
 export type ReportKind = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'I' | 'J';
-/** 現在の見積書形式の帳票（この順に出力する） */
+/** GT⇔ES見積形式の帳票（この順に出力する） */
 export const ALL_KINDS: ReportKind[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 /** 手入力用の帳票（この順に出力する。見積条件 G・原価 H は共通） */
 export const MANUAL_REPORT_KINDS: ReportKind[] = ['I', 'J', 'G', 'H'];

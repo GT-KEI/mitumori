@@ -1,12 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { api } from '@/lib/client/api';
-import { FORMATS, METHOD1_NAMES, defaultFormat } from '@/lib/calc/defaults';
+import { FORMATS, FORMAT_NAMES, METHOD1_NAMES, defaultFormat } from '@/lib/calc/defaults';
 import type { EstimateFormat } from '@/lib/calc/types';
 
-const TEXT: Record<EstimateFormat, { title: string; note: string }> = {
-  standard: { title: '現在の見積書形式', note: '数量算定から原価・提出見積を自動で計算します。' },
-  manual: { title: '手入力用', note: '内訳（名称・数量・単価）を自由に入力します。単価マスタは使いません。' },
+const NOTES: Record<EstimateFormat, string> = {
+  standard: '数量算定から原価・提出見積を自動で計算します。',
+  manual: '内訳（名称・数量・単価）を自由に入力します。単価マスタは使いません。',
 };
 
 /** 新規作成：見積の形式を選ぶ（既定はマスタ METHOD_1） */
@@ -40,9 +40,9 @@ export function NewEstimateDialog({ onCreate, onClose }: { onCreate: (f: Estimat
               }}
             />
             <span>
-              <strong>{TEXT[f].title}</strong>
+              <strong>{FORMAT_NAMES[f]}</strong>
               <span className="muted">METHOD_1：{METHOD1_NAMES[f]}</span>
-              <span>{TEXT[f].note}</span>
+              <span>{NOTES[f]}</span>
             </span>
           </label>
         ))}

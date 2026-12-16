@@ -18,7 +18,7 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
   const params = { id };
   const me = useMe();
   const internal = me?.role === 'admin' || me?.role === 'editor';
-  // 見積の形式（現在の見積書形式／手入力用）で出せる帳票が違う
+  // 見積の形式（GT⇔ES見積形式／手入力用）で出せる帳票が違う
   const [format, setFormat] = useState<EstimateFormat | null>(null);
   const manual = format === 'manual';
   const allowed = kindsOf(format ?? undefined).filter((k) => internal || VIEWER_KINDS.includes(k));
@@ -106,7 +106,7 @@ export function ReportOutput({ id, mode }: { id: string; mode: keyof typeof MODE
               checked={stamp}
               onChange={(e) => {
                 setStamp(e.target.checked);
-                if (!manual) setPstamp(e.target.checked); // 現在の形式は社印と担当者印をまとめて切り替える
+                if (!manual) setPstamp(e.target.checked); // GT⇔ES見積形式は社印と担当者印をまとめて切り替える
               }}
             />
             {manual ? '社印を押印' : '表紙（A・C・D）に押印'}

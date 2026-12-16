@@ -171,6 +171,8 @@ export const METHOD1_NAMES: Record<EstimateFormat, string> = {
   standard: 'スラリー系機械撹拌式深層混合処理工法',
   manual: '手入力',
 };
+/** 画面に出す見積の形式の名称 */
+export const FORMAT_NAMES: Record<EstimateFormat, string> = { standard: 'GT⇔ES見積形式', manual: '手入力用' };
 export const FORMATS = ['standard', 'manual'] as const;
 export const isFormat = (v: unknown): v is EstimateFormat => v === 'standard' || v === 'manual';
 

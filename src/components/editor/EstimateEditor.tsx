@@ -154,7 +154,7 @@ export function EstimateEditor({ dto, viewOnly, title, onReload }: Props) {
   const Current = (tabs.find((t) => t.id === tab) ?? tabs[0]).C as (p: TabProps) => JSX.Element | null;
   const errorCount = Object.keys(errors).length;
   const full = isFullResult(result) ? result : null;
-  const std = manual ? null : full; // 現在の見積書形式の集計
+  const std = manual ? null : full; // GT⇔ES見積形式の集計
 
   return (
     <main className="page">

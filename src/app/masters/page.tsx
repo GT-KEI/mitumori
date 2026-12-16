@@ -4,7 +4,7 @@ import { api } from '@/lib/client/api';
 import { useMe } from '@/lib/client/useMe';
 import { todayIso } from '@/lib/format';
 import { NumInput } from '@/components/fields';
-import { METHOD1_NAMES, OPTIONS } from '@/lib/calc/defaults';
+import { FORMAT_NAMES, METHOD1_NAMES, OPTIONS } from '@/lib/calc/defaults';
 import { blankManualLines, calcManual } from '@/lib/calc/manual';
 import type { EstimateFormat, ManualLineInput } from '@/lib/calc/types';
 import { ManualLinesTable } from '@/components/ManualLinesTable';
@@ -102,8 +102,8 @@ const queryOf = (c: CondSet) => `&format=${c.format}&method=${encodeURIComponent
 type GroupId = 'common' | EstimateFormat;
 const GROUPS: { id: GroupId; name: string; types: string[] }[] = [
   { id: 'common', name: '共通', types: ['company', 'stamp', 'person_stamp'] },
-  { id: 'standard', name: '現在の見積書形式', types: ['unit-price', 'machine', 'backhoe', 'test-price', 'condition-template'] },
-  { id: 'manual', name: '手入力用', types: ['condition-template', 'manual-line'] },
+  { id: 'standard', name: FORMAT_NAMES.standard, types: ['unit-price', 'machine', 'backhoe', 'test-price', 'condition-template'] },
+  { id: 'manual', name: FORMAT_NAMES.manual, types: ['condition-template', 'manual-line'] },
 ];
 const tabName = (type: string) => (type === 'stamp' ? '社印' : type === 'person_stamp' ? '担当者印' : DEFS.find((d) => d.type === type)!.name);
 
@@ -279,7 +279,7 @@ export default function MastersPage() {
       {msg && <div className={`notice ${msg.kind}`}>{msg.text}</div>}
       {type === 'company' && (
         <p className="muted" style={{ fontSize: 12 }}>
-          METHOD_1 は新規作成の既定の形式です（{METHOD1_NAMES.standard}＝現在の見積書形式、{METHOD1_NAMES.manual}＝手入力用）。METHOD_2 は現在の見積書形式の既定の工法です。
+          METHOD_1 は新規作成の既定の形式です（{METHOD1_NAMES.standard}＝{FORMAT_NAMES.standard}、{METHOD1_NAMES.manual}＝{FORMAT_NAMES.manual}）。METHOD_2 は新規作成の既定の工法です。
         </p>
       )}
       {type === 'test-price' && (

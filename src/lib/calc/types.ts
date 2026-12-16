@@ -6,7 +6,7 @@ export type Test1Code = 'HEAD_CORE' | 'HEAD_MOLD';
 export type Test2Code = 'DEEP_MOLD' | 'FULL_CORE';
 export type EstimateStatus = '下書き' | '提出済' | '受注' | '失注';
 
-/** 見積の形式（＝METHOD_1 の選択肢）。standard：現在の見積書形式、manual：手入力用 */
+/** 見積の形式（＝METHOD_1 の選択肢）。standard：GT⇔ES見積形式、manual：手入力用 */
 export type EstimateFormat = 'standard' | 'manual';
 
 /** 4-1 基本情報 */

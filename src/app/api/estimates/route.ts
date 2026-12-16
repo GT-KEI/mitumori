@@ -22,7 +22,7 @@ export const GET = handle(async (req: Request) => {
   return NextResponse.json({ rows, role: user.role });
 });
 
-/** 新規作成（既定値で作り、編集画面へ）。?format=standard（現在の見積書形式）| manual（手入力用） */
+/** 新規作成（既定値で作り、編集画面へ）。?format=standard（GT⇔ES見積形式）| manual（手入力用） */
 export const POST = handle(async (req: Request) => {
   const user = await requireUser(['admin', 'editor']);
   const format = new URL(req.url).searchParams.get('format') ?? 'standard';

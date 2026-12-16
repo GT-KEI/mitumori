@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { OPTIONS } from '@/lib/calc/defaults';
+import { FORMAT_NAMES, OPTIONS } from '@/lib/calc/defaults';
 import { isBlankManual, sameManualLines } from '@/lib/calc/manual';
 import { conditionsOf, manualLinesOf } from '@/lib/calc/master';
 import { wareki } from '@/lib/format';
@@ -96,7 +96,7 @@ export function BasicTab({ input, set, master, readOnly, errors }: TabProps) {
           <Select value={b.status} options={OPTIONS.status} disabled={readOnly} onChange={(v) => set((d) => void (d.basic.status = v))} />
         </div>
         <label>見積の形式</label>
-        <div>{manual ? '手入力用' : '現在の見積書形式'}</div>
+        <div>{FORMAT_NAMES[input.format ?? 'standard']}</div>
         {!manual && (
           <>
             <label className="req">原価宛先（GT見積の宛先）</label>
