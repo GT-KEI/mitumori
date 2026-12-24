@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/client/api';
+import { PASSWORD_MIN } from '@/lib/loginId';
 
 interface U {
   id: number;
@@ -48,7 +49,7 @@ export default function UsersPage() {
         <thead>
           <tr>
             <th>名前</th>
-            <th>メールアドレス</th>
+            <th>ログインID</th>
             <th>役割</th>
             <th>状態</th>
             <th></th>
@@ -76,7 +77,7 @@ export default function UsersPage() {
                 <button
                   className="small"
                   onClick={() => {
-                    const pw = prompt(`${u.name} の新しいパスワード（12文字以上）`);
+                    const pw = prompt(`${u.name} の新しいパスワード（${PASSWORD_MIN}文字以上）`);
                     if (pw) update(u, { password: pw });
                   }}
                 >
@@ -92,8 +93,8 @@ export default function UsersPage() {
       <div className="form">
         <label className="req">名前</label>
         <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-        <label className="req">メールアドレス</label>
-        <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+        <label className="req">ログインID</label>
+        <input type="text" placeholder="メールアドレス、または英数字と - _ .（3〜50文字）" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
         <label className="req">役割</label>
         <select value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
           {ROLES.map(([v, l]) => (
@@ -102,7 +103,7 @@ export default function UsersPage() {
             </option>
           ))}
         </select>
-        <label className="req">初期パスワード（12文字以上）</label>
+        <label className="req">初期パスワード（{PASSWORD_MIN}文字以上）</label>
         <input type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
         <span />
         <div>

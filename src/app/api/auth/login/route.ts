@@ -15,7 +15,7 @@ export const POST = handle(async (req: Request) => {
   const ok = user && !user.disabled && (await bcrypt.compare(password, user.passwordHash));
   if (!ok || !user) {
     await audit(null, 'login_failed', `email:${email}`);
-    throw new HttpError(401, 'メールアドレスまたはパスワードが違います');
+    throw new HttpError(401, 'ログインIDまたはパスワードが違います');
   }
   const token = await signSession({ uid: user.id, role: user.role as Role, name: user.name });
   await audit(user.id, 'login', `user:${user.id}`);

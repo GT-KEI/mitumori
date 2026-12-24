@@ -5,6 +5,7 @@ import { prisma } from '@/lib/server/db';
 import { HttpError, handle, requireUser } from '@/lib/server/auth';
 import { audit } from '@/lib/server/audit';
 import { intParam, jsonBody } from '@/lib/server/params';
+import { passwordSchema } from '@/lib/loginId';
 
 export const runtime = 'nodejs';
 
@@ -12,7 +13,7 @@ const updateSchema = z.object({
   name: z.string().trim().min(1).optional(),
   role: z.enum(['admin', 'editor', 'viewer']).optional(),
   disabled: z.boolean().optional(),
-  password: z.string().min(12, 'パスワードは12文字以上').optional(),
+  password: passwordSchema.optional(),
 });
 
 export const PUT = handle(async (req: Request, { params }: { params: { id: string } }) => {

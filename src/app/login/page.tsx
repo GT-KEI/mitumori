@@ -25,8 +25,8 @@ export default function LoginPage() {
   return (
     <form className="login" onSubmit={submit}>
       <h1>山形営業所 見積管理</h1>
-      <label>メールアドレス</label>
-      <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus required />
+      <label>ログインID（メールアドレス）</label>
+      <input type="text" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus required />
       <label>パスワード</label>
       <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
       {error && <div className="notice error">{error}</div>}

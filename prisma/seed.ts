@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { DEFAULT_MANUAL_METHODS, DEFAULT_MASTER, OPTIONS } from '../src/lib/calc/defaults';
+import { PASSWORD_MIN, isLoginId } from '../src/lib/loginId';
 
 const prisma = new PrismaClient();
 const validFrom = new Date('2025-01-01T00:00:00Z');
@@ -57,7 +58,8 @@ async function main() {
   const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const password = process.env.ADMIN_PASSWORD;
   if (email && password) {
-    if (password.length < 12) throw new Error('ADMIN_PASSWORD は12文字以上にしてください');
+    if (password.length < PASSWORD_MIN) throw new Error(`ADMIN_PASSWORD は${PASSWORD_MIN}文字以上にしてください`);
+    if (!isLoginId(email)) throw new Error('ADMIN_EMAIL はメールアドレス、または英数字と - _ . の3〜50文字にしてください');
     const exists = await prisma.user.findUnique({ where: { email } });
     if (!exists) {
       await prisma.user.create({
